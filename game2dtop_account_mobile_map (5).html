@@ -1,0 +1,2737 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, maximum-scale=1.0">
+<title>Лесной Разбой</title>
+<script src="https://cdn.socket.io/4.7.5/socket.io.min.js"></script>
+<style>
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin:0; padding:0; height:100%; overflow:hidden; background:#000;
+    position:fixed; width:100%; user-select:none; -webkit-user-select:none;
+    font-family: -apple-system, system-ui, sans-serif; }
+  #gameContainer { position:relative; width:100%; height:100%; }
+  canvas { display:block; width:100%; height:100%; touch-action:none; }
+  .screen { position:absolute; inset:0; display:none; flex-direction:column;
+    align-items:center; justify-content:flex-start; padding:30px 20px; overflow-y:auto;
+    background: linear-gradient(135deg, #1a2a1a 0%, #2a4a2a 100%); color:#fff; z-index:10; }
+  .screen.active { display:flex; animation: fadeIn 0.3s ease-out; }
+  .pause-overlay { background: rgba(0,0,0,0.7) !important; justify-content:center; }
+  @keyframes fadeIn { from { opacity:0; transform: translateY(12px); } to { opacity:1; transform: translateY(0); } }
+  .screen-header { display:flex; justify-content:space-between; align-items:center;
+    width:100%; max-width:500px; margin-bottom:20px; gap:10px; }
+  .title { font-size:32px; font-weight:bold; margin:10px 0 20px; color:#ffd700;
+    text-shadow:2px 2px 4px #000; text-align:center; }
+  .subtitle { font-size:15px; color:#ccc; margin-bottom:20px; text-align:center; }
+  .btn { background:#4a7c2e; color:#fff; border:none; padding:14px 28px;
+    font-size:17px; font-weight:bold; border-radius:10px; margin:6px; cursor:pointer;
+    min-width:220px; box-shadow:0 4px 0 #2a4a1e; transition: all 0.1s; }
+  .btn:active { transform:translateY(2px); box-shadow:0 2px 0 #2a4a1e; }
+  .btn:disabled { opacity:0.4; pointer-events:none; }
+  .btn-small { padding:10px 18px; font-size:14px; min-width:120px; }
+  .btn-back { background:#666; box-shadow:0 4px 0 #333; }
+  .btn-buy { background:#e67e22; box-shadow:0 4px 0 #a05a10; }
+  .btn-select { background:#27ae60; box-shadow:0 4px 0 #1a6a3a; }
+  .btn-coop { background:#2980b9; box-shadow:0 4px 0 #1a5070; }
+  .btn-settings { background:#8e44ad; box-shadow:0 4px 0 #5a206a; }
+  .coins-display { display:flex; align-items:center; gap:8px; background:rgba(0,0,0,0.5);
+    padding:8px 16px; border-radius:20px; font-size:16px; font-weight:bold; color:#ffd700; }
+  .coin-icon { width:20px; height:20px; border-radius:50%;
+    background: radial-gradient(circle at 35% 35%, #ffe933, #b8860b); border:2px solid #b8860b; }
+  #nicknameInput, #roomCodeInput { padding:14px 20px; font-size:18px; border:2px solid #4a7c2e;
+    border-radius:10px; background:rgba(0,0,0,0.3); color:#fff; width:100%; max-width:300px;
+    text-align:center; margin-bottom:16px; outline:none; text-transform:uppercase; }
+  #nicknameInput { text-transform:none; }
+  #nicknameInput:focus, #roomCodeInput:focus { border-color:#ffd700; }
+  .shop-item { display:flex; align-items:center; gap:14px; background:rgba(0,0,0,0.4);
+    padding:12px; border-radius:12px; margin-bottom:10px; width:100%; max-width:480px; }
+  .shop-preview { width:60px; height:60px; border-radius:50%; flex-shrink:0;
+    border:3px solid rgba(0,0,0,0.4); }
+  .shop-info { flex:1; min-width:0; }
+  .shop-name { font-size:16px; font-weight:bold; }
+  .shop-price { font-size:13px; color:#ffd700; margin-top:4px; }
+  .shop-action { flex-shrink:0; }
+  .shop-action .btn { margin:0; }
+  .shop-section-header { color:#ffd700; font-size:13px; font-weight:bold;
+    text-transform:uppercase; letter-spacing:2px; margin:18px 0 8px;
+    text-align:center; width:100%; max-width:480px; opacity:0.8; }
+  .creator-name { font-size:28px; color:#ffd700; font-weight:bold; margin:20px 0; }
+  .toggle { width:52px; height:28px; border-radius:14px; background:#555; position:relative;
+    cursor:pointer; transition:background 0.2s; flex-shrink:0; }
+  .toggle.on { background:#27ae60; }
+  .toggle::after { content:''; position:absolute; top:3px; left:3px; width:22px; height:22px;
+    border-radius:50%; background:#fff; transition:left 0.2s; }
+  .toggle.on::after { left:27px; }
+  .game-hud-btn { position:absolute; top:12px; right:12px; width:44px; height:44px;
+    border-radius:50%; background:rgba(0,0,0,0.6); color:#fff; border:2px solid rgba(255,255,255,0.3);
+    font-size:20px; display:none; align-items:center; justify-content:center; z-index:5; cursor:pointer; }
+  .game-hud-btn.visible { display:flex; }
+  #chatBtn { top:12px; right:62px; }
+  #adminQuickBtn { top:62px; right:12px; width:40px; height:40px; font-size:16px;
+    background:rgba(180,60,60,0.7); border-color:rgba(255,200,200,0.5); }
+  .toast { position:absolute; bottom:80px; left:50%; transform:translateX(-50%);
+    background:#27ae60; color:#fff; padding:12px 24px; border-radius:24px;
+    font-weight:bold; z-index:100; pointer-events:none; font-size:15px;
+    animation: toastAnim 1.8s ease-out forwards; max-width:90%; text-align:center; }
+  .toast.error { background:#c0392b; }
+  @keyframes toastAnim {
+    0% { opacity:0; transform: translate(-50%, 20px); }
+    15% { opacity:1; transform: translate(-50%, 0); }
+    85% { opacity:1; transform: translate(-50%, 0); }
+    100% { opacity:0; transform: translate(-50%, -12px); }
+  }
+  .room-code-display { font-size:42px; font-weight:bold; color:#ffd700; letter-spacing:8px;
+    background:rgba(0,0,0,0.5); padding:16px 32px; border-radius:12px; margin:20px 0;
+    border:2px solid #ffd700; }
+  .players-list { background:rgba(0,0,0,0.4); padding:12px 20px; border-radius:10px;
+    margin:10px 0; min-width:200px; text-align:center; }
+  .players-list div { padding:4px 0; }
+  .auth-card { width:100%; max-width:380px; background:rgba(0,0,0,.35); border:1px solid rgba(255,215,0,.25); border-radius:16px; padding:20px; display:flex; flex-direction:column; align-items:center; }
+  .auth-input { width:100%; padding:13px 15px; margin:7px 0; border-radius:9px; border:1px solid #62824a; background:rgba(0,0,0,.35); color:#fff; font-size:16px; outline:none; }
+  .auth-input:focus { border-color:#ffd700; }
+  #authMessage { min-height:22px; color:#ffb3a7; text-align:center; font-size:13px; margin-top:8px; }
+
+  /* ЧАТ - панель отправки (открывается по кнопке) */
+  #chatPanel { position:absolute; top:120px; left:50%; transform:translateX(-50%);
+    width:92%; max-width:360px; background:rgba(0,0,0,0.92); border-radius:12px;
+    padding:10px; z-index:20; display:none; border:1px solid rgba(255,255,255,0.2); }
+  #chatPanel.active { display:block; }
+  #chatMessages { max-height:150px; overflow-y:auto; margin-bottom:8px; font-size:13px;
+    color:#fff; }
+  .chat-msg { padding:2px 0; word-wrap:break-word; line-height:1.35; }
+  .chat-msg-name { color:#7dd3fc; font-weight:bold; }
+  #chatInputRow { display:flex; gap:6px; }
+  #chatInput { flex:1; padding:8px 12px; border-radius:8px; border:1px solid #555;
+    background:rgba(255,255,255,0.1); color:#fff; font-size:14px; outline:none; }
+  #chatInput:focus { border-color:#7dd3fc; }
+  #chatSend { padding:8px 14px; background:#2980b9; color:#fff; border:none;
+    border-radius:8px; font-weight:bold; font-size:16px; cursor:pointer; }
+
+  /* ЖИВОЙ ЧАТ - левый нижний угол */
+  #chatFeed { position:absolute; bottom:14px; left:12px; width:210px;
+    max-height:120px; z-index:4; pointer-events:none;
+    display:flex; flex-direction:column-reverse; overflow:hidden; gap:3px; }
+  .chat-feed-msg { background:rgba(0,0,0,0.72); color:#fff; padding:5px 9px;
+    border-radius:8px; font-size:12px; line-height:1.35; word-wrap:break-word;
+    animation: chatIn 0.3s ease-out;
+    border-left:3px solid #7dd3fc; }
+  .chat-feed-msg .name { color:#7dd3fc; font-weight:bold; }
+  @keyframes chatIn {
+    from { opacity:0; transform:translateX(-12px); }
+    to { opacity:1; transform:translateX(0); }
+  }
+
+  /* АДМИН-ПАНЕЛЬ */
+  #adminOverlay { position:absolute; inset:0; background:rgba(0,0,0,0.85);
+    z-index:50; display:none; align-items:flex-start; justify-content:center;
+    padding:20px; overflow-y:auto; }
+  #adminOverlay.active { display:flex; }
+  .admin-modal { background:linear-gradient(135deg, #1a2a1a 0%, #2a4a2a 100%);
+    border-radius:16px; padding:20px; width:100%; max-width:520px;
+    border:2px solid rgba(255,215,0,0.4); box-shadow:0 8px 32px rgba(0,0,0,0.6); }
+  .admin-section-title { font-size:13px; color:#ffd700; font-weight:bold; margin:14px 0 8px;
+    text-transform:uppercase; letter-spacing:1px; }
+  .admin-player-row { display:flex; justify-content:space-between; align-items:center; gap:8px;
+    background:rgba(0,0,0,0.4); padding:10px 12px; border-radius:10px; margin-bottom:6px;
+    flex-wrap:wrap; }
+  .admin-player-name { font-size:14px; font-weight:bold; color:#7dd3fc; }
+</style>
+<style>
+#inventoryBar{display:none;position:fixed;left:50%;bottom:max(10px,env(safe-area-inset-bottom));transform:translateX(-50%);z-index:20;gap:6px;padding:6px;background:rgba(15,24,14,.82);border:1px solid rgba(220,240,200,.35);border-radius:14px;backdrop-filter:blur(5px);max-width:96vw;pointer-events:auto}
+.inv-slot{position:relative;width:58px;height:62px;padding:3px 2px;border:2px solid #71836a;border-radius:9px;background:#293b27;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0;font:12px Arial;touch-action:manipulation}
+.inv-slot.active{border-color:#ffd34e;background:#52613a;box-shadow:0 0 10px #e6c34c88}
+.inv-slot:disabled{opacity:.42;filter:grayscale(1)}
+.inv-slot b{position:absolute;left:4px;top:2px;font-size:10px;color:#ddd}
+.inv-slot span{font-size:22px;line-height:26px}
+.inv-slot small{font-size:9px;white-space:nowrap}
+.inv-slot em{position:absolute;right:3px;top:2px;font-style:normal;font-size:10px;color:#ffe27a}
+@media(max-width:420px){#inventoryBar{gap:3px;padding:4px}.inv-slot{width:53px;height:58px}}
+@media(min-width:900px){#inventoryBar{bottom:14px}}
+#mobileActions{display:none;position:absolute;right:10px;bottom:88px;z-index:8;gap:7px;pointer-events:none;flex-wrap:wrap;width:142px;justify-content:flex-end}
+#mobileActions button{pointer-events:auto;width:62px;height:58px;border-radius:50%;border:2px solid #fff9;background:rgba(35,65,35,.88);color:#fff;font-weight:bold;font-size:17px;touch-action:none;box-shadow:0 2px 8px #0008}
+#mobileActions small{font-size:9px}
+@media (pointer:coarse),(max-width:800px){#mobileActions{display:flex}#inventoryBar{bottom:max(8px,env(safe-area-inset-bottom));gap:3px;padding:4px}.inv-slot{width:clamp(48px,16vw,58px);height:56px}.toast{bottom:155px;font-size:13px;padding:9px 14px}#chatFeed{bottom:78px;width:42vw;max-height:90px}}
+</style>
+
+<style>
+#inventoryBar{position:absolute;left:50%;bottom:max(7px,env(safe-area-inset-bottom));transform:translateX(-50%);z-index:35;display:none;gap:5px;padding:5px;background:rgba(9,18,12,.94);border:1px solid #91a783;border-radius:13px;box-shadow:0 4px 18px #0009;max-width:calc(100% - 12px);pointer-events:auto;justify-content:center}
+.inv-slot{width:clamp(43px,13vw,58px);height:57px;flex:0 1 58px;min-width:0;border:2px solid #71836a;border-radius:9px;background:#293b27;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0;font:12px Arial;touch-action:manipulation;pointer-events:auto;cursor:pointer}
+.inv-slot.active{border-color:#ffd34e;background:#52613a;box-shadow:0 0 10px #e6c34c88}
+.inv-slot:disabled{opacity:.55;filter:grayscale(.7)}
+.inv-slot b{position:absolute;left:4px;top:2px;font-size:10px;color:#ddd}.inv-slot span{font-size:21px;line-height:24px}.inv-slot small{font-size:9px;white-space:nowrap}.inv-slot em{position:absolute;right:3px;top:2px;font-style:normal;font-size:10px;color:#ffe27a}
+#mobileActions{display:none;position:absolute;right:12px;bottom:82px;z-index:34;gap:8px;pointer-events:none;grid-template-columns:repeat(2,54px);width:116px;justify-content:center;align-content:center;visibility:hidden}
+#mobileActions button{pointer-events:auto;width:54px;height:54px;border-radius:15px;border:2px solid #ffffffaa;background:linear-gradient(145deg,#355b3a,#172d20);color:#fff;font-weight:bold;font-size:19px;touch-action:manipulation;box-shadow:0 3px 9px #0009;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0;padding:2px}
+#mobileActions small{font-size:9px;line-height:11px}
+#miniMapToggle{display:none;position:absolute;right:12px;top:112px;width:104px;height:104px;padding:3px;border:2px solid #e6d49a;border-radius:12px;background:#142018eF;z-index:15;overflow:hidden;color:#fff;box-shadow:0 3px 12px #0009;touch-action:manipulation}
+#miniMapCanvas{width:100%;height:100%;display:block;border-radius:7px}
+#miniMapToggle span{position:absolute;bottom:3px;left:0;right:0;font:bold 9px Arial;text-align:center;text-shadow:0 1px 3px #000;background:#0008;padding:2px}
+#fullMapOverlay{display:none;position:absolute;inset:0;z-index:80;background:rgba(3,9,5,.96);padding:12px;box-sizing:border-box;flex-direction:column;align-items:center;justify-content:center;gap:8px}
+#fullMapOverlay.active{display:flex}
+#fullMapHeader{width:min(100%,720px);display:flex;align-items:center;gap:8px;flex-wrap:wrap;color:#fff;font:12px Arial}
+#fullMapHeader b{font-size:18px;color:#ffe08a}#fullMapHeader span{flex:1;min-width:170px;color:#d4e4d4}#closeFullMap{border:0;border-radius:9px;padding:8px 12px;background:#9c342e;color:#fff;font-size:18px}
+#fullMapCanvas{width:min(92vw,calc(100vh - 100px),720px);height:auto;max-height:calc(100vh - 90px);aspect-ratio:1;border:2px solid #9db58b;border-radius:12px;background:#28452b;touch-action:pan-y}
+@media (pointer:coarse),(max-width:800px){#mobileActions{display:grid;grid-template-columns:repeat(2,54px);width:116px;gap:6px}#inventoryBar{bottom:max(7px,env(safe-area-inset-bottom))}#miniMapToggle{display:block}.toast{bottom:150px;max-width:80%;font-size:12px;padding:8px 12px}#chatFeed{bottom:145px;width:40vw;max-height:76px}}
+@media(max-width:370px){.inv-slot{height:52px}.inv-slot span{font-size:18px}#mobileActions{right:8px;bottom:75px;grid-template-columns:repeat(2,49px);width:106px;gap:6px}#mobileActions button{width:49px;height:49px}#miniMapToggle{width:88px;height:88px;top:105px}}
+@media(min-width:801px){#miniMapToggle{display:block;width:130px;height:130px;top:112px}#mobileActions{display:none}#inventoryBar{bottom:10px}}
+@media (orientation:landscape) and (max-height:520px){
+  #inventoryBar{bottom:max(4px,env(safe-area-inset-bottom));gap:3px;padding:3px;max-width:58vw;left:50%}
+  .inv-slot{height:44px;width:clamp(39px,8vw,52px);flex-basis:52px}
+  .inv-slot span{font-size:17px;line-height:19px}.inv-slot small{font-size:8px}
+  #mobileActions{right:10px;bottom:58px;grid-template-columns:repeat(2,48px);width:102px;gap:5px}
+  #mobileActions button{width:48px;height:46px;border-radius:13px;font-size:16px}
+  #miniMapToggle{width:76px;height:76px;top:8px;right:8px}
+  #chatFeed{bottom:55px;max-height:54px}
+  .toast{bottom:112px}
+}
+#gameContainer:not(.playing) #mobileActions{visibility:hidden;pointer-events:none}
+#gameContainer.playing #mobileActions{visibility:visible;pointer-events:auto}
+#gameContainer:not(.playing) #miniMapToggle{display:none!important}
+#gameContainer.playing #miniMapToggle{display:block}
+
+/* Полированный мобильный HUD */
+#inventoryBar{background:linear-gradient(180deg,rgba(23,37,27,.94),rgba(7,15,10,.94));border:1px solid rgba(226,203,133,.62);border-radius:17px;padding:6px;gap:5px;box-shadow:0 8px 26px #0009,inset 0 1px #ffffff20;backdrop-filter:blur(12px)}
+.inv-slot{border:1px solid #8a9b79;background:linear-gradient(155deg,#3b5238,#1b2c20);border-radius:12px;box-shadow:inset 0 1px #ffffff18,0 2px 5px #0006;transition:transform .12s,border-color .12s,background .12s}
+.inv-slot.active{border:2px solid #ffe17b;background:linear-gradient(155deg,#79652d,#38452b);box-shadow:0 0 0 2px #f4d36a33,0 0 16px #f2ca4b66}
+#mobileActions button{border:1px solid #d5e6c6;background:linear-gradient(145deg,#557b4d,#172b20);box-shadow:0 5px 14px #0009,inset 0 1px #ffffff35}
+#smokeHoldButton{display:none;position:absolute;right:14px;bottom:218px;z-index:36;width:78px;height:68px;border:2px solid #e8e4d7;border-radius:18px;background:linear-gradient(145deg,#82928a,#263a30);color:white;font-size:25px;font-weight:800;box-shadow:0 5px 15px #0009;touch-action:none;align-items:center;justify-content:center;flex-direction:column;gap:2px}
+#smokeHoldButton small{font-size:9px;white-space:nowrap}
+#smokeHoldButton:active,#smokeHoldButton.holding{background:linear-gradient(145deg,#b7c8b7,#46604d);transform:scale(.96);box-shadow:0 0 0 4px #dcebd344}
+#gameContainer.playing.smoking-selected #smokeHoldButton{display:flex}
+#adminOverlay{padding: max(10px,env(safe-area-inset-top)) 10px max(10px,env(safe-area-inset-bottom))}
+.admin-modal{max-height:calc(100dvh - 20px);overflow-y:auto;overscroll-behavior:contain;padding:16px;border-radius:18px}
+.admin-modal .btn{min-height:42px;border-radius:11px}
+@media (pointer:coarse),(max-width:800px){#smokeHoldButton{bottom:220px;right:12px}#inventoryBar{max-width:calc(100vw - 12px)}}
+@media(max-height:520px) and (orientation:landscape){#smokeHoldButton{bottom:112px;right:120px;width:62px;height:54px}#adminOverlay{padding:6px}.admin-modal{max-height:calc(100dvh - 12px);padding:12px}}
+@media(max-width:370px){#smokeHoldButton{bottom:204px;right:8px;width:66px;height:60px}}
+</style>
+
+</head>
+<body>
+<div id="gameContainer">
+  <canvas id="game"></canvas>
+  <div id="inventoryBar" aria-label="Инвентарь">
+    <button type="button" class="inv-slot active" data-slot="0"><b>1</b><span>🪓</span><small>Бита</small></button>
+    <button type="button" class="inv-slot" data-slot="1"><b>2</b><span>🔫</span><small>Пистолет</small></button>
+    <button type="button" class="inv-slot" data-slot="2"><b>3</b><span>💨</span><small>Дым</small></button>
+    <button type="button" class="inv-slot" data-slot="3"><b>4</b><span>🏍️</span><small id="vehicleLabel">Транспорт</small><em id="vehicleCount">0</em></button>
+    <button type="button" class="inv-slot" data-slot="4"><b>5</b><span>🧱</span><small>Стена · 0🪵</small><em>3</em></button>
+    <button type="button" class="inv-slot" data-slot="5"><b>6</b><span>💣</span><small>Граната</small><em id="grenadeCount">0</em></button>
+    <button type="button" class="inv-slot" data-slot="6"><b>7</b><span>🔥</span><small>Молотов</small><em id="molotovCount">0</em></button>
+  </div>
+  <button class="game-hud-btn" id="pauseBtn">☰</button>
+  <button class="game-hud-btn" id="chatBtn">💬</button>
+  <button class="game-hud-btn" id="adminQuickBtn">🔧</button>
+  <div id="mobileActions" aria-label="Игровые действия">
+    <button type="button" id="mobileAttack" aria-label="Атаковать">⚔<small>Атака</small></button>
+    <button type="button" id="mobileBuild" aria-label="Построить стену">🧱<small>Стена</small></button>
+    <button type="button" id="mobileBed" aria-label="Поставить кровать">🛏️<small>Кровать</small></button>
+    <button type="button" id="mobileSearch" aria-label="Обыскать дом">🔎<small>Обыск</small></button>
+  </div>
+  <button type="button" id="smokeHoldButton" aria-label="Зажать для затяжки">💨<small>Зажми · затяжка</small></button>
+  <button type="button" id="miniMapToggle" aria-label="Открыть карту"><canvas id="miniMapCanvas" width="180" height="180"></canvas><span>КАРТА</span></button>
+  <div id="fullMapOverlay"><div id="fullMapHeader"><b>Карта мира</b><span>🟢 Вы · 🔴 Боссы · 🔵 Игроки · 🟡 Сундуки · 🟣 Редкие сундуки</span><button type="button" id="closeFullMap">✕</button></div><canvas id="fullMapCanvas" width="720" height="720"></canvas></div>
+
+  <div id="chatFeed"></div>
+
+  <div id="chatPanel">
+    <div id="chatMessages"></div>
+    <div id="chatInputRow">
+      <input id="chatInput" maxlength="120" placeholder="Сообщение...">
+      <button id="chatSend">→</button>
+    </div>
+  </div>
+
+  <div id="adminOverlay">
+    <div class="admin-modal">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+        <div style="font-size:20px; font-weight:bold; color:#ffd700;">🔧 Админ-панель</div>
+        <button class="btn btn-small btn-back" id="adminOverlayClose"
+          style="min-width:auto; padding:8px 14px; margin:0;">✕</button>
+      </div>
+      <div class="admin-section-title">⏰ Время</div>
+      <div style="display:flex; gap:6px; flex-wrap:wrap;">
+        <button class="btn btn-small" data-time="morning" style="min-width:auto; padding:8px 12px; margin:0;">🌅 Утро</button>
+        <button class="btn btn-small" data-time="day" style="min-width:auto; padding:8px 12px; margin:0;">☀️ День</button>
+        <button class="btn btn-small" data-time="evening" style="min-width:auto; padding:8px 12px; margin:0;">🌆 Вечер</button>
+        <button class="btn btn-small" data-time="night" style="min-width:auto; padding:8px 12px; margin:0;">🌙 Ночь</button>
+      </div>
+      <div class="admin-section-title">🌤 Погода</div>
+      <div style="display:flex; gap:6px; flex-wrap:wrap;">
+        <button class="btn btn-small" data-weather="clear" style="min-width:auto; padding:8px 12px; margin:0;">☀ Ясно</button>
+        <button class="btn btn-small" data-weather="rain" style="min-width:auto; padding:8px 12px; margin:0;">🌧 Дождь</button>
+        <button class="btn btn-small" data-weather="storm" style="min-width:auto; padding:8px 12px; margin:0;">⛈ Гроза</button>
+        <button class="btn btn-small" data-weather="fog" style="min-width:auto; padding:8px 12px; margin:0;">🌫 Туман</button>
+        <button class="btn btn-small" data-weather="snow" style="min-width:auto;padding:8px 12px;margin:0;">❄️ Снег</button>
+        <button class="btn btn-small" data-weather="sand" style="min-width:auto;padding:8px 12px;margin:0;">🌪️ Пыльная буря</button>
+      </div>
+      <div class="admin-section-title">🎮 Игрок</div>
+      <div style="display:flex; gap:6px; flex-wrap:wrap;">
+        <button class="btn btn-small" data-action="godMode" style="min-width:auto; padding:8px 12px; margin:0;">🛡 Бессмертие</button>
+        <button class="btn btn-small" data-action="heal" style="min-width:auto; padding:8px 12px; margin:0;">💚 Лечение</button>
+        <button class="btn btn-small" data-action="giveRifle" style="min-width:auto; padding:8px 12px; margin:0;">🔫 Ружьё</button>
+        <button class="btn btn-small" data-action="giveAmmo" style="min-width:auto; padding:8px 12px; margin:0;">📦 +100 патр.</button>
+        <button class="btn btn-small" data-action="givePistol" style="min-width:auto;padding:8px 12px;margin:0;">🔫 Пистолет</button>
+        <button class="btn btn-small" data-action="giveVehicles" style="min-width:auto;padding:8px 12px;margin:0;">🏍️🚗 Транспорт</button>
+        <button class="btn btn-small" data-action="giveWood" style="min-width:auto;padding:8px 12px;margin:0;">🪵 +30 дерева</button>
+        <button class="btn btn-small" data-action="giveBed" style="min-width:auto;padding:8px 12px;margin:0;">🛏️ Кровать</button>
+        <button class="btn btn-small" data-action="giveThrowables" style="min-width:auto;padding:8px 12px;margin:0;">💣 Гранаты + Молотов</button>
+        <button class="btn btn-small" data-action="unlockCharacters" style="min-width:auto;padding:8px 12px;margin:0;">🧑‍🤝‍🧑 Разблокировать персонажей</button>
+        <button class="btn btn-small" data-action="resourceEvent" style="min-width:auto;padding:8px 12px;margin:0;">🎁 Ресурсный ивент</button>
+        <button class="btn btn-small" data-action="addCoins" style="min-width:auto; padding:8px 12px; margin:0;">🪙 +1000</button>
+        <button class="btn btn-small" data-action="teleport" style="min-width:auto; padding:8px 12px; margin:0;">📍 В центр</button>
+        <button class="btn btn-small" data-action="unlockAuras" style="min-width:auto; padding:8px 12px; margin:0;">🔓 Все ауры</button>
+        <button class="btn btn-small" data-action="spawnBoss" style="min-width:auto; padding:8px 12px; margin:0;">👑 Босс рядом</button>
+        <button class="btn btn-small" data-action="teleportBoss" style="min-width:auto; padding:8px 12px; margin:0;">🎯 К боссу</button>
+        <button class="btn btn-small" data-action="speedBoost" style="min-width:auto;padding:8px 12px;margin:0;">⚡ Скорость ×2</button>
+        <button class="btn btn-small" data-action="clearBuilds" style="min-width:auto;padding:8px 12px;margin:0;">🧹 Убрать постройки</button>
+      </div>
+      <div class="admin-section-title">💀 Мир</div>
+      <div style="display:flex; gap:6px; flex-wrap:wrap;">
+        <button class="btn btn-small" data-action="killAll" style="min-width:auto; padding:8px 12px; margin:0;">Убить всех</button>
+        <button class="btn btn-small" data-action="openChests" style="min-width:auto; padding:8px 12px; margin:0;">Открыть сундуки</button>
+      </div>
+      <div class="admin-section-title" id="adminPlayersTitle" style="display:none;">👥 Игроки</div>
+      <div id="adminPlayersList" style="display:none;"></div>
+    </div>
+  </div>
+
+  <div id="authScreen" class="screen active">
+    <div class="title">🌲 Лесной Разбой</div>
+    <div class="subtitle">Войдите или создайте аккаунт, чтобы сохранять прогресс</div>
+    <div class="auth-card">
+      <div style="display:flex;gap:8px;width:100%;">
+        <button class="btn btn-small" id="authLoginTab" style="flex:1;min-width:0;margin:0;">Вход</button>
+        <button class="btn btn-small btn-back" id="authRegisterTab" style="flex:1;min-width:0;margin:0;">Регистрация</button>
+      </div>
+      <input class="auth-input" id="authNickname" maxlength="16" autocomplete="username" placeholder="Никнейм (3–16 символов)">
+      <input class="auth-input" id="authPassword" type="password" maxlength="128" autocomplete="current-password" placeholder="Пароль (минимум 8 символов)">
+      <input class="auth-input" id="authAdminKey" type="password" maxlength="128" autocomplete="off" placeholder="Ключ владельца (если вы владелец)" style="display:none;">
+      <button class="btn" id="authSubmit" style="width:100%;">Войти</button>
+      <div id="authMessage"></div>
+    </div>
+  </div>
+
+  <div id="menuScreen" class="screen">
+    <div class="title">🎮 Лесной Разбой</div>
+    <div id="menuInfo" style="display:flex;gap:10px;flex-wrap:wrap;justify-content:center;margin-bottom:24px;align-items:center"></div>
+    <button class="btn" id="playBtn">▶ Играть (одиночно)</button>
+    <button class="btn btn-coop" id="coopBtn">👥 Кооператив</button>
+    <button class="btn" id="shopBtn">🛒 Магазин</button>
+    <button class="btn btn-settings" id="settingsBtn">⚙️ Настройки</button>
+    <button class="btn" id="controlsBtn">🎮 Управление</button>
+    <button class="btn" id="creatorBtn">👤 Создатель</button>
+  </div>
+
+  <div id="nicknameScreen" class="screen">
+    <div class="title">Ваш никнейм</div>
+    <div class="subtitle">Он будет виден над героем в игре</div>
+    <input type="text" id="nicknameInput" maxlength="16" placeholder="Введите никнейм...">
+    <button class="btn" id="nicknameSave">✓ Сохранить</button>
+    <button class="btn btn-small btn-back" id="nicknameCancel" style="margin-top:10px">Отмена</button>
+  </div>
+
+  <div id="coopScreen" class="screen">
+    <div class="screen-header">
+      <button class="btn btn-small btn-back" id="coopBack">← Назад</button>
+    </div>
+    <div class="title">👥 Кооператив</div>
+    <div class="subtitle">Играйте вместе с друзьями (2–4 игрока)</div>
+    <div id="coopConnectSection">
+      <button class="btn btn-coop" id="createRoomBtn">➕ Создать комнату</button>
+      <div style="margin:20px 0;color:#ccc;font-size:14px">— или —</div>
+      <input type="text" id="roomCodeInput" maxlength="6" placeholder="КОД">
+      <button class="btn" id="joinRoomBtn">🔗 Присоединиться</button>
+    </div>
+    <div id="coopLobbySection" style="display:none">
+      <div class="subtitle">Поделитесь кодом комнаты:</div>
+      <div class="room-code-display" id="roomCodeDisplay">----</div>
+      <div class="players-list" id="playersList"></div>
+      <button class="btn btn-coop" id="startCoopBtn">▶ Начать игру</button>
+      <button class="btn btn-back btn-small" id="leaveRoomBtn" style="margin-top:10px">Выйти из комнаты</button>
+    </div>
+  </div>
+
+  <div id="shopScreen" class="screen">
+    <div class="screen-header">
+      <button class="btn btn-small btn-back" id="shopBack">← Назад</button>
+      <div class="coins-display"><div class="coin-icon"></div><span id="shopCoins">0</span></div>
+    </div>
+    <div class="title">🛒 Магазин</div>
+    <div id="shopList"></div>
+  </div>
+
+  <div id="settingsScreen" class="screen">
+    <div class="screen-header">
+      <button class="btn btn-small btn-back" id="settingsBack">← Назад</button>
+    </div>
+    <div class="title">⚙️ Настройки</div>
+    <div style="display:flex; flex-direction:column; width:100%; max-width:420px; gap:8px;">
+      <div style="display:flex; justify-content:space-between; align-items:center;
+        background:rgba(0,0,0,0.4); padding:12px 16px; border-radius:10px;">
+        <span>🔊 Звуки</span><div class="toggle" id="toggleSound"></div>
+      </div>
+      <div style="display:flex; justify-content:space-between; align-items:center;
+        background:rgba(0,0,0,0.4); padding:12px 16px; border-radius:10px;">
+        <span>🎵 Музыка</span><div class="toggle" id="toggleMusic"></div>
+      </div>
+      <div style="display:flex; justify-content:space-between; align-items:center;
+        background:rgba(0,0,0,0.4); padding:12px 16px; border-radius:10px;">
+        <span>📍 Координаты</span><div class="toggle" id="toggleCoords"></div>
+      </div>
+      <div style="display:flex; justify-content:space-between; align-items:center;background:rgba(0,0,0,0.4);padding:12px 16px;border-radius:10px;">
+        <span>🔔 Уведомления</span><div class="toggle on" id="toggleNotifications"></div>
+      </div>
+    </div>
+  </div>
+
+  <div id="controlsScreen" class="screen"><div class="screen-header"><button class="btn btn-small btn-back" id="controlsBack">← Назад</button></div><div class="title">🎮 Управление</div><div style="max-width:480px;width:100%;background:#0006;padding:18px;border-radius:14px;line-height:1.8"><b>Телефон</b><br>Левая половина экрана — виртуальный джойстик для движения.<br>⚔ — удерживай для атаки; 🧱 — построить стену (нужно 3 дерева).<br>Подбор деревьев, транспорта, монет и предметов происходит автоматически при приближении.<br>Слоты снизу — выбор предмета; выбери 💨, затем зажми появившуюся кнопку затяжки: чем дольше держишь, тем больше пара; нажми слот транспорта, чтобы сесть или переключиться между машиной и мотоциклом; V — выйти.<br><br><b>Компьютер</b><br>WASD / стрелки — движение; мышь — направление атаки; пробел — атака.<br>1–7 — выбор слотов; B — построить стену; N — поставить полученную кровать; R — отдохнуть у кровати; F — обыскать дом; 6 — граната; 7 — Молотов; V — выйти из транспорта.<br>Подбор предметов и деревьев автоматический — клавиша E больше не нужна.<br><br><b>Предметы и транспорт</b><br>Подойдите к дереву, чтобы получить 3 дерева. За 3 дерева можно построить стену. Машина и мотоцикл находятся в одном слоте транспорта: если есть оба, повторное нажатие переключает тип; V — выйти. Кровать выдается администратором, N или кнопка 🛏 ставит её; кнопка 🔎/F обыскивает дома, лут обновляется через один игровой день; 6/7 выбирают метательное оружие; атака бросает его. N ставит её, R рядом восстанавливает здоровье. Длительность удержания регулирует объём пара. Пять затяжек подряд наносят 10 урона; серия сбрасывается после перерыва. Админ: ⚡ удваивает скорость, 🧹 удаляет поставленные стены и кровати.</div></div>
+
+  <div id="creatorScreen" class="screen">
+    <div class="screen-header">
+      <button class="btn btn-small btn-back" id="creatorBack">← Назад</button>
+    </div>
+    <div class="title">👤 Создатель</div>
+    <div class="creator-name">@auqgestt</div>
+    <div class="subtitle">Спасибо за игру! 🎮</div>
+  </div>
+
+  <div id="pauseScreen" class="screen pause-overlay">
+    <div class="title">⏸ Пауза</div>
+    <button class="btn" id="resumeBtn">▶ Продолжить</button>
+    <button class="btn btn-settings" id="settingsBtnPause">⚙️ Настройки</button>
+    <button class="btn btn-back" id="exitMenuBtn">🏠 Выйти в меню</button>
+  </div>
+</div>
+
+<script>
+(function(){
+  var SERVER_URL = 'https://forest-robbery.onrender.com';
+  var authToken = localStorage.getItem('forestRobberToken') || '';
+  var authUser = null;
+  var authMode = 'login';
+  var profileSyncInFlight = false;
+  var lastKnownServerCoins = 0;
+
+  async function apiRequest(path, method, body) {
+    var headers = { 'Content-Type': 'application/json' };
+    if (authToken) headers.Authorization = 'Bearer ' + authToken;
+    var response = await fetch(SERVER_URL + path, { method: method || 'GET', headers: headers, body: body ? JSON.stringify(body) : undefined });
+    var data = await response.json().catch(function(){ return {}; });
+    if (!response.ok) throw new Error(data.error || ('Ошибка сервера: ' + response.status));
+    return data;
+  }
+  function applyServerProfile(profile) {
+    if (!profile) return;
+    authUser = { id: profile.id, nickname: profile.nickname, isAdmin: !!profile.isAdmin };
+    save.nickname = profile.nickname;
+    save.coins = Math.max(0, Number(profile.coins) || 0);
+    lastKnownServerCoins = save.coins;
+    save.unlockedSkins = Array.isArray(profile.unlockedSkins) ? profile.unlockedSkins : ['default'];
+    save.currentSkin = profile.currentSkin || 'default';
+    save.unlockedAuras = Array.isArray(profile.unlockedAuras) ? profile.unlockedAuras : ['none'];
+    save.currentAura = profile.currentAura || 'none';
+    save.totalKills = Math.max(0, Number(profile.totalKills) || 0);
+    save.settings = profile.settings || { sound:true, music:false, showCoords:false };
+    saveDirty = false;
+    writeSave();
+  }
+  async function syncAccountProfile() {
+    if (!authToken || !authUser || profileSyncInFlight) return;
+    profileSyncInFlight = true;
+    try {
+      var earnedCoins = Math.max(0, save.coins - lastKnownServerCoins);
+      var result = await apiRequest('/api/profile/sync', 'POST', { earnedCoins: earnedCoins, totalKills: save.totalKills, settings: save.settings });
+      if (result.profile) applyServerProfile(result.profile);
+    } catch (e) {
+      if (/Сессия истекла|Требуется вход/.test(e.message)) forceLogout(e.message);
+      else console.warn('Не удалось синхронизировать профиль:', e);
+    } finally { profileSyncInFlight = false; }
+  }
+  function forceLogout(message) {
+    authToken = ''; authUser = null;
+    try { localStorage.removeItem('forestRobberToken'); } catch (_) {}
+    if (socket) { socket.disconnect(); socket = null; }
+    if (message) toast(message, true);
+    showAuthScreen();
+  }
+  function showAuthScreen() {
+    if(gameContainer) gameContainer.classList.remove('playing');
+    var ma=document.getElementById('mobileActions'); if(ma) ma.style.visibility='hidden';
+    var mm=document.getElementById('miniMapToggle'); if(mm) mm.style.display='none';
+    var invBar = document.getElementById('inventoryBar'); if (invBar) invBar.style.display = 'none';
+    for (var k in screens) screens[k].classList.remove('active');
+    document.getElementById('authScreen').classList.add('active');
+    document.getElementById('menuScreen').classList.remove('active');
+    document.getElementById('authMessage').textContent = '';
+  }
+  function setAuthMode(mode) {
+    authMode = mode;
+    document.getElementById('authLoginTab').className = mode === 'login' ? 'btn btn-small' : 'btn btn-small btn-back';
+    document.getElementById('authRegisterTab').className = mode === 'register' ? 'btn btn-small' : 'btn btn-small btn-back';
+    document.getElementById('authSubmit').textContent = mode === 'login' ? 'Войти' : 'Создать аккаунт';
+    document.getElementById('authAdminKey').style.display = mode === 'register' ? 'block' : 'none';
+    document.getElementById('authPassword').autocomplete = mode === 'login' ? 'current-password' : 'new-password';
+    document.getElementById('authMessage').textContent = '';
+  }
+  async function submitAuth() {
+    var nickname = document.getElementById('authNickname').value.trim();
+    var password = document.getElementById('authPassword').value;
+    var message = document.getElementById('authMessage');
+    var button = document.getElementById('authSubmit');
+    if (!nickname || !password) { message.textContent = 'Введите никнейм и пароль'; return; }
+    button.disabled = true; message.textContent = 'Подключение...';
+    try {
+      var body = { nickname: nickname, password: password };
+      if (authMode === 'register') body.adminSetupKey = document.getElementById('authAdminKey').value;
+      var result = await apiRequest(authMode === 'login' ? '/api/login' : '/api/register', 'POST', body);
+      authToken = result.token;
+      localStorage.setItem('forestRobberToken', authToken);
+      applyServerProfile(result.profile);
+      document.getElementById('authPassword').value = '';
+      document.getElementById('authAdminKey').value = '';
+      document.getElementById('authScreen').classList.remove('active');
+      showScreen('menu');
+      toast(authMode === 'login' ? 'Вы вошли в аккаунт' : 'Аккаунт создан');
+    } catch (e) { message.textContent = e.message; }
+    finally { button.disabled = false; }
+  }
+  async function restoreSession() {
+    if (!authToken) { showAuthScreen(); return; }
+    try {
+      var result = await apiRequest('/api/profile', 'GET');
+      applyServerProfile(result.profile);
+      document.getElementById('authScreen').classList.remove('active');
+      showScreen('menu');
+    } catch (e) { forceLogout('Войдите в аккаунт'); }
+  }
+
+  // ============ ЗВУК ============
+  var audioCtx = null, musicInterval = null;
+  function ensureAudio() {
+    if (!audioCtx) { try { audioCtx = new (window.AudioContext || window.webkitAudioContext)(); } catch(e) { audioCtx = null; } }
+    if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+  }
+  function canPlay() { return audioCtx && save.settings.sound; }
+  function playShoot() {
+    if (!canPlay()) return;
+    var now = audioCtx.currentTime, dur = 0.15;
+    var buf = audioCtx.createBuffer(1, audioCtx.sampleRate * dur, audioCtx.sampleRate);
+    var data = buf.getChannelData(0);
+    for (var i = 0; i < data.length; i++) data[i] = (Math.random()*2-1) * Math.pow(1-i/data.length, 2.5);
+    var src = audioCtx.createBufferSource(); src.buffer = buf;
+    var gain = audioCtx.createGain(); gain.gain.value = 0.55;
+    var filter = audioCtx.createBiquadFilter(); filter.type = 'lowpass'; filter.frequency.value = 3500;
+    src.connect(filter); filter.connect(gain); gain.connect(audioCtx.destination);
+    src.start(now);
+  }
+  function playTone(f0, f1, dur, type, vol) {
+    if (!canPlay()) return;
+    var now = audioCtx.currentTime;
+    var osc = audioCtx.createOscillator(), gain = audioCtx.createGain();
+    osc.type = type || 'sine';
+    osc.frequency.setValueAtTime(Math.max(f0,1), now);
+    if (f1 !== f0) osc.frequency.exponentialRampToValueAtTime(Math.max(f1,1), now+dur);
+    gain.gain.setValueAtTime(vol || 0.15, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now+dur);
+    osc.connect(gain); gain.connect(audioCtx.destination);
+    osc.start(now); osc.stop(now+dur+0.02);
+  }
+  function playMelee() { playTone(900, 250, 0.12, 'triangle', 0.14); }
+  function playCoin()  { playTone(1400, 1900, 0.15, 'sine', 0.18); }
+  function playDamage(){ playTone(180, 70, 0.18, 'square', 0.18); }
+  function playHeal()  { playTone(500, 900, 0.22, 'sine', 0.16); }
+  function playChest() {
+    if (!canPlay()) return;
+    var n = [523, 659, 784, 1047];
+    for (var i = 0; i < n.length; i++) {
+      (function(f, idx){ setTimeout(function(){ playTone(f, f, 0.15, 'sine', 0.13); }, idx*70); })(n[i], i);
+    }
+  }
+  function playBuy() { playTone(440, 880, 0.25, 'sine', 0.18); }
+  function playThunder() {
+    if (!canPlay()) return;
+    var now = audioCtx.currentTime, dur = 1.2;
+    var buf = audioCtx.createBuffer(1, audioCtx.sampleRate*dur, audioCtx.sampleRate);
+    var data = buf.getChannelData(0);
+    for (var i = 0; i < data.length; i++) data[i] = (Math.random()*2-1) * Math.pow(1-i/data.length, 1.5) * 0.6;
+    var src = audioCtx.createBufferSource(); src.buffer = buf;
+    var gain = audioCtx.createGain(); gain.gain.value = 0.35;
+    var filter = audioCtx.createBiquadFilter(); filter.type = 'lowpass'; filter.frequency.value = 800;
+    src.connect(filter); filter.connect(gain); gain.connect(audioCtx.destination);
+    src.start(now);
+  }
+  function startMusic() {
+    if (musicInterval || !audioCtx) return;
+    musicInterval = setInterval(playMusicNote, 800);
+  }
+  function stopMusic() {
+    if (musicInterval) clearInterval(musicInterval);
+    musicInterval = null;
+  }
+  function playMusicNote() {
+    if (!audioCtx || !save.settings.music) return;
+    var notes = [261.6, 329.6, 392.0, 329.6, 261.6, 220.0, 196.0, 220.0];
+    var idx = Math.floor(Date.now()/800) % notes.length;
+    var osc = audioCtx.createOscillator(), gain = audioCtx.createGain();
+    osc.type = 'sine';
+    osc.frequency.value = notes[idx];
+    gain.gain.setValueAtTime(0.025, audioCtx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime+0.7);
+    osc.connect(gain); gain.connect(audioCtx.destination);
+    osc.start(); osc.stop(audioCtx.currentTime+0.8);
+  }
+
+  // ============ СКИНЫ И АУРЫ ============
+  var SKINS = [
+    { id:'default', name:'Горожанин', price:0, body:'#c58b62', outline:'#593c2d', accent:'#34495e' },
+    { id:'knight', name:'Выживший', price:50, body:'#a96f4d', outline:'#4a3024', accent:'#34495e' },
+    { id:'ranger', name:'Лесной разведчик', price:100, body:'#b77d56', outline:'#503626', accent:'#315b38' },
+    { id:'mage', name:'Путник', price:150, body:'#d19a70', outline:'#61412e', accent:'#59436f' },
+    { id:'noble', name:'Наёмник', price:300, body:'#9d684e', outline:'#402c24', accent:'#7a2925' },
+    { id:'ghost', name:'Зимний выживший', price:500, body:'#d7b99f', outline:'#66584f', accent:'#d9e3e8' }
+  ];
+  function getSkin(id) {
+    for (var i = 0; i < SKINS.length; i++) if (SKINS[i].id === id) return SKINS[i];
+    return SKINS[0];
+  }
+  var AURAS = [
+    { id:'none',   name:'Без ауры',        price:0,   color:null,      color2:null },
+    { id:'fire',   name:'🔥 Огненная',     price:150, color:'#ff6b1f', color2:'#ffcc33' },
+    { id:'ice',    name:'❄️ Ледяная',       price:200, color:'#4fc3f7', color2:'#b3e5fc' },
+    { id:'nature', name:'🌿 Природная',    price:250, color:'#4caf50', color2:'#a5d6a7' },
+    { id:'magic',  name:'✨ Магическая',    price:400, color:'#c56cf0', color2:'#e1bee7' },
+    { id:'golden', name:'⚜️ Золотая',       price:600, color:'#ffd700', color2:'#fff59d' }
+  ];
+  function getAura(id) {
+    for (var i = 0; i < AURAS.length; i++) if (AURAS[i].id === id) return AURAS[i];
+    return AURAS[0];
+  }
+
+  // ============ СОХРАНЕНИЕ ============
+  var DEFAULT_SAVE = {
+    nickname:'Player', coins:0,
+    unlockedSkins:['default'], currentSkin:'default',
+    unlockedAuras:['none'], currentAura:'none',
+    totalKills:0,
+    settings: { sound: true, music: false, showCoords: false, notifications: true }
+  };
+  var save = JSON.parse(JSON.stringify(DEFAULT_SAVE));
+  var saveDirty = false, lastWriteTime = 0;
+  function loadSave() {
+    try {
+      var raw = localStorage.getItem('forestRobberSave');
+      if (!raw) return;
+      var p = JSON.parse(raw);
+      if (!p || typeof p !== 'object') return;
+
+      if (typeof p.nickname === 'string' && p.nickname.trim()) {
+        save.nickname = p.nickname.trim().slice(0, 16);
+      }
+      if (Number.isFinite(Number(p.coins))) {
+        save.coins = Math.max(0, Math.floor(Number(p.coins)));
+      }
+      if (Number.isFinite(Number(p.totalKills))) {
+        save.totalKills = Math.max(0, Math.floor(Number(p.totalKills)));
+      }
+
+      if (Array.isArray(p.unlockedSkins)) {
+        save.unlockedSkins = ['default'];
+        for (var i = 0; i < p.unlockedSkins.length; i++) {
+          if (SKINS.some(function(item) { return item.id === p.unlockedSkins[i]; }) &&
+              save.unlockedSkins.indexOf(p.unlockedSkins[i]) < 0) {
+            save.unlockedSkins.push(p.unlockedSkins[i]);
+          }
+        }
+      }
+      if (Array.isArray(p.unlockedAuras)) {
+        save.unlockedAuras = ['none'];
+        for (var j = 0; j < p.unlockedAuras.length; j++) {
+          if (AURAS.some(function(item) { return item.id === p.unlockedAuras[j]; }) &&
+              save.unlockedAuras.indexOf(p.unlockedAuras[j]) < 0) {
+            save.unlockedAuras.push(p.unlockedAuras[j]);
+          }
+        }
+      }
+
+      if (save.unlockedSkins.indexOf(p.currentSkin) >= 0) save.currentSkin = p.currentSkin;
+      if (save.unlockedAuras.indexOf(p.currentAura) >= 0) save.currentAura = p.currentAura;
+
+      if (p.settings && typeof p.settings === 'object') {
+        ['sound', 'music', 'showCoords', 'notifications'].forEach(function(key) {
+          if (typeof p.settings[key] === 'boolean') save.settings[key] = p.settings[key];
+        });
+      }
+    } catch(e) {
+      console.warn('Не удалось загрузить сохранение:', e);
+    }
+    if (!save.nickname || !save.nickname.trim()) save.nickname = 'Player';
+    if (!Array.isArray(save.unlockedSkins)) save.unlockedSkins = ['default'];
+    if (!Array.isArray(save.unlockedAuras)) save.unlockedAuras = ['none'];
+    if (!save.currentAura) save.currentAura = 'none';
+  }
+  function writeSave() { try { localStorage.setItem('forestRobberSave', JSON.stringify(save)); } catch(e) {} }
+  function markDirty() { saveDirty = true; }
+  function isOwner() { return !!(authUser && authUser.isAdmin); }
+
+  // ============ КОНСТАНТЫ ============
+  var WORLD_W = 5000, WORLD_H = 5000;
+  var SPAWN_X = WORLD_W / 2, SPAWN_Y = WORLD_H / 2, SPAWN_SAFE_RADIUS = 230;
+  var RESPAWN_TIME = 30000, MEDKIT_RESPAWN = 45000;
+  var BOSS_RESPAWN_TIME = 60000;
+  var MELEE_DURATION = 0.25, MUZZLE_DURATION = 0.1;
+  var SYNC_INTERVAL = 50, STALE_TIMEOUT = 8000;
+  var DAY_CYCLE_DURATION = 240;
+  var ENEMY_NICKS = ['Гриша','Петро','Семён','Иван','Кузьма','Фома','Прохор','Тихон',
+    'Ерофей','Захар','Макар','Демьян','Аким','Гордей','Мирон','Устин','Фрол',
+    'Гаврила','Игнат','Клим','Архип','Влас','Дорофей','Ефим','Силантий'];
+
+  var canvas = document.getElementById('game');
+  var ctx = canvas.getContext('2d');
+  var W = 800, H = 600;
+  var camera = { x: 0, y: 0 };
+
+  var currentScreen = 'menu', gameInProgress = false;
+  var gameContainer = document.getElementById('gameContainer');
+  var adminState = { godMode: false, speedBoost: false };
+  var settingsReturnScreen = 'menu', adminOverlayOpen = false;
+
+  var socket = null, mySocketId = null, currentRoomId = null;
+  var remotePlayers = {}, isCoopMode = false, lastSyncTime = 0, connecting = false;
+  var chatOpen = false, chatMessages = [];
+
+  var dayPhase = 0, currentWeather = 'clear';
+  var weatherTimer = 0, weatherDuration = 40, lightningFlash = 0;
+  var lastTimeLabel = '', weatherWarningShown = false, timeWarningFor = '', lastDamageCause = 'бот';
+
+  var keys = {};
+  var joystick = { active:false, touchId:null, baseX:100, baseY:0, knobX:100, knobY:0,
+    baseRadius:60, knobRadius:26, dx:0, dy:0 };
+  var btnState = { attack:false };
+  var attackTouchId = null;
+
+  var player = {
+    x: WORLD_W/2, y: WORLD_H/2, r: 15, speed: 165,
+    hp: 100, maxHp: 100, dir: 0, visualDir: 0,
+    hasRifle:false, ammo:0,
+    attackCooldown:0, interactCooldown:0,
+    meleeAnim:0, muzzleFlash:0, damageFlash:0,
+    bobPhase:0, isMoving:false, deathTimer:0
+  };
+
+  var enemies = [], trees = [], bushes = [], chests = [], bullets = [];
+  var grasses = [], flowers = [], rocks = [], buildings = [];
+  var groundCoins = [], medkits = [], floatTexts = [], particles = [];
+  var vehicles = [], playerWalls = [], enemyBullets = [], playerBeds = [];
+  var inventory = { pistol:false, bike:0, car:0, wood:0, bed:false, grenades:0, molotovs:0, cigarette:true, selected:0, mounted:null, actionCooldown:0, interactCooldown:0, smokeCooldown:0, smokeStreak:0, lastSmokeAt:0, lastFoundVehicle:'car' };
+  var thrownItems = [], firePatches = [], smokeHeldVisual = 0, smokeFaceLevel = 0, smokeFaceTimer = 0;
+  var smokeClouds = [];
+
+  var screens = {
+    menu: document.getElementById('menuScreen'),
+    nickname: document.getElementById('nicknameScreen'),
+    coop: document.getElementById('coopScreen'),
+    shop: document.getElementById('shopScreen'),
+    settings: document.getElementById('settingsScreen'),
+    controls: document.getElementById('controlsScreen'),
+    creator: document.getElementById('creatorScreen'),
+    pause: document.getElementById('pauseScreen')
+  };
+  var pauseBtn = document.getElementById('pauseBtn');
+  var chatBtn = document.getElementById('chatBtn');
+  var adminQuickBtn = document.getElementById('adminQuickBtn');
+  var adminOverlay = document.getElementById('adminOverlay');
+  var chatPanel = document.getElementById('chatPanel');
+  var chatInput = document.getElementById('chatInput');
+  var chatMessagesEl = document.getElementById('chatMessages');
+  var chatFeed = document.getElementById('chatFeed');
+  var nicknamePurpose = 'play';
+
+  // ============ УТИЛИТЫ ОТРИСОВКИ ============
+  function roundRect(x, y, w, h, r) {
+    ctx.beginPath();
+    ctx.moveTo(x+r, y); ctx.lineTo(x+w-r, y);
+    ctx.quadraticCurveTo(x+w, y, x+w, y+r);
+    ctx.lineTo(x+w, y+h-r);
+    ctx.quadraticCurveTo(x+w, y+h, x+w-r, y+h);
+    ctx.lineTo(x+r, y+h);
+    ctx.quadraticCurveTo(x, y+h, x, y+h-r);
+    ctx.lineTo(x, y+r);
+    ctx.quadraticCurveTo(x, y, x+r, y);
+    ctx.closePath();
+  }
+  function hexToRgba(hex, a) {
+    return 'rgba(' + parseInt(hex.slice(1,3),16) + ',' + parseInt(hex.slice(3,5),16) + ',' + parseInt(hex.slice(5,7),16) + ',' + a + ')';
+  }
+  function drawStar(cx, cy, outer, inner, points) {
+    ctx.beginPath();
+    for (var i = 0; i < points*2; i++) {
+      var r = i%2 === 0 ? outer : inner;
+      var a = (i * Math.PI / points) - Math.PI/2;
+      var x = cx + Math.cos(a)*r, y = cy + Math.sin(a)*r;
+      if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+    }
+    ctx.closePath();
+  }
+  function getWeatherName() {
+    if (currentWeather === 'rain') return 'Дождь';
+    if (currentWeather === 'storm') return 'Гроза';
+    if (currentWeather === 'fog') return 'Туман';
+    if (currentWeather === 'snow') return 'Снег';
+    if (currentWeather === 'sand') return 'Пыльная буря';
+    return 'Ясно';
+  }
+  function getTimeIcon() {
+    var h = getGameHour();
+    if (h >= 5 && h < 11) return '🌅';
+    if (h >= 11 && h < 17) return '☀️';
+    if (h >= 17 && h < 22) return '🌆';
+    return '🌙';
+  }
+
+  // ============ КНОПКИ ============
+  document.getElementById('authLoginTab').onclick = function(){ setAuthMode('login'); };
+  document.getElementById('authRegisterTab').onclick = function(){ setAuthMode('register'); };
+  document.getElementById('authSubmit').onclick = submitAuth;
+  document.getElementById('authPassword').addEventListener('keydown', function(e){ if (e.key === 'Enter') submitAuth(); });
+  document.getElementById('playBtn').onclick = function() {
+    ensureAudio();
+    if (!save.nickname || !save.nickname.trim()) { openNicknameScreen('play'); return; }
+    isCoopMode = false; disconnectSocket();
+    if (gameInProgress && player.hp > 0 && !isCoopMode) showScreen('game');
+    else startGame();
+  };
+  document.getElementById('coopBtn').onclick = function() {
+    ensureAudio();
+    if (!save.nickname || !save.nickname.trim()) { openNicknameScreen('coop'); return; }
+    showCoopSection(); showScreen('coop');
+  };
+  document.getElementById('shopBtn').onclick = function() { ensureAudio(); showScreen('shop'); };
+  document.getElementById('settingsBtn').onclick = function() { ensureAudio(); openSettings('menu'); };
+  document.getElementById('settingsBtnPause').onclick = function() { openSettings('pause'); };
+  document.getElementById('creatorBtn').onclick = function() { ensureAudio(); showScreen('creator'); };
+  document.getElementById('nicknameSave').onclick = function() {
+    var v = document.getElementById('nicknameInput').value.trim();
+    if (v.length < 1) { toast('Введите никнейм'); return; }
+    if (v.length > 16) v = v.slice(0, 16);
+    if (authUser) { toast('Никнейм аккаунта нельзя менять здесь', true); return; }
+    save.nickname = v; markDirty(); writeSave();
+    if (nicknamePurpose === 'play') { isCoopMode = false; startGame(); }
+    else if (nicknamePurpose === 'coop') { showCoopSection(); showScreen('coop'); }
+    else showScreen('menu');
+  };
+  document.getElementById('nicknameCancel').onclick = function() { showScreen('menu'); };
+  document.getElementById('shopBack').onclick = function() { showScreen('menu'); };
+  document.getElementById('settingsBack').onclick = function() { showScreen(settingsReturnScreen); };
+  document.getElementById('creatorBack').onclick = function() { showScreen('menu'); };
+  document.getElementById('coopBack').onclick = function() { leaveRoom(); showScreen('menu'); };
+  pauseBtn.onclick = function() { if (currentScreen === 'game') showScreen('pause'); };
+  document.getElementById('resumeBtn').onclick = function() { showScreen('game'); };
+  document.getElementById('exitMenuBtn').onclick = function() {
+    if (isCoopMode) leaveRoom();
+    gameInProgress = false; showScreen('menu');
+  };
+  document.getElementById('createRoomBtn').onclick = function() { createRoom(); };
+  document.getElementById('joinRoomBtn').onclick = function() {
+    var c = document.getElementById('roomCodeInput').value.trim().toUpperCase();
+    if (c.length < 3) { toast('Введите код комнаты'); return; }
+    joinRoom(c);
+  };
+  document.getElementById('leaveRoomBtn').onclick = function() { leaveRoom(); showCoopSection(); };
+  document.getElementById('startCoopBtn').onclick = function() {
+    if (!currentRoomId) return;
+    isCoopMode = true; startGame();
+  };
+  document.getElementById('toggleSound').onclick = function() {
+    save.settings.sound = !save.settings.sound;
+    this.classList.toggle('on', save.settings.sound);
+    markDirty(); writeSave();
+    if (save.settings.sound) { ensureAudio(); playTone(660, 880, 0.15, 'sine', 0.15); }
+  };
+  document.getElementById('toggleMusic').onclick = function() {
+    save.settings.music = !save.settings.music;
+    this.classList.toggle('on', save.settings.music);
+    markDirty(); writeSave();
+    if (save.settings.music) { ensureAudio(); startMusic(); } else stopMusic();
+  };
+  document.getElementById('toggleCoords').onclick = function() {
+    save.settings.showCoords = !save.settings.showCoords;
+    this.classList.toggle('on', save.settings.showCoords);
+    markDirty(); writeSave();
+  };
+  document.getElementById('toggleNotifications').onclick = function(){save.settings.notifications=!save.settings.notifications;this.classList.toggle('on',save.settings.notifications);markDirty();writeSave();};
+  document.getElementById('controlsBtn').onclick=function(){showScreen('controls');};
+  document.getElementById('controlsBack').onclick=function(){showScreen('menu');};
+
+  chatBtn.onclick = function() {
+    chatOpen = !chatOpen;
+    chatPanel.classList.toggle('active', chatOpen);
+    if (chatOpen) setTimeout(function(){ chatInput.focus(); }, 100);
+  };
+  document.getElementById('chatSend').onclick = sendChat;
+  chatInput.addEventListener('keydown', function(e) {
+    if (e.key === 'Enter') { e.preventDefault(); sendChat(); }
+  });
+  function sendChat() {
+    var text = chatInput.value.trim();
+    if (!text) return;
+    if (!socket || !socket.connected) { toast('Нет соединения', true); return; }
+    socket.emit('chatMessage', { text: text });
+    chatInput.value = '';
+  }
+  function addChatMessage(name, text) {
+    chatMessages.push({ name: name, text: text, time: Date.now() });
+    if (chatMessages.length > 30) chatMessages.shift();
+    renderChatMessages();
+  }
+  function addSystemChat(text) {
+    addChatMessage('СИСТЕМА', text);
+    addChatFeed('СИСТЕМА', text);
+  }
+  function addChatFeed(name, text) {
+    var msg = document.createElement('div');
+    msg.className = 'chat-feed-msg';
+    msg.innerHTML = '<span class="name">' + escapeHtml(name) + ':</span> ' + escapeHtml(text);
+    chatFeed.insertBefore(msg, chatFeed.firstChild);
+    setTimeout(function() { if (msg.parentNode) msg.parentNode.removeChild(msg); }, 15000);
+    while (chatFeed.children.length > 5) chatFeed.removeChild(chatFeed.lastChild);
+  }
+  function renderChatMessages() {
+    var now = Date.now(), html = '';
+    for (var i = 0; i < chatMessages.length; i++) {
+      var m = chatMessages[i];
+      if (now - m.time > 60000) continue;
+      html += '<div class="chat-msg"><span class="chat-msg-name">' + escapeHtml(m.name) + ':</span> ' + escapeHtml(m.text) + '</div>';
+    }
+    chatMessagesEl.innerHTML = html;
+    chatMessagesEl.scrollTop = chatMessagesEl.scrollHeight;
+  }
+  function escapeHtml(s) {
+    return String(s).replace(/[&<>"']/g, function(c) {
+      return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];
+    });
+  }
+
+  // ============ АДМИН-ПАНЕЛЬ ============
+  adminQuickBtn.onclick = function() { if (!isOwner()) return; openAdminOverlay(); };
+  document.getElementById('adminOverlayClose').onclick = function() {
+    adminOverlay.classList.remove('active'); adminOverlayOpen = false;
+  };
+  adminOverlay.addEventListener('click', function(e) {
+    if (e.target === adminOverlay) {
+      adminOverlay.classList.remove('active'); adminOverlayOpen = false;
+    }
+  });
+  adminOverlay.addEventListener('click', function(e) {
+    var t = e.target;
+    if (!t || t.tagName !== 'BUTTON') return;
+    if (t.dataset.time) {
+      var m = { morning:0.792, day:0.042, evening:0.292, night:0.458 };
+      dayPhase = m[t.dataset.time] || 0.042;
+      toast('Время: ' + getTimeOfDayLabel()); return;
+    }
+    if (t.dataset.weather) { setWeather(t.dataset.weather); toast('Погода: ' + t.dataset.weather); return; }
+    if (t.dataset.action) { handleAdminAction(t.dataset.action); return; }
+    if (t.dataset.playerAction && t.dataset.playerId) {
+      handleAdminPlayerAction(t.dataset.playerAction, t.dataset.playerId); return;
+    }
+  });
+  function openAdminOverlay() {
+    adminOverlayOpen = true;
+    adminOverlay.classList.add('active');
+    renderAdminPlayers();
+  }
+  function renderAdminPlayers() {
+    var title = document.getElementById('adminPlayersTitle');
+    var list = document.getElementById('adminPlayersList');
+    if (!isCoopMode || !currentRoomId) { title.style.display = 'none'; list.style.display = 'none'; return; }
+    title.style.display = 'block'; list.style.display = 'block';
+    var html = '', found = false;
+    for (var id in remotePlayers) {
+      found = true;
+      var rp = remotePlayers[id];
+      html += '<div class="admin-player-row">';
+      html += '<div class="admin-player-name">👤 ' + escapeHtml(rp.nickname || 'Игрок') + '</div>';
+      html += '<div style="display:flex; gap:4px; flex-wrap:wrap;">';
+      html += '<button class="btn btn-small" data-player-action="teleport" data-player-id="' + id + '" style="padding:6px 10px; font-size:12px; min-width:auto; margin:0; background:#2980b9; box-shadow:0 3px 0 #1a5070;">📍 ТП</button>';
+      html += '<button class="btn btn-small" data-player-action="teleportToMe" data-player-id="' + id + '" style="padding:6px 10px;font-size:12px;min-width:auto;margin:0;background:#16a085;box-shadow:0 3px 0 #0e6251;">🧲 К себе</button>';
+      html += '<button class="btn btn-small" data-player-action="givePistol" data-player-id="' + id + '" style="padding:6px 10px;font-size:12px;min-width:auto;margin:0;">🔫</button>';
+      html += '<button class="btn btn-small" data-player-action="giveVehicles" data-player-id="' + id + '" style="padding:6px 10px;font-size:12px;min-width:auto;margin:0;">🚗</button>';
+      html += '<button class="btn btn-small" data-player-action="giveWood" data-player-id="' + id + '" style="padding:6px 10px;font-size:12px;min-width:auto;margin:0;">🪵</button>';
+      html += '<button class="btn btn-small" data-player-action="coins" data-player-id="' + id + '" style="padding:6px 10px; font-size:12px; min-width:auto; margin:0; background:#e67e22; box-shadow:0 3px 0 #a05a10;">🪙 +100</button>';
+      html += '<button class="btn btn-small" data-player-action="kick" data-player-id="' + id + '" style="padding:6px 10px; font-size:12px; min-width:auto; margin:0; background:#f39c12; box-shadow:0 3px 0 #b06f00;">👢 Кик</button>';
+      html += '<button class="btn btn-small" data-player-action="ban" data-player-id="' + id + '" style="padding:6px 10px; font-size:12px; min-width:auto; margin:0; background:#c0392b; box-shadow:0 3px 0 #6a1a10;">🚫 Бан</button>';
+      html += '</div></div>';
+    }
+    if (!found) html = '<div style="color:#999; font-size:13px; padding:8px;">Нет других игроков</div>';
+    list.innerHTML = html;
+  }
+  function setWeather(w) {
+    if (isCoopMode && socket && socket.connected) socket.emit('adminAction', { action: 'weather', weather: w });
+    else { currentWeather = w; weatherTimer = 0; }
+  }
+  function handleAdminAction(action) {
+    if (action === 'godMode') {
+      adminState.godMode = !adminState.godMode;
+      if (adminState.godMode && player.hp > 0) player.hp = player.maxHp;
+      toast(adminState.godMode ? 'Бессмертие ВКЛ' : 'Бессмертие ВЫКЛ');
+    } else if (action === 'heal') {
+      if (player.hp > 0) player.hp = player.maxHp; toast('HP восстановлено');
+    } else if (action === 'giveRifle') {
+      player.hasRifle = true; player.ammo += 100; toast('Ружьё и 100 патронов');
+    } else if (action === 'giveAmmo') {
+      player.ammo += 100; toast('+100 патронов');
+    } else if (action === 'givePistol' && isCoopMode && socket && socket.connected) { socket.emit('adminAction',{action:'giveItem',targetId:mySocketId,item:'givePistol'});
+    } else if (action === 'giveVehicles' && isCoopMode && socket && socket.connected) { socket.emit('adminAction',{action:'giveItem',targetId:mySocketId,item:'giveVehicles'});
+    } else if (action === 'giveBed') { inventory.bed=true; refreshInventoryUI(); toast('🛏️ Кровать получена. Нажми N или кнопку кровати, чтобы поставить её');
+    } else if (action === 'giveThrowables') { inventory.grenades+=5;inventory.molotovs+=5;refreshInventoryUI();toast('💣 Выдано: 5 гранат и 5 коктейлей Молотова');
+    } else if (action === 'unlockCharacters') { save.unlockedSkins=SKINS.map(function(sk){return sk.id;});markDirty();renderShop();toast('🧑‍🤝‍🧑 Все персонажи разблокированы');
+    } else if (action === 'resourceEvent') { inventory.wood+=50;player.ammo+=100;inventory.grenades+=3;inventory.molotovs+=3;if(isCoopMode&&socket&&socket.connected){for(var giftId in remotePlayers)socket.emit('adminAction',{action:'giveItem',targetId:giftId,item:'giveWood'});}refreshInventoryUI();toast('🎁 Ресурсный ивент запущен: +50 дерева, +100 патронов, +3 гранаты и +3 Молотова вам; игрокам комнаты отправлена раздача дерева');
+    } else if (action === 'givePistol') { inventory.pistol=true; player.hasRifle=true; player.ammo+=50; refreshInventoryUI(); toast('Пистолет выдан');
+    } else if (action === 'giveVehicles') { inventory.bike++; inventory.car++; refreshInventoryUI(); toast('Мотоцикл и машина выданы');
+    } else if (action === 'giveWood') { inventory.wood += 30; refreshInventoryUI(); toast('+30 дерева');
+    } else if (action === 'speedBoost') { adminState.speedBoost = !adminState.speedBoost; toast(adminState.speedBoost ? '⚡ Скорость ×2 включена' : 'Обычная скорость');
+    } else if (action === 'clearBuilds') { playerWalls.length = 0; playerBeds.length = 0; toast('🧹 Ваши стены и кровати убраны');
+    } else if (action === 'addCoins') {
+      if (isCoopMode && socket && socket.connected) { socket.emit('adminAction', { action:'giveCoins', targetId:mySocketId, amount:1000 }); }
+      else { apiRequest('/api/admin/grant-self', 'POST', { amount:1000 }).then(function(r){ applyServerProfile(r.profile); updateMenuInfo(); toast('+1000 монет'); }).catch(function(e){ toast(e.message, true); }); }
+    } else if (action === 'teleport') {
+      player.x = SPAWN_X; player.y = SPAWN_Y;
+      camera.x = player.x - W/2; camera.y = player.y - H/2;
+      toast('Телепортирован');
+    } else if (action === 'unlockAuras') {
+      apiRequest('/api/admin/unlock-auras', 'POST', {}).then(function(r){ applyServerProfile(r.profile); renderShop(); toast('Все ауры разблокированы'); }).catch(function(e){ toast(e.message, true); });
+    } else if (action === 'spawnBoss') {
+      var bx = player.x + Math.cos(player.dir) * 360;
+      var by = player.y + Math.sin(player.dir) * 360;
+      if (isCoopMode && socket && socket.connected) socket.emit('adminAction', { action:'spawnBoss', x:bx, y:by });
+      else spawnBoss(bx, by);
+    } else if (action === 'teleportBoss') {
+      var boss = null, best = Infinity;
+      for (var bi = 0; bi < enemies.length; bi++) if (enemies[bi].isBoss && enemies[bi].hp > 0) {
+        var bd = Math.hypot(enemies[bi].x-player.x, enemies[bi].y-player.y);
+        if (bd < best) { best = bd; boss = enemies[bi]; }
+      }
+      if (!boss) toast('Живой босс не найден', true);
+      else { player.x = boss.x - Math.cos(boss.dir || 0) * 90; player.y = boss.y - Math.sin(boss.dir || 0) * 90; toast('Телепорт к боссу'); }
+    } else if (action === 'killAll') {
+      var c = 0;
+      for (var i = 0; i < enemies.length; i++) if (enemies[i].hp > 0) { enemies[i].hp = 0; handleEnemyDeath(enemies[i]); c++; }
+      toast('Убито: ' + c);
+    } else if (action === 'openChests') {
+      var c = 0;
+      for (var i = 0; i < chests.length; i++) if (!chests[i].opened) { openChest(chests[i]); c++; }
+      toast('Открыто: ' + c);
+    }
+  }
+  function handleAdminPlayerAction(action, targetId) {
+    if (!isCoopMode || !socket || !socket.connected) { toast('Только в кооперативе', true); return; }
+    if (!remotePlayers[targetId]) { toast('Игрок не найден', true); return; }
+    if (action === 'teleport') {
+      var target = remotePlayers[targetId];
+      if (!target || !Number.isFinite(target.x) || !Number.isFinite(target.y)) { toast('Позиция игрока недоступна', true); return; }
+      player.x = target.x - 42; player.y = target.y - 42;
+      camera.x = Math.max(0, Math.min(WORLD_W-W, player.x-W/2));
+      camera.y = Math.max(0, Math.min(WORLD_H-H, player.y-H/2));
+      toast('Телепорт к ' + (target.nickname || 'игроку')); return;
+    }
+    if(action==='teleportToMe'){socket.emit('adminAction',{action:'teleportToAdmin',targetId:targetId});return;}
+    if(action==='givePistol'||action==='giveVehicles'||action==='giveWood'){socket.emit('adminAction',{action:'giveItem',targetId:targetId,item:action});return;}
+    socket.emit('adminAction', { action: action === 'coins' ? 'giveCoins' : action, targetId: targetId, amount: 100 });
+  }
+
+  function openSettings(from) {
+    settingsReturnScreen = from;
+    document.getElementById('toggleSound').classList.toggle('on', save.settings.sound);
+    document.getElementById('toggleMusic').classList.toggle('on', save.settings.music);
+    document.getElementById('toggleCoords').classList.toggle('on', save.settings.showCoords);
+    document.getElementById('toggleNotifications').classList.toggle('on', save.settings.notifications !== false);
+    showScreen('settings');
+  }
+  function showScreen(name) {
+    for (var k in screens) screens[k].classList.remove('active');
+    if (name !== 'game') screens[name].classList.add('active');
+    currentScreen = name;
+    if(gameContainer) gameContainer.classList.toggle('playing', name === 'game');
+    var mobileActionsEl=document.getElementById('mobileActions'); if(mobileActionsEl) mobileActionsEl.style.visibility=name==='game'?'visible':'hidden';
+    if(name!=='game')document.getElementById('gameContainer').classList.remove('smoking-selected');
+    var invBar=document.getElementById('inventoryBar'); if(invBar) invBar.style.display=name==='game'?'flex':'none';
+    var mapOverlay=document.getElementById('fullMapOverlay');if(mapOverlay&&name!=='game')mapOverlay.classList.remove('active');
+    var mapBtn=document.getElementById('miniMapToggle');if(mapBtn)mapBtn.style.display=name==='game'?'block':'none';
+    if (name !== 'game') {
+      keys = {};
+      btnState.attack = false;
+      attackTouchId = null;
+      joystick.active = false;
+      joystick.touchId = null;
+      joystick.dx = 0; joystick.dy = 0;
+      joystick.baseX = 100; joystick.baseY = H - 150;
+      joystick.knobX = joystick.baseX; joystick.knobY = joystick.baseY;
+    }
+    pauseBtn.classList.toggle('visible', name === 'game');
+    var showChat = name === 'game' && isCoopMode;
+    chatBtn.classList.toggle('visible', showChat);
+    if (!showChat) {
+      chatPanel.classList.remove('active'); chatOpen = false;
+      chatFeed.innerHTML = '';
+    }
+    var showAdminBtn = name === 'game' && isOwner();
+    adminQuickBtn.classList.toggle('visible', showAdminBtn);
+    if (!showAdminBtn) { adminOverlay.classList.remove('active'); adminOverlayOpen = false; }
+    if (name === 'menu') updateMenuInfo();
+    if (name === 'shop') renderShop();
+  }
+  function resize() {
+    var rect = canvas.getBoundingClientRect();
+    W = rect.width || window.innerWidth || 800;
+    H = rect.height || window.innerHeight || 600;
+    var dpr = Math.min(window.devicePixelRatio || 1, (window.matchMedia && window.matchMedia('(pointer:coarse)').matches) ? 1.5 : 2);
+    canvas.width = Math.round(W*dpr); canvas.height = Math.round(H*dpr);
+    ctx.setTransform(dpr,0,0,dpr,0,0);
+    if (!joystick.active) {
+      joystick.baseX = 100; joystick.baseY = H - 150;
+      joystick.knobX = joystick.baseX; joystick.knobY = joystick.baseY;
+    }
+  }
+  window.addEventListener('resize', resize);
+  window.addEventListener('orientationchange', function(){ setTimeout(resize, 200); });
+
+  function updateMenuInfo() {
+    var el = document.getElementById('menuInfo');
+    var nick = save.nickname || 'Player';
+    el.innerHTML =
+      '<div class="coins-display"><div class="coin-icon"></div>' + save.coins + '</div>' +
+      '<div class="coins-display" style="color:#fff"><span>👤 ' + escapeHtml(nick) + '</span></div>' +
+      '<button class="btn btn-small btn-back" id="logoutBtn" style="min-width:auto;padding:8px 14px">Выйти</button>';
+    document.getElementById('logoutBtn').onclick = function(){ syncAccountProfile().finally(function(){ forceLogout('Вы вышли из аккаунта'); }); };
+    var playBtn = document.getElementById('playBtn');
+    playBtn.textContent = (gameInProgress && player.hp > 0 && !isCoopMode) ? '▶ Продолжить' : '▶ Играть (одиночно)';
+  }
+  function openNicknameScreen(purpose) {
+    nicknamePurpose = purpose;
+    document.getElementById('nicknameInput').value = save.nickname;
+    showScreen('nickname');
+  }
+  function startGame() {
+    resetGame();
+    gameInProgress = true;
+    showScreen('game');
+    ensureAudio();
+    toast('E — подобрать транспорт · B — построить бесплатную стену · карта справа сверху');
+    if (save.settings.music) startMusic();
+  }
+
+  // ============ КООПЕРАТИВ ============
+  function showCoopSection() {
+    document.getElementById('coopConnectSection').style.display = 'block';
+    document.getElementById('coopLobbySection').style.display = 'none';
+    document.getElementById('roomCodeInput').value = '';
+  }
+  function showCoopLobby() {
+    document.getElementById('coopConnectSection').style.display = 'none';
+    document.getElementById('coopLobbySection').style.display = 'block';
+    document.getElementById('roomCodeDisplay').textContent = currentRoomId || '----';
+    updatePlayersList();
+  }
+  function updatePlayersList() {
+    var list = document.getElementById('playersList');
+    var html = '<div><b>Игроки:</b></div>';
+    html += '<div>👤 ' + escapeHtml(save.nickname || 'Вы') + ' (вы)</div>';
+    for (var id in remotePlayers) {
+      html += '<div>👤 ' + escapeHtml(remotePlayers[id].nickname || 'Игрок') + '</div>';
+    }
+    list.innerHTML = html;
+    if (adminOverlayOpen) renderAdminPlayers();
+  }
+  function connectSocket(callback) {
+    if (typeof io === 'undefined') { toast('Socket.IO не загружен', true); return; }
+    if (socket && socket.connected) { callback(); return; }
+    if (connecting) return;
+    connecting = true;
+    try {
+      socket = io(SERVER_URL || undefined, {
+        auth: { token: authToken },
+        transports: ['websocket', 'polling'],
+        timeout: 10000, reconnection: true, reconnectionAttempts: Infinity,
+        reconnectionDelay: 1000, reconnectionDelayMax: 5000
+      });
+    } catch(e) { toast('Не удалось подключиться', true); connecting = false; return; }
+    var called = false;
+    socket.on('connect', function() {
+      mySocketId = socket.id; connecting = false;
+      if (currentRoomId) socket.emit('joinRoom', { roomId: currentRoomId, nickname: save.nickname, skin: save.currentSkin });
+      if (!called) { called = true; callback(); }
+    });
+    socket.on('connect_error', function(err) { connecting = false; if (err && err.message === 'AUTH_REQUIRED') forceLogout('Сессия истекла. Войдите снова.'); else toast('Сервер недоступен, повтор...', true); });
+    socket.on('roomError', function(data){ currentRoomId = null; remotePlayers = {}; showCoopSection(); toast(data.message || 'Ошибка комнаты', true); });
+    socket.on('adminError', function(data){ toast(data.message || 'Нет прав администратора', true); });
+    socket.on('adminTeleport',function(data){if(data&&Number.isFinite(data.x)&&Number.isFinite(data.y)){player.x=data.x;player.y=data.y;camera.x=Math.max(0,Math.min(WORLD_W-W,player.x-W/2));camera.y=Math.max(0,Math.min(WORLD_H-H,player.y-H/2));toast('Администратор переместил вас к себе');}});
+    socket.on('adminGift',function(data){if(!data)return;if(data.item==='givePistol'){inventory.pistol=true;player.hasRifle=true;player.ammo+=50;}else if(data.item==='giveVehicles'){inventory.bike++;inventory.car++;}else if(data.item==='giveWood'){inventory.wood+=30;}refreshInventoryUI();toast('Владелец выдал предмет');});
+    socket.on('profileUpdated', function(data){ if (data.profile) { applyServerProfile(data.profile); updateMenuInfo(); renderShop(); } toast(data.message || 'Профиль обновлён'); });
+    socket.on('roomState', function(state) {
+      remotePlayers = {};
+      for (var id in state.players) if (id !== mySocketId) { remotePlayers[id] = state.players[id]; remotePlayers[id].targetX = remotePlayers[id].x; remotePlayers[id].targetY = remotePlayers[id].y; remotePlayers[id].targetDir = remotePlayers[id].dir; remotePlayers[id].lastSeen = Date.now(); }
+      updatePlayersList();
+    });
+    socket.on('playerJoined', function(p) {
+      p.lastSeen = Date.now(); p.targetX = p.x; p.targetY = p.y; p.targetDir = p.dir; remotePlayers[p.id] = p;
+      toast(p.nickname + ' присоединился'); addSystemChat('👋 ' + (p.nickname || 'Игрок') + ' зашёл в комнату'); updatePlayersList();
+    });
+    socket.on('playerLeft', function(id) {
+      var n = remotePlayers[id] ? remotePlayers[id].nickname : 'Игрок';
+      delete remotePlayers[id];
+      toast(n + ' покинул комнату'); addSystemChat('🚪 ' + n + ' вышел из комнаты'); updatePlayersList();
+    });
+    socket.on('playerMoved', function(data) {
+      if (data.id === mySocketId) return;
+      if (!remotePlayers[data.id]) remotePlayers[data.id] = { id: data.id };
+      var rp = remotePlayers[data.id];
+      if (rp.x === undefined) { rp.x = data.x; rp.y = data.y; rp.dir = data.dir; }
+      rp.targetX = data.x; rp.targetY = data.y; rp.targetDir = data.dir;
+      rp.hp = data.hp; rp.nickname = data.nickname;
+      rp.skin = data.skin; rp.moving = data.moving; rp.dir=data.dir;
+      rp.lastSeen = Date.now();
+    });
+    socket.on('chatMessage', function(msg) {
+      addChatMessage(msg.nickname, msg.text);
+      addChatFeed(msg.nickname, msg.text);
+    });
+    socket.on('playerDamaged', function(data) {
+      if (data.targetId === mySocketId) {
+        player.hp = Math.max(0, Number(data.hp) || 0);
+        lastDamageCause = data.killerNickname || 'другой игрок';
+        player.damageFlash = 0.3; playDamage();
+        addParticles(player.x, player.y, '#e74c3c', 7, 140);
+      }
+    });
+    socket.on('killFeed', function(data) { if (data && data.message) addSystemChat(data.message); });
+    socket.on('bossSpawn', function(data) {
+      if (data && Number.isFinite(Number(data.x)) && Number.isFinite(Number(data.y))) spawnBoss(data.x, data.y, true);
+    });
+    socket.on('adminGiveCoins', function(data) {
+      save.coins += (data.amount || 100); markDirty(); writeSave();
+      toast('Владелец выдал вам ' + (data.amount || 100) + ' монет');
+    });
+    socket.on('adminKicked', function(data) {
+      toast(data.reason || 'Вас выгнал владелец', true);
+      leaveRoom(); gameInProgress = false; showScreen('menu');
+    });
+    socket.on('adminBanned', function(data) {
+      toast(data.reason || 'Вы забанены', true);
+      leaveRoom(); gameInProgress = false; showScreen('menu');
+    });
+    socket.on('banned', function(data) {
+      toast(data.reason || 'Забанен', true);
+      if (socket) { socket.disconnect(); socket = null; }
+      gameInProgress = false; showScreen('menu');
+    });
+    socket.on('adminWeather', function(data) {
+      if (data.weather) { currentWeather = data.weather; weatherTimer = 0; toast('Погода: ' + data.weather); }
+    });
+    socket.on('disconnect', function() { mySocketId = null; toast('Отключено, переподключение...', true); });
+  }
+  function createRoom() {
+    connectSocket(function() {
+      var code = generateRoomCode();
+      socket.emit('joinRoom', { roomId: code, nickname: save.nickname, skin: save.currentSkin });
+      currentRoomId = code; showCoopLobby(); toast('Комната: ' + code);
+    });
+  }
+  function joinRoom(code) {
+    connectSocket(function() {
+      socket.emit('joinRoom', { roomId: code, nickname: save.nickname, skin: save.currentSkin });
+      currentRoomId = code; showCoopLobby(); toast('Вы в комнате ' + code);
+    });
+  }
+  function leaveRoom() {
+    if (socket && currentRoomId) socket.emit('leaveRoom');
+    if (socket) { socket.disconnect(); socket = null; }
+    remotePlayers = {}; currentRoomId = null; mySocketId = null; isCoopMode = false;
+    chatMessages = []; chatPanel.classList.remove('active'); chatOpen = false;
+    chatFeed.innerHTML = '';
+    adminOverlay.classList.remove('active'); adminOverlayOpen = false;
+  }
+  function disconnectSocket() {
+    if (socket) { socket.disconnect(); socket = null; }
+    remotePlayers = {}; currentRoomId = null; mySocketId = null;
+  }
+  function generateRoomCode() {
+    var chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789', code = '';
+    for (var i = 0; i < 4; i++) code += chars[Math.floor(Math.random()*chars.length)];
+    return code;
+  }
+
+  // ============ МАГАЗИН ============
+  function renderShop() {
+    var list = document.getElementById('shopList');
+    list.innerHTML = '';
+    document.getElementById('shopCoins').textContent = save.coins;
+    var sh = document.createElement('div'); sh.className = 'shop-section-header'; sh.textContent = '── Скины ──';
+    list.appendChild(sh);
+    for (var i = 0; i < SKINS.length; i++) list.appendChild(createShopItem(SKINS[i], 'skin'));
+    var ah = document.createElement('div'); ah.className = 'shop-section-header'; ah.textContent = '── Ауры ──';
+    list.appendChild(ah);
+    for (var i = 0; i < AURAS.length; i++) list.appendChild(createShopItem(AURAS[i], 'aura'));
+  }
+  function createShopItem(item, type) {
+    var isAura = type === 'aura';
+    var owned = isAura ? save.unlockedAuras.indexOf(item.id) >= 0 : save.unlockedSkins.indexOf(item.id) >= 0;
+    var selected = isAura ? save.currentAura === item.id : save.currentSkin === item.id;
+    var row = document.createElement('div'); row.className = 'shop-item';
+    var prev = document.createElement('div'); prev.className = 'shop-preview';
+    if (isAura) {
+      if (item.color) {
+        prev.style.background = 'radial-gradient(circle, ' + item.color + 'cc 0%, ' + item.color + '33 50%, #1a1a1a 80%)';
+        prev.style.boxShadow = 'inset 0 0 20px ' + item.color + '88';
+      } else prev.style.background = '#1a1a1a';
+    } else prev.style.background = 'radial-gradient(circle at 35% 35%, ' + item.body + ', ' + item.outline + ')';
+    var info = document.createElement('div'); info.className = 'shop-info';
+    var nm = document.createElement('div'); nm.className = 'shop-name'; nm.textContent = item.name;
+    var pr = document.createElement('div'); pr.className = 'shop-price';
+    pr.textContent = selected ? '✓ Выбран' : (owned ? 'Куплено' : item.price + ' монет');
+    info.appendChild(nm); info.appendChild(pr);
+    var action = document.createElement('div'); action.className = 'shop-action';
+    var btn = document.createElement('button'); btn.className = 'btn btn-small';
+    if (selected) { btn.textContent = 'Выбран'; btn.disabled = true; }
+    else if (owned) {
+      btn.textContent = 'Выбрать'; btn.className += ' btn-select';
+      btn.onclick = (function(id, type){ return function(){ 
+        if (type === 'aura') selectAura(id); else selectSkin(id); 
+      }; })(item.id, type);
+    } else {
+      btn.textContent = 'Купить'; btn.className += ' btn-buy';
+      if (save.coins < item.price) btn.disabled = true;
+      btn.onclick = (function(id, price, type){ return function(){ 
+        if (type === 'aura') buyAura(id, price); else buySkin(id, price); 
+      }; })(item.id, item.price, type);
+    }
+    action.appendChild(btn);
+    row.appendChild(prev); row.appendChild(info); row.appendChild(action);
+    return row;
+  }
+  async function buySkin(id, price) {
+    if (!authUser) return;
+    try {
+      var result = await apiRequest('/api/shop/purchase', 'POST', { type:'skin', id:id });
+      applyServerProfile(result.profile); playBuy(); renderShop(); updateMenuInfo(); toast('Куплено: ' + getSkin(id).name);
+    } catch (e) { toast(e.message, true); }
+  }
+  async function selectSkin(id) {
+    if (!authUser) return;
+    try {
+      var result = await apiRequest('/api/shop/select', 'POST', { type:'skin', id:id });
+      applyServerProfile(result.profile); renderShop(); toast('Выбран: ' + getSkin(id).name);
+    } catch (e) { toast(e.message, true); }
+  }
+  async function buyAura(id, price) {
+    if (!authUser) return;
+    try {
+      var result = await apiRequest('/api/shop/purchase', 'POST', { type:'aura', id:id });
+      applyServerProfile(result.profile); playBuy(); renderShop(); updateMenuInfo(); toast('Куплено: ' + getAura(id).name);
+    } catch (e) { toast(e.message, true); }
+  }
+  async function selectAura(id) {
+    if (!authUser) return;
+    try {
+      var result = await apiRequest('/api/shop/select', 'POST', { type:'aura', id:id });
+      applyServerProfile(result.profile); renderShop(); toast('Выбрано: ' + getAura(id).name);
+    } catch (e) { toast(e.message, true); }
+  }
+  function toast(text, isError) {
+    if (!isError && save && save.settings && save.settings.notifications === false) return;
+    var t = document.createElement('div'); t.className = 'toast' + (isError ? ' error' : '');
+    t.textContent = text;
+    document.getElementById('gameContainer').appendChild(t);
+    setTimeout(function(){ if (t.parentNode) t.parentNode.removeChild(t); }, 1800);
+  }
+
+  // ============ БЕЗОПАСНАЯ ЗОНА СПАВНА ============
+  function isInSpawnSafeZone(x, y, extra) {
+    return Math.hypot(x - SPAWN_X, y - SPAWN_Y) <= SPAWN_SAFE_RADIUS + (extra || 0);
+  }
+  function moveEnemySafely(e, nx, ny) {
+    if (collidesWithBuilding(nx, ny, e.r)) return;
+    var dx = nx - SPAWN_X, dy = ny - SPAWN_Y;
+    var minDist = SPAWN_SAFE_RADIUS + e.r + 4;
+    var d = Math.hypot(dx, dy);
+    if (d < minDist) {
+      if (d < 0.001) { dx = e.x - SPAWN_X; dy = e.y - SPAWN_Y; d = Math.hypot(dx, dy) || 1; }
+      nx = SPAWN_X + dx / d * minDist;
+      ny = SPAWN_Y + dy / d * minDist;
+      if (collidesWithBuilding(nx, ny, e.r)) return;
+    }
+    e.x = Math.max(e.r, Math.min(WORLD_W - e.r, nx));
+    e.y = Math.max(e.r, Math.min(WORLD_H - e.r, ny));
+  }
+
+  // ============ МИР ============
+  function inAnyBuilding(x, y, pad) {
+    for (var i = 0; i < buildings.length; i++) {
+      var b = buildings[i];
+      if (x > b.x - pad && x < b.x + b.w + pad && y > b.y - pad && y < b.y + b.h + pad) return true;
+    }
+    return false;
+  }
+  function generateWorld() {
+    var seed = isCoopMode && currentRoomId ? hashString(currentRoomId) : Date.now();
+    var rand = mulberry32(seed);
+    // УВЕЛИЧЕННЫЕ КОЛИЧЕСТВА ДЛЯ КАРТЫ 5000x5000
+    var nBuildings = 34 + Math.floor(rand() * 14);
+    var nTrees = 360 + Math.floor(rand() * 160);
+    var nBushes = 230 + Math.floor(rand() * 100);
+    var nGrasses = 1800 + Math.floor(rand() * 500);
+    var nFlowers = 550 + Math.floor(rand() * 250);
+    var nRocks = 70 + Math.floor(rand() * 50);
+    var nChests = 14 + Math.floor(rand() * 8);
+    var nMedkits = 14 + Math.floor(rand() * 8);
+    var nEnemies = 35 + Math.floor(rand() * 18);
+
+    var nickPool = ENEMY_NICKS.slice();
+    for (var i = nickPool.length - 1; i > 0; i--) {
+      var j = Math.floor(rand() * (i + 1));
+      var tmp = nickPool[i]; nickPool[i] = nickPool[j]; nickPool[j] = tmp;
+    }
+    buildings = [];
+    var tries = 0;
+    while (buildings.length < nBuildings && tries < 500) {
+      tries++;
+      var bw = 130 + rand() * 140, bh = 110 + rand() * 120;
+      var bx = 100 + rand() * (WORLD_W - bw - 200);
+      var by = 100 + rand() * (WORLD_H - bh - 200);
+      if (Math.hypot(bx + bw/2 - WORLD_W/2, by + bh/2 - WORLD_H/2) < 400) continue;
+      var ok = true;
+      for (var i = 0; i < buildings.length; i++) {
+        var b = buildings[i];
+        if (bx < b.x + b.w + 100 && bx + bw + 100 > b.x && by < b.y + b.h + 100 && by + bh + 100 > b.y) { ok = false; break; }
+      }
+      if (!ok) continue;
+      buildings.push({ x:bx, y:by, w:bw, h:bh,
+        color: ['#b84a3a','#a87a3a','#77715f','#8c8f76'][Math.floor(rand()*4)],
+        roof: ['#7a2a1a','#6a4a1a','#55584b','#4f5d4c'][Math.floor(rand()*4)], searchedUntil:0 });
+    }
+    grasses = [];
+    for (var i = 0; i < nGrasses; i++) {
+      var gx = rand()*WORLD_W, gy = rand()*WORLD_H;
+      if (!inAnyBuilding(gx, gy, 10)) grasses.push({ x:gx, y:gy, s:4+rand()*5 });
+    }
+    flowers = [];
+    var fc = ['#ff6b9d','#ffd93d','#c56cf0','#ff8b3d','#ffffff'];
+    for (var i = 0; i < nFlowers; i++) {
+      var fx = rand()*WORLD_W, fy = rand()*WORLD_H;
+      if (!inAnyBuilding(fx, fy, 10)) flowers.push({ x:fx, y:fy, color:fc[Math.floor(rand()*fc.length)] });
+    }
+    rocks = [];
+    for (var i = 0; i < nRocks; i++) {
+      var rx = rand()*WORLD_W, ry = rand()*WORLD_H;
+      if (!inAnyBuilding(rx, ry, 25) && Math.hypot(rx-WORLD_W/2, ry-WORLD_H/2) > 100)
+        rocks.push({ x:rx, y:ry, r:8+rand()*14 });
+    }
+    trees = [];
+    for (var i = 0; i < nTrees; i++) {
+      var tx, ty, tr = 0;
+      do { tx = rand()*WORLD_W; ty = rand()*WORLD_H; tr++; }
+      while (tr < 25 && (inAnyBuilding(tx, ty, 55) || Math.hypot(tx-WORLD_W/2, ty-WORLD_H/2) < 130));
+      if (!inAnyBuilding(tx, ty, 40)) trees.push({ x:tx, y:ty, r:22+rand()*16 });
+    }
+    // КУСТЫ - КРУПНЕЕ И КУЧНЕЕ
+    bushes = [];
+    for (var i = 0; i < nBushes; i++) {
+      var bx2, by2, br = 0;
+      do { bx2 = rand()*WORLD_W; by2 = rand()*WORLD_H; br++; }
+      while (br < 25 && (inAnyBuilding(bx2, by2, 60) || Math.hypot(bx2-WORLD_W/2, by2-WORLD_H/2) < 120));
+      if (!inAnyBuilding(bx2, by2, 50)) bushes.push({ x:bx2, y:by2, r:45+rand()*20 });
+    }
+    // КЛАСТЕРЫ КУСТОВ (12 групп по 4-7 кустов)
+    for (var c = 0; c < 12; c++) {
+      var ccx, ccy, ctr = 0;
+      do { ccx = rand()*WORLD_W; ccy = rand()*WORLD_H; ctr++; }
+      while (ctr < 30 && (inAnyBuilding(ccx, ccy, 150) || Math.hypot(ccx-WORLD_W/2, ccy-WORLD_H/2) < 200));
+      if (inAnyBuilding(ccx, ccy, 100)) continue;
+      var clusterN = 4 + Math.floor(rand() * 4);
+      for (var k = 0; k < clusterN; k++) {
+        var cbx = ccx + (rand()-0.5) * 180;
+        var cby = ccy + (rand()-0.5) * 180;
+        if (!inAnyBuilding(cbx, cby, 50)) {
+          bushes.push({ x:cbx, y:cby, r:45+rand()*22 });
+        }
+      }
+    }
+    chests = [];
+    for (var i = 0; i < nChests; i++) {
+      var cx, cy, cr = 0;
+      do { cx = rand()*WORLD_W; cy = rand()*WORLD_H; cr++; }
+      while (cr < 30 && (inAnyBuilding(cx, cy, 40) || Math.hypot(cx-WORLD_W/2, cy-WORLD_H/2) < 300));
+      if (!inAnyBuilding(cx, cy, 30)) chests.push({ x:cx, y:cy, r:15, opened:false, rare:rand()<0.22, respawnAt:0 });
+    }
+    enemies = [];
+    for (var i = 0; i < nEnemies; i++) {
+      var ex, ey, er = 0;
+      do { ex = rand()*WORLD_W; ey = rand()*WORLD_H; er++; }
+      while (er < 80 && (inAnyBuilding(ex, ey, 75) || Math.hypot(ex-SPAWN_X, ey-SPAWN_Y) < SPAWN_SAFE_RADIUS + 120));
+      if (er < 80 && !inAnyBuilding(ex, ey, 75) && !isInSpawnSafeZone(ex,ey,120)) {
+        var hasWeapon = rand() < 0.28;
+        var hasPistol = rand() < 0.22;
+        var hp = hasWeapon ? 80 : 55;
+        var nick = nickPool.length > 0 ? nickPool.pop() : ('Враг' + (i+1));
+        enemies.push({
+          x:ex, y:ey, r:15, speed: hasWeapon ? 95 : 75,
+          hp: hp, maxHp: hp, damage: hasWeapon ? 14 : 9,
+          hasWeapon: hasWeapon, hasPistol: hasPistol, shootCooldown: 0.8 + rand()*1.8, nickname: nick, isBoss: false,
+          state:'idle', attackCooldown:0,
+          lastSeenX:ex, lastSeenY:ey,
+          respawnAt:0, bobPhase: rand()*6
+        });
+      }
+    }
+    medkits = [];
+    for (var i = 0; i < nMedkits; i++) {
+      var mx, my, mr = 0;
+      do { mx = rand()*WORLD_W; my = rand()*WORLD_H; mr++; }
+      while (mr < 30 && (inAnyBuilding(mx, my, 30) || Math.hypot(mx-WORLD_W/2, my-WORLD_H/2) < 250));
+      if (!inAnyBuilding(mx, my, 22)) medkits.push({ x:mx, y:my, active:true, respawnAt:0 });
+    }
+    // У каждого сундука гарантированно 1-2 охранника
+    for (var ci = 0; ci < chests.length; ci++) {
+      var guards = 1 + Math.floor(rand()*2);
+      for (var gi = 0; gi < guards; gi++) {
+        var ga=0,gd=90,gx=chests[ci].x,gy=chests[ci].y,guardTry=0;
+        do{ga=rand()*Math.PI*2;gd=75+rand()*65;gx=chests[ci].x+Math.cos(ga)*gd;gy=chests[ci].y+Math.sin(ga)*gd;guardTry++;}while(guardTry<60&&(inAnyBuilding(gx,gy,75)||isInSpawnSafeZone(gx,gy,120)));
+        if(guardTry>=60||inAnyBuilding(gx,gy,75)||isInSpawnSafeZone(gx,gy,120))continue;
+        var gn = nickPool.length ? nickPool.pop() : ('Охранник ' + (ci+1) + '-' + (gi+1));
+        var gp = rand() < 0.25, gw = rand() < 0.45, ghp = gp ? 90 : 65;
+        enemies.push({x:gx,y:gy,r:15,speed:gp?112:88,hp:ghp,maxHp:ghp,damage:gp?12:9,
+          hasWeapon:gw,hasPistol:gp,shootCooldown:1+rand()*1.5,nickname:gn,isBoss:false,
+          state:'idle',attackCooldown:0,lastSeenX:gx,lastSeenY:gy,respawnAt:0,bobPhase:rand()*6,guardChest:ci});
+      }
+    }
+    // Транспорт разбросан по карте; найденный транспорт попадает в инвентарь
+    vehicles = [];
+    var vehicleN = 9 + Math.floor(rand()*6);
+    for (var vi=0; vi<vehicleN; vi++) {
+      var vx=rand()*WORLD_W, vy=rand()*WORLD_H;
+      if (!inAnyBuilding(vx,vy,55) && !isInSpawnSafeZone(vx,vy) && Math.hypot(vx-WORLD_W/2,vy-WORLD_H/2)>260)
+        vehicles.push({x:vx,y:vy,type:rand()<0.62?'bike':'car',found:false});
+    }
+    playerWalls = [];
+  }
+  function hashString(str) {
+    var h = 0;
+    for (var i = 0; i < str.length; i++) h = ((h << 5) - h + str.charCodeAt(i)) | 0;
+    return Math.abs(h) || 1;
+  }
+  function mulberry32(a) {
+    return function() {
+      a |= 0; a = a + 0x6D2B79F5 | 0;
+      var t = Math.imul(a ^ a >>> 15, 1 | a);
+      t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+      return ((t ^ t >>> 14) >>> 0) / 4294967296;
+    };
+  }
+
+  // ============ БОСС ============
+  function spawnBoss(x, y, fromServer) {
+    var bx = Number.isFinite(Number(x)) ? Math.max(100, Math.min(WORLD_W - 100, Number(x))) : NaN;
+    var by = Number.isFinite(Number(y)) ? Math.max(100, Math.min(WORLD_H - 100, Number(y))) : NaN;
+    if (!Number.isFinite(bx) || !Number.isFinite(by)) {
+      var tries = 0;
+      do {
+        bx = Math.random() * WORLD_W; by = Math.random() * WORLD_H; tries++;
+      } while (tries < 50 && (collidesWithBuilding(bx, by, 80) ||
+        Math.hypot(bx - player.x, by - player.y) < 600 || isInSpawnSafeZone(bx, by, 80)));
+    }
+    if (collidesWithBuilding(bx, by, 80) || isInSpawnSafeZone(bx, by, 80)) {
+      var a = Math.atan2(by - SPAWN_Y, bx - SPAWN_X) || 0;
+      bx = SPAWN_X + Math.cos(a) * (SPAWN_SAFE_RADIUS + 180);
+      by = SPAWN_Y + Math.sin(a) * (SPAWN_SAFE_RADIUS + 180);
+    }
+    enemies.push({
+      x: bx, y: by, r: 32, speed: 65, hp: 500, maxHp: 500, damage: 25,
+      hasWeapon: true, isBoss: true, nickname: '👑 Король разбойников',
+      state: 'idle', attackCooldown: 0, lastSeenX: bx, lastSeenY: by,
+      respawnAt: 0, bobPhase: 0
+    });
+    toast('⚠️ Босс появился! Координаты: ' + Math.round(bx) + ', ' + Math.round(by), false);
+    return { x: bx, y: by };
+  }
+  function hasAliveBoss() {
+    for (var i = 0; i < enemies.length; i++) if (enemies[i].isBoss && enemies[i].hp > 0) return true;
+    return false;
+  }
+  function removeDeadBoss() {
+    for (var i = enemies.length - 1; i >= 0; i--) {
+      if (enemies[i].isBoss && enemies[i].hp <= 0) enemies.splice(i, 1);
+    }
+  }
+
+  function refreshInventoryUI() {
+    var bar=document.getElementById('inventoryBar'); if(!bar) return;
+    var slots=bar.querySelectorAll('.inv-slot');
+    for(var i=0;i<slots.length;i++){
+      slots[i].classList.toggle('active',inventory.selected===i);
+      slots[i].disabled=(i===1&&!inventory.pistol)||(i===3&&(inventory.bike+inventory.car<1))||(i===5&&inventory.grenades<1)||(i===6&&inventory.molotovs<1);
+      slots[i].style.display='flex';
+      slots[i].style.visibility='visible';
+    }
+    var gc=document.getElementById('gameContainer'); if(gc)gc.classList.toggle('smoking-selected',inventory.selected===2 && currentScreen==='game');
+    var vc=document.getElementById('vehicleCount'); if(vc)vc.textContent=(inventory.bike+inventory.car);
+    var vl=document.getElementById('vehicleLabel'); if(vl)vl.textContent=inventory.mounted==='car'?'Машина':inventory.mounted==='bike'?'Мотоцикл':'Транспорт · нажми для смены';
+    var woodSlot=bar.querySelector('[data-slot=\"4\"] small'); if(woodSlot)woodSlot.textContent='Стена · '+inventory.wood+'🪵';
+    var gCount=document.getElementById('grenadeCount'),mCount=document.getElementById('molotovCount');if(gCount)gCount.textContent=inventory.grenades;if(mCount)mCount.textContent=inventory.molotovs;
+  }
+  function selectInventorySlot(n) {
+    if(n===2){inventory.selected=2;inventory.mounted=null;player.hasRifle=false;refreshInventoryUI();document.getElementById('gameContainer').classList.add('smoking-selected');toast('💨 Зажми кнопку затяжки');return;}
+    if(n===5&&inventory.grenades<1){toast('Гранаты можно найти в домах',true);return;}
+    if(n===6&&inventory.molotovs<1){toast('Коктейли Молотова можно найти в домах',true);return;}
+    if(n===1&&!inventory.pistol){toast('Пистолет пока не найден',true);return;}
+    if(n===3&&(inventory.bike+inventory.car)<1){toast('Транспорт пока не найден',true);return;}
+    if(n===0){inventory.selected=0;inventory.mounted=null;player.hasRifle=false;toast('Выбрана бита');}
+    else if(n===1){inventory.selected=1;inventory.mounted=null;player.hasRifle=true;player.ammo=Math.max(player.ammo,1);toast('Выбран пистолет');}
+    else if(n===3){inventory.selected=3;var hasBike=inventory.bike>0,hasCar=inventory.car>0;if(inventory.mounted){if(hasBike&&hasCar){inventory.mounted=inventory.mounted==='bike'?'car':'bike';toast(inventory.mounted==='bike'?'Переключено на мотоцикл':'Переключено на машину');}else{inventory.mounted=null;toast('Вы вышли из транспорта');}}else{var type=inventory.lastFoundVehicle==='bike'&&hasBike?'bike':(inventory.lastFoundVehicle==='car'&&hasCar?'car':(hasBike?'bike':'car'));inventory.mounted=type;toast(type==='bike'?'Вы сели на мотоцикл':'Вы сели в машину');}}
+    else if(n===4){inventory.selected=4;inventory.mounted=null;player.hasRifle=false;toast('Строительство: нажми кнопку стены или B');}
+    else if(n===5||n===6){inventory.selected=n;inventory.mounted=null;player.hasRifle=false;toast(n===5?'Выбрана граната':'Выбран коктейль Молотова');}
+    refreshInventoryUI();
+  }
+  var smokePressStarted = 0, smokePressTimer = null;
+  function useCigarette(heldSeconds){
+    if(!inventory.cigarette||inventory.smokeCooldown>0)return;
+    var now=Date.now(); if(now-inventory.lastSmokeAt>10000)inventory.smokeStreak=0;
+    inventory.lastSmokeAt=now; inventory.smokeStreak++; inventory.smokeCooldown=1.15;
+    var duration=Math.max(.25,Math.min(8,heldSeconds||.5));
+    var strength=Math.min(4.8,.75+duration*.82);
+    var sx=player.x+Math.cos(player.dir)*19+10,sy=player.y+Math.sin(player.dir)*19-7;
+    smokeClouds.push({x:sx,y:sy,created:now,life:7+duration*1.1,strength:strength});
+    addParticles(sx,sy,'#cbd2d0',Math.round(14+duration*10),Math.round(35+duration*48));
+    if(inventory.smokeStreak>=5){if(!adminState.godMode){player.hp=Math.max(0,player.hp-10);player.damageFlash=.35;lastDamageCause='частого курения';playDamage();}toast('⚠️ Пятая затяжка подряд: -10 HP',true);inventory.smokeStreak=0;}
+    else toast('💨 Затяжка · '+duration.toFixed(1)+' сек.');
+  }
+  function startSmokeHold(){
+    if(inventory.selected!==2||inventory.smokeCooldown>0)return;
+    smokePressStarted=Date.now();smokeHeldVisual=0;var b=document.getElementById('smokeHoldButton');if(b)b.classList.add('holding');
+  }
+  function endSmokeHold(){
+    if(!smokePressStarted)return;var elapsed=Math.max(.25,(Date.now()-smokePressStarted)/1000);smokePressStarted=0;smokeHeldVisual=0;smokeFaceLevel=elapsed;smokeFaceTimer=4.5;
+    var b=document.getElementById('smokeHoldButton');if(b)b.classList.remove('holding');useCigarette(elapsed);
+  }
+  function nearestObject(list,maxDist,predicate){
+    var best=null,bd=maxDist;
+    for(var i=0;i<list.length;i++){var o=list[i];if(predicate&&!predicate(o))continue;var d=Math.hypot(o.x-player.x,o.y-player.y);if(d<bd){bd=d;best=o;}}
+    return best;
+  }
+  function interactWorld(autoOnly){
+    if(inventory.interactCooldown>0)return false;
+    var v=nearestObject(vehicles,58,o=>!o.found);
+    if(v){v.found=true;inventory.lastFoundVehicle=v.type;if(v.type==='bike')inventory.bike++;else inventory.car++;toast(v.type==='bike'?'🏍️ Мотоцикл добавлен в общий слот транспорта':'🚗 Машина добавлена в общий слот транспорта');refreshInventoryUI();inventory.interactCooldown=.45;return true;}
+    var tree=nearestObject(trees, player.r+treeDistance(),o=>!o.cut);
+    if(tree){tree.cut=true;inventory.wood+=3;addFloatText(tree.x,tree.y-25,'+3 🪵','#d8b27a');addParticles(tree.x,tree.y,'#8b5a2b',8,90);toast('🪵 Получено 3 дерева');refreshInventoryUI();inventory.interactCooldown=.65;return true;}
+    if(!autoOnly) toast('Рядом нечего подобрать');
+    inventory.interactCooldown=.25;return false;
+  }
+  function treeDistance(){return 34;}
+  function placeBuildWall(){
+    if(inventory.wood<3){toast('Нужно 3 дерева для стены',true);return;}
+    var wx=player.x+Math.cos(player.dir)*58,wy=player.y+Math.sin(player.dir)*58;
+    if(collidesWithBuilding(wx,wy,22)||Math.hypot(wx-SPAWN_X,wy-SPAWN_Y)<SPAWN_SAFE_RADIUS+30){toast('Здесь нельзя строить',true);return;}
+    inventory.wood-=3;playerWalls.push({x:wx,y:wy,angle:player.dir,hp:120});refreshInventoryUI();toast('🧱 Стена построена');
+  }
+  function placeBed(){
+    if(!inventory.bed){toast('Кровать не получена — возьми её в админ-панели',true);return;}
+    if(playerBeds.length>=3){toast('Можно поставить не больше трёх кроватей',true);return;}
+    var bx=player.x+Math.cos(player.dir)*48,by=player.y+Math.sin(player.dir)*48, placed=false;
+    // Если перед игроком стена или дом, ищем ближайшую свободную точку вокруг него.
+    for(var a=0;a<16;a++){var ang=a*Math.PI/8,dist=48+(a%2)*18,tx=player.x+Math.cos(ang)*dist,ty=player.y+Math.sin(ang)*dist;
+      if(!collidesWithBuilding(tx,ty,12)&&Math.hypot(tx-SPAWN_X,ty-SPAWN_Y)>SPAWN_SAFE_RADIUS+10){bx=tx;by=ty;placed=true;break;}}
+    if(!placed){toast('Рядом нет места для кровати',true);return;}
+    playerBeds.push({x:bx,y:by});inventory.bed=false;refreshInventoryUI();toast('🛏️ Кровать поставлена. Подойди и нажми R, чтобы отдохнуть');
+  }
+  function searchNearestHouse(){
+    var house=nearestObject(buildings,180,function(b){return !b.searchedUntil||Date.now()>=b.searchedUntil;});
+    if(!house){var near=nearestObject(buildings,180,function(b){return b.searchedUntil&&Date.now()<b.searchedUntil;});toast(near?'🏚️ Здесь уже обыскивали. Попробуй позже':'Подойди ближе к дому, чтобы обыскать его',true);return;}
+    house.searchedUntil=Date.now()+DAY_CYCLE_DURATION*1000;
+    var wood=5+Math.floor(Math.random()*9),ammo=Math.random()<.6?8+Math.floor(Math.random()*15):0;
+    inventory.wood+=wood;inventory.grenades+=Math.random()<.35?1:0;inventory.molotovs+=Math.random()<.25?1:0;player.ammo+=ammo;
+    if(Math.random()<.18)inventory.pistol=true;
+    refreshInventoryUI();toast('🔎 Обыск завершён: +'+wood+' дерева'+(ammo?' · +'+ammo+' патронов':'')+' · дом обновится через 1 игровой день');
+  }
+  function throwSelectedItem(){
+    var type=inventory.selected===5?'grenade':inventory.selected===6?'molotov':null;if(!type)return false;
+    if(type==='grenade'&&inventory.grenades<=0||type==='molotov'&&inventory.molotovs<=0){toast('Боеприпасы закончились',true);return true;}
+    if(type==='grenade')inventory.grenades--;else inventory.molotovs--;
+    var a=player.dir;thrownItems.push({type:type,x:player.x+Math.cos(a)*20,y:player.y+Math.sin(a)*20,dx:Math.cos(a),dy:Math.sin(a),speed:300,fuse:type==='grenade'?1.0:.55,life:1.4});
+    refreshInventoryUI();toast(type==='grenade'?'💣 Граната брошена':'🔥 Коктейль Молотова брошен');return true;
+  }
+  function updateNewMechanics(dt){
+    if(inventory.interactCooldown>0)inventory.interactCooldown-=dt;
+    if(inventory.actionCooldown>0)inventory.actionCooldown-=dt;
+    if(inventory.smokeCooldown>0)inventory.smokeCooldown-=dt;
+    if(smokePressStarted)smokeHeldVisual=Math.min(8,(Date.now()-smokePressStarted)/1000);
+    if(smokeFaceTimer>0){smokeFaceTimer-=dt;if(smokeFaceTimer<=0)smokeFaceLevel=0;}
+    for(var si=smokeClouds.length-1;si>=0;si--)if(Date.now()-smokeClouds[si].created>smokeClouds[si].life*1000)smokeClouds.splice(si,1);
+    if(inventory.interactCooldown<=0 && player.hp>0) interactWorld(true);
+    var bedBtn=document.getElementById('mobileBed');if(bedBtn)bedBtn.style.display=inventory.bed?'flex':'none';
+    if(keys['b']&&inventory.actionCooldown<=0){placeBuildWall();inventory.actionCooldown=.35;}
+    if(keys['n']&&inventory.actionCooldown<=0){placeBed();inventory.actionCooldown=.45;}
+    if(keys['f']&&inventory.actionCooldown<=0){searchNearestHouse();inventory.actionCooldown=.65;}
+    if(keys['v']&&inventory.actionCooldown<=0){if(inventory.mounted){inventory.mounted=null;toast('Вы вышли из транспорта');}else if(inventory.bike+inventory.car>0){inventory.mounted=inventory.lastFoundVehicle==='bike'&&inventory.bike>0?'bike':(inventory.car>0?'car':'bike');toast('Вы сели: '+(inventory.mounted==='bike'?'мотоцикл':'машина'));}inventory.actionCooldown=.35;}
+    if(keys['r']&&inventory.actionCooldown<=0){var bed=nearestObject(playerBeds,58,function(o){return true;});if(bed){player.hp=player.maxHp;player.damageFlash=0;toast('🛏️ Вы отдохнули: здоровье восстановлено');}else toast('Сначала поставь кровать клавишей N',true);inventory.actionCooldown=1;}
+    if(inventory.mounted==='bike')player.speed=390;
+    else if(inventory.mounted==='car')player.speed=460;
+    else player.speed=165;
+    if(adminState.speedBoost)player.speed*=2;
+    for(var wi=playerWalls.length-1;wi>=0;wi--){
+      var w=playerWalls[wi];
+      if(Math.hypot(w.x-player.x,w.y-player.y)>WORLD_W)playerWalls.splice(wi,1);
+    }
+  }
+  function resetGame() {
+    player.x = WORLD_W/2; player.y = WORLD_H/2;
+    player.hp = player.maxHp;
+    player.hasRifle = false; player.ammo = 0;
+    inventory.pistol=false; inventory.bike=0; inventory.car=0; inventory.wood=0; inventory.bed=false;inventory.grenades=0;inventory.molotovs=0;thrownItems=[];firePatches=[]; playerBeds=[]; inventory.cigarette=true; inventory.smokeStreak=0; inventory.lastSmokeAt=0; inventory.lastFoundVehicle='car'; inventory.selected=0; smokeClouds=[]; inventory.mounted=null; enemyBullets=[]; refreshInventoryUI();
+    player.dir = 0; player.visualDir = 0;
+    player.attackCooldown = 0; player.interactCooldown = 0;
+    player.meleeAnim = 0; player.muzzleFlash = 0; player.damageFlash = 0;
+    player.bobPhase = 0; player.isMoving = false; player.deathTimer = 0;
+    bullets = []; groundCoins = []; floatTexts = []; particles = [];
+    dayPhase = 0.06; currentWeather = 'clear';
+    weatherTimer = 0; weatherDuration = 40; lightningFlash = 0;
+    lastTimeLabel = getTimeOfDayLabel(); weatherWarningShown = false; timeWarningFor = ''; lastDamageCause = 'бот';
+    generateWorld();
+    removeDeadBoss();
+    spawnBoss();
+    camera.x = Math.max(0, Math.min(WORLD_W - W, player.x - W/2));
+    camera.y = Math.max(0, Math.min(WORLD_H - H, player.y - H/2));
+  }
+  function collidesWithBuilding(x, y, radius) {
+    for (var i = 0; i < buildings.length; i++) {
+      var b = buildings[i];
+      // Дом имеет проходимый интерьер и дверной проём по центру нижней стены.
+      function nearSegment(ax,ay,bx,by){var vx=bx-ax,vy=by-ay,t=((x-ax)*vx+(y-ay)*vy)/(vx*vx+vy*vy||1);t=Math.max(0,Math.min(1,t));var qx=ax+t*vx,qy=ay+t*vy;return Math.hypot(x-qx,y-qy)<radius;}
+      var doorL=b.x+b.w/2-22,doorR=b.x+b.w/2+22,by=b.y+b.h;
+      if(nearSegment(b.x,b.y,b.x+b.w,b.y)||nearSegment(b.x,b.y,b.x,by)||nearSegment(b.x+b.w,b.y,b.x+b.w,by)||nearSegment(b.x,by,doorL,by)||nearSegment(doorR,by,b.x+b.w,by))return true;
+    }
+    for(var wi=0;wi<playerWalls.length;wi++){
+      var w=playerWalls[wi];
+      if(Math.hypot(x-w.x,y-w.y)<radius+13)return true;
+    }
+    return false;
+  }
+  function inView(x, y, margin) {
+    return x > camera.x - margin && x < camera.x + W + margin && y > camera.y - margin && y < camera.y + H + margin;
+  }
+  function isPlayerHidden() {
+    if (player.hp <= 0) return false;
+    for (var i = 0; i < bushes.length; i++) {
+      var b = bushes[i];
+      var dx = player.x - b.x, dy = player.y - b.y;
+      if (dx*dx + dy*dy < b.r * b.r * 0.81) return true;
+    }
+    return false;
+  }
+  function lerpAngle(a, b, t) {
+    var diff = b - a;
+    while (diff > Math.PI) diff -= Math.PI * 2;
+    while (diff < -Math.PI) diff += Math.PI * 2;
+    return a + diff * t;
+  }
+  function addFloatText(x, y, text, color) {
+    floatTexts.push({ x:x, y:y, text:text, color:color, life:1.3, maxLife:1.3, vy:-55 });
+  }
+  function addParticles(x, y, color, count, speed) {
+    for (var i = 0; i < count; i++) {
+      var a = Math.random() * Math.PI * 2;
+      var s = speed * (0.5 + Math.random() * 0.5);
+      var life = 0.4 + Math.random() * 0.4;
+      particles.push({ x:x, y:y, vx:Math.cos(a)*s, vy:Math.sin(a)*s,
+        life:life, maxLife:life, color:color, size:2+Math.random()*3 });
+    }
+  }
+  function handleEnemyDeath(e) {
+    if (isCoopMode && socket && socket.connected) socket.emit('playerKill', { target: e.isBoss ? 'босса' : (e.nickname || 'бота') });
+    if (e.isBoss) {
+      e.respawnAt = Date.now() + BOSS_RESPAWN_TIME;
+      e.state = 'idle';
+      save.totalKills++; markDirty();
+      addParticles(e.x, e.y, '#c0392b', 30, 280);
+      addParticles(e.x, e.y, '#ffd700', 20, 220);
+      addParticles(e.x, e.y, '#8b0000', 15, 200);
+      for (var k = 0; k < 18; k++) {
+        groundCoins.push({
+          x: e.x + (Math.random()-0.5)*100,
+          y: e.y + (Math.random()-0.5)*100,
+          value: 2 + Math.floor(Math.random()*4),
+          life: 60
+        });
+      }
+      toast('👑 Босс повержен! Новый через 60 сек.', false);
+      return;
+    }
+    e.respawnAt = Date.now() + RESPAWN_TIME;
+    e.state = 'idle';
+    save.totalKills++; markDirty();
+    addParticles(e.x, e.y, '#c0392b', 12, 180);
+    addParticles(e.x, e.y, '#ffd700', 6, 140);
+    var numCoins = 1 + Math.floor(Math.random() * 3);
+    for (var k = 0; k < numCoins; k++) {
+      groundCoins.push({ x: e.x + (Math.random()-0.5)*45, y: e.y + (Math.random()-0.5)*45,
+        value: 1 + Math.floor(Math.random()*3), life: 30 });
+    }
+  }
+  function respawnEnemy(e) {
+    if (e.isBoss) {
+      e.hp = e.maxHp; e.state = 'idle'; e.attackCooldown = 0; e.respawnAt = 0;
+      for (var tries = 0; tries < 50; tries++) {
+        var nx = Math.random()*WORLD_W, ny = Math.random()*WORLD_H;
+        if (!inAnyBuilding(nx,ny,e.r+70) && !collidesWithBuilding(nx, ny, e.r + 10) && !isInSpawnSafeZone(nx, ny, e.r + 20) && Math.hypot(nx-player.x, ny-player.y) > 600) {
+          e.x = nx; e.y = ny; e.lastSeenX = nx; e.lastSeenY = ny; break;
+        }
+      }
+      toast('👑 Босс вернулся!', false);
+      return;
+    }
+    e.hp = e.maxHp; e.state = 'idle'; e.attackCooldown = 0; e.respawnAt = 0;
+    for (var tries = 0; tries < 30; tries++) {
+      var nx = Math.random()*WORLD_W, ny = Math.random()*WORLD_H;
+      if (!inAnyBuilding(nx,ny,e.r+70) && !collidesWithBuilding(nx, ny, e.r + 8) && !isInSpawnSafeZone(nx, ny, e.r + 20) && Math.hypot(nx-player.x, ny-player.y) > 400) {
+        e.x = nx; e.y = ny; e.lastSeenX = nx; e.lastSeenY = ny; break;
+      }
+    }
+  }
+  function openChest(c) {
+    c.opened = true; c.respawnAt = Date.now() + RESPAWN_TIME;
+    playChest(); addParticles(c.x, c.y, c.rare ? '#d88cff' : '#ffd700', c.rare ? 26 : 15, c.rare ? 220 : 160);
+    var ammo = 6 + Math.floor(Math.random() * 8); player.ammo += ammo;
+    var msgs = ['+' + ammo + ' патр.'];
+    if (!inventory.pistol && Math.random() < (c.rare ? 0.85 : 0.32)) { inventory.pistol=true; player.hasRifle=true; player.ammo+=18; msgs.push('Пистолет'); }
+    if (player.hp < player.maxHp && Math.random() < 0.55) { player.hp = Math.min(player.maxHp, player.hp + (c.rare?55:25)); msgs.push(c.rare?'+55 HP':'+25 HP'); playHeal(); }
+    if (Math.random() < (c.rare ? 0.95 : 0.65)) { var cv = c.rare ? 60+Math.floor(Math.random()*91) : 5+Math.floor(Math.random()*11); save.coins += cv; markDirty(); msgs.push('+'+cv+' монет'); playCoin(); }
+    if(c.rare){
+      var roll=Math.random();
+      if(roll<0.42){var vt=Math.random()<0.55?'bike':'car';if(vt==='bike')inventory.bike++;else inventory.car++;msgs.push(vt==='bike'?'🏍️ РЕДКИЙ МОТОЦИКЛ':'🚗 РЕДКАЯ МАШИНА');refreshInventoryUI();}
+      else {
+        var lockedSkins=SKINS.filter(function(it){return it.id!=='default'&&save.unlockedSkins.indexOf(it.id)<0;});
+        var lockedAuras=AURAS.filter(function(it){return it.id!=='none'&&save.unlockedAuras.indexOf(it.id)<0;});
+        if(lockedSkins.length||lockedAuras.length){
+          if(lockedSkins.length&&(lockedAuras.length===0||Math.random()<0.65)){var sk=lockedSkins[Math.floor(Math.random()*lockedSkins.length)];save.unlockedSkins.push(sk.id);msgs.push('🎁 Скин: '+sk.name);}
+          else {var au=lockedAuras[Math.floor(Math.random()*lockedAuras.length)];save.unlockedAuras.push(au.id);msgs.push('✨ Аура: '+au.name);}
+          markDirty();
+        } else {save.coins+=200;msgs.push('+200 монет (все предметы открыты)');markDirty();}
+      }
+    }
+    addFloatText(c.x, c.y - 30, msgs.join(', '), c.rare?'#e7a5ff':'#ffd700');
+    toast((c.rare?'💜 РЕДКИЙ СУНДУК: ':'📦 Сундук: ')+msgs.join(', '));
+  }
+  function updateEnvironment(dt) {
+    var oldLabel = lastTimeLabel || getTimeOfDayLabel();
+    dayPhase = (dayPhase + dt / DAY_CYCLE_DURATION) % 1;
+    var newLabel = getTimeOfDayLabel();
+    var gameHour = getGameHour(), hoursToChange, nextTimeMark;
+    if (gameHour < 5) { hoursToChange = 5 - gameHour; nextTimeMark = 'утро'; }
+    else if (gameHour < 11) { hoursToChange = 11 - gameHour; nextTimeMark = 'день'; }
+    else if (gameHour < 17) { hoursToChange = 17 - gameHour; nextTimeMark = 'вечер'; }
+    else if (gameHour < 22) { hoursToChange = 22 - gameHour; nextTimeMark = 'ночь'; }
+    else { hoursToChange = (24 - gameHour) + 5; nextTimeMark = 'утро'; }
+    if (hoursToChange <= 0.5 && timeWarningFor !== nextTimeMark) {
+      timeWarningFor = nextTimeMark;
+      toast('🕒 Скоро наступит: ' + nextTimeMark);
+    }
+    if (newLabel !== oldLabel) {
+      timeWarningFor = ''; 
+      toast('🕒 Наступило время: ' + newLabel.toLowerCase());
+      lastTimeLabel = newLabel;
+    }
+    weatherTimer += dt;
+    if (!weatherWarningShown && weatherTimer >= weatherDuration - 5) {
+      weatherWarningShown = true;
+      toast('🌦 Скоро изменится погода');
+    }
+    if (weatherTimer >= weatherDuration) {
+      weatherTimer = 0; weatherDuration = 30 + Math.random() * 30; weatherWarningShown = false;
+      var oldWeather = currentWeather;
+      var arr = ['clear','clear','rain','rain','storm','fog','snow','sand'];
+      currentWeather = arr[Math.floor(Math.random() * arr.length)];
+      if (currentWeather !== oldWeather) toast('🌤 Погода изменилась: ' + getWeatherName());
+    }
+    if (currentWeather === 'storm') {
+      if (lightningFlash <= 0 && Math.random() < dt * 0.4) {
+        lightningFlash = 1; playThunder();
+      }
+    }
+    if (lightningFlash > 0) lightningFlash -= dt * 3;
+  }
+  function getBrightness() { return (Math.cos(dayPhase * Math.PI * 2) + 1) / 2; }
+  function getGameHour() { return (dayPhase * 24 + 12) % 24; }
+  function formatGameTime() {
+    var h = getGameHour(), hh = Math.floor(h), mm = Math.floor((h - hh) * 60);
+    return (hh < 10 ? '0' : '') + hh + ':' + (mm < 10 ? '0' : '') + mm;
+  }
+  function getTimeOfDayLabel() {
+    var h = getGameHour();
+    if (h >= 5 && h < 11) return 'Утро';
+    if (h >= 11 && h < 17) return 'День';
+    if (h >= 17 && h < 22) return 'Вечер';
+    return 'Ночь';
+  }
+  function isNight() { return getBrightness() < 0.35; }
+
+  function update(dt) {
+    updateNewMechanics(dt);
+    var alive = player.hp > 0, now = Date.now();
+    updateEnvironment(dt);
+    for (var sid in remotePlayers) {
+      var remote = remotePlayers[sid];
+      if (remote.lastSeen && now - remote.lastSeen > STALE_TIMEOUT) { delete remotePlayers[sid]; continue; }
+      if (remote.targetX !== undefined) {
+        if (remote.x === undefined) remote.x = remote.targetX;
+        else remote.x += (remote.targetX - remote.x) * Math.min(1, dt * 14);
+      }
+      if (remote.targetY !== undefined) {
+        if (remote.y === undefined) remote.y = remote.targetY;
+        else remote.y += (remote.targetY - remote.y) * Math.min(1, dt * 14);
+      }
+      if (remote.targetDir !== undefined) remote.dir = lerpAngle(remote.dir || 0, remote.targetDir, Math.min(1, dt * 14));
+    }
+    if (alive) {
+      var mx = 0, my = 0;
+      if (keys['a'] || keys['arrowleft']) mx -= 1;
+      if (keys['d'] || keys['arrowright']) mx += 1;
+      if (keys['w'] || keys['arrowup']) my -= 1;
+      if (keys['s'] || keys['arrowdown']) my += 1;
+      mx += joystick.dx; my += joystick.dy;
+      var mlen = Math.hypot(mx, my);
+      if (mlen > 1) { mx /= mlen; my /= mlen; }
+      player.isMoving = mlen > 0.1;
+      if (player.isMoving) {
+        player.dir = Math.atan2(my, mx);
+        var nx = player.x + mx * player.speed * dt;
+        var ny = player.y + my * player.speed * dt;
+        if (!collidesWithBuilding(nx, player.y, player.r)) player.x = nx;
+        if (!collidesWithBuilding(player.x, ny, player.r)) player.y = ny;
+        if (player.x < player.r) player.x = player.r;
+        if (player.x > WORLD_W - player.r) player.x = WORLD_W - player.r;
+        if (player.y < player.r) player.y = player.r;
+        if (player.y > WORLD_H - player.r) player.y = WORLD_H - player.r;
+        player.bobPhase += dt * 12;
+      } else player.bobPhase = 0;
+      player.visualDir = lerpAngle(player.visualDir, player.dir, Math.min(1, dt * 15));
+      if (player.meleeAnim > 0) player.meleeAnim -= dt;
+      if (player.muzzleFlash > 0) player.muzzleFlash -= dt;
+      if (player.damageFlash > 0) player.damageFlash -= dt;
+      player.attackCooldown -= dt;
+      player.interactCooldown -= dt;
+
+      if ((keys[' '] || btnState.attack) && player.attackCooldown <= 0 && !isInSpawnSafeZone(player.x, player.y)) {
+        if (inventory.selected===5||inventory.selected===6) { throwSelectedItem(); player.attackCooldown=.55; }
+        else if (player.hasRifle && player.ammo > 0) {
+          bullets.push({ x: player.x + Math.cos(player.dir)*(player.r+12),
+            y: player.y + Math.sin(player.dir)*(player.r+12),
+            dx: Math.cos(player.dir), dy: Math.sin(player.dir),
+            speed: 520, r: 4, life: 1.5 });
+          player.ammo--; player.muzzleFlash = MUZZLE_DURATION; player.attackCooldown = 0.22;
+          playShoot();
+        } else {
+          player.meleeAnim = MELEE_DURATION; player.attackCooldown = 0.42; playMelee();
+          for (var i = 0; i < enemies.length; i++) {
+            var e = enemies[i];
+            if (e.hp <= 0) continue;
+            var d = Math.hypot(e.x - player.x, e.y - player.y);
+            if (d < player.r + e.r + 40) {
+              var ang = Math.atan2(e.y - player.y, e.x - player.x);
+              var diff = Math.abs(ang - player.dir);
+              while (diff > Math.PI) diff = Math.abs(diff - Math.PI * 2);
+              if (diff < Math.PI * 0.65) {
+                var wasAlive = e.hp > 0;
+                e.hp -= e.isBoss ? 40 : 30;
+                e.state = 'aggro';
+                e.lastSeenX = player.x; e.lastSeenY = player.y;
+                addParticles(e.x, e.y, '#e74c3c', 6, 130);
+                if (wasAlive && e.hp <= 0) handleEnemyDeath(e);
+                var kx = Math.cos(ang)*24, ky = Math.sin(ang)*24;
+                if (!e.isBoss) {
+                  if (!collidesWithBuilding(e.x + kx, e.y, e.r)) e.x += kx;
+                  if (!collidesWithBuilding(e.x, e.y + ky, e.r)) e.y += ky;
+                }
+              }
+            }
+          }
+          if (isCoopMode && socket && socket.connected) {
+            for (var rid in remotePlayers) {
+              var rpHit = remotePlayers[rid];
+              if (rpHit.x === undefined || rpHit.hp <= 0) continue;
+              var pd = Math.hypot(rpHit.x-player.x, rpHit.y-player.y);
+              if (pd > player.r + 15 + 42) continue;
+              var pa = Math.atan2(rpHit.y-player.y, rpHit.x-player.x);
+              var pDiff = Math.abs(pa-player.dir); while (pDiff > Math.PI) pDiff = Math.abs(pDiff-Math.PI*2);
+              if (pDiff < Math.PI*0.65) socket.emit('playerDamage', { targetId:rid, kind:'melee' });
+            }
+          }
+        }
+      }
+
+      // АВТО-ОТКРЫТИЕ СУНДУКОВ
+      if (player.interactCooldown <= 0) {
+    for (var i = 0; i < chests.length; i++) {
+          var c = chests[i];
+          if (!c.opened && Math.hypot(c.x - player.x, c.y - player.y) < player.r + c.r + 12) {
+            openChest(c);
+            player.interactCooldown = 0.3;
+            break;
+          }
+        }
+      }
+    }
+
+    if (isCoopMode && socket && socket.connected && now - lastSyncTime > SYNC_INTERVAL) {
+      socket.emit('playerUpdate', {
+        x: player.x, y: player.y, dir: player.visualDir,
+        hp: player.hp, moving: player.isMoving
+      });
+      lastSyncTime = now;
+    }
+
+    var tx = Math.max(0, Math.min(WORLD_W - W, player.x - W/2));
+    var ty = Math.max(0, Math.min(WORLD_H - H, player.y - H/2));
+    camera.x += (tx - camera.x) * Math.min(1, dt * 8);
+    camera.y += (ty - camera.y) * Math.min(1, dt * 8);
+
+    var playerHidden = isPlayerHidden(), nightTime = isNight();
+
+    for (var i = 0; i < enemies.length; i++) {
+      var e = enemies[i];
+      if (e.hp <= 0) {
+        if (e.respawnAt && Date.now() >= e.respawnAt) {
+          respawnEnemy(e);
+        }
+        continue;
+      }
+      e.bobPhase += dt * (e.isBoss ? 3 : 4);
+      var dist = Math.hypot(player.x - e.x, player.y - e.y);
+      var aggroRange = e.isBoss ? 560 : (e.hasPistol ? 620 : 500);
+      var attackRange = e.isBoss ? 320 : 320;
+      var canSee = alive && !playerHidden && !isInSpawnSafeZone(player.x, player.y) && dist < aggroRange && (nightTime || e.isBoss);
+      if(e.hasPistol && nightTime && canSee && dist<390){e.shootCooldown=(e.shootCooldown||1)-dt;if(e.shootCooldown<=0){var ea=Math.atan2(player.y-e.y,player.x-e.x);enemyBullets.push({x:e.x,y:e.y,dx:Math.cos(ea),dy:Math.sin(ea),speed:260,life:1.8,r:4,damage:9});e.shootCooldown=1.5+Math.random()*1.1;} }
+
+      // Агрессия ночью или для босса
+      if (e.state === 'idle' && canSee && (nightTime || e.isBoss || e.guardChest !== undefined) && dist < attackRange) {
+        e.state = 'aggro'; e.lastSeenX = player.x; e.lastSeenY = player.y;
+      }
+
+      if (e.state === 'aggro') {
+        if (canSee) {
+          e.lastSeenX = player.x; e.lastSeenY = player.y;
+          var ang = Math.atan2(player.y - e.y, player.x - e.x);
+          var nex = e.x + Math.cos(ang) * e.speed * dt;
+          var ney = e.y + Math.sin(ang) * e.speed * dt;
+          moveEnemySafely(e, nex, e.y);
+          moveEnemySafely(e, e.x, ney);
+          e.attackCooldown -= dt;
+          var hitDist = e.isBoss ? (player.r + e.r + 12) : (player.r + e.r + 8);
+          if (dist < hitDist && e.attackCooldown <= 0) {
+            if (!adminState.godMode) {
+              player.hp -= e.damage;
+              lastDamageCause = e.isBoss ? 'босса' : ('бота ' + (e.nickname || 'разбойника')); 
+              player.damageFlash = e.isBoss ? 0.35 : 0.25;
+              addParticles(player.x, player.y, '#e74c3c', e.isBoss ? 8 : 5, e.isBoss ? 160 : 120);
+              playDamage();
+            }
+            e.attackCooldown = e.isBoss ? 1.2 : 1;
+          }
+        } else {
+          var lsd = Math.hypot(e.lastSeenX - e.x, e.lastSeenY - e.y);
+          if (lsd > 15) {
+            var la = Math.atan2(e.lastSeenY - e.y, e.lastSeenX - e.x);
+            var lnx = e.x + Math.cos(la) * e.speed * 0.75 * dt;
+            var lny = e.y + Math.sin(la) * e.speed * 0.75 * dt;
+            moveEnemySafely(e, lnx, e.y);
+            moveEnemySafely(e, e.x, lny);
+          } else e.state = 'idle';
+        }
+      }
+
+      if (alive && !isInSpawnSafeZone(player.x, player.y)) {
+        var ddx = player.x - e.x, ddy = player.y - e.y;
+        var dd = Math.hypot(ddx, ddy), sep = player.r + e.r;
+        if (dd < sep && dd > 0.01) {
+          var overlap = sep - dd, ux = ddx / dd, uy = ddy / dd;
+          var push = e.isBoss ? overlap * 0.82 : overlap * 0.5;
+          var eNx = e.x - ux * push, eNy = e.y - uy * push;
+          if (!collidesWithBuilding(eNx, e.y, e.r)) e.x = eNx;
+          if (!collidesWithBuilding(e.x, eNy, e.r)) e.y = eNy;
+          var playerPush = e.isBoss ? overlap * 0.18 : overlap * 0.5;
+          var pNx = player.x + ux * playerPush, pNy = player.y + uy * playerPush;
+          if (!collidesWithBuilding(pNx, player.y, player.r)) player.x = pNx;
+          if (!collidesWithBuilding(player.x, pNy, player.r)) player.y = pNy;
+        }
+      }
+    }
+
+    for(var eb=enemyBullets.length-1;eb>=0;eb--){
+      var shot=enemyBullets[eb];shot.x+=shot.dx*shot.speed*dt;shot.y+=shot.dy*shot.speed*dt;shot.life-=dt;
+      if(shot.life<=0){enemyBullets.splice(eb,1);continue;}
+      if(player.hp>0&&Math.hypot(shot.x-player.x,shot.y-player.y)<player.r+shot.r&&!isInSpawnSafeZone(player.x,player.y)){
+        if(!adminState.godMode){player.hp-=shot.damage;lastDamageCause='пистолета бота';player.damageFlash=.2;playDamage();}
+        enemyBullets.splice(eb,1);
+      }
+    }
+    for(var ti=thrownItems.length-1;ti>=0;ti--){var th=thrownItems[ti];th.x+=th.dx*th.speed*dt;th.y+=th.dy*th.speed*dt;th.fuse-=dt;th.life-=dt;
+      if(th.fuse<=0){var radius=th.type==='grenade'?112:88;for(var te=0;te<enemies.length;te++){var en=enemies[te],dd=Math.hypot(en.x-th.x,en.y-th.y);if(en.hp>0&&dd<radius){var was=en.hp>0;en.hp-=th.type==='grenade'?100:24;en.state='aggro';en.lastSeenX=player.x;en.lastSeenY=player.y;addParticles(en.x,en.y,th.type==='grenade'?'#ff9b35':'#ff5b22',12,180);if(was&&en.hp<=0)handleEnemyDeath(en);}}if(th.type==='molotov')firePatches.push({x:th.x,y:th.y,life:6});else addParticles(th.x,th.y,'#ff9b35',28,260);thrownItems.splice(ti,1);}}
+    for(var fi=firePatches.length-1;fi>=0;fi--){var fp=firePatches[fi];fp.life-=dt;if(fp.life<=0){firePatches.splice(fi,1);continue;}for(var fe=0;fe<enemies.length;fe++){var foe=enemies[fe];if(foe.hp>0&&Math.hypot(foe.x-fp.x,foe.y-fp.y)<65){foe.hp-=dt*12;if(foe.hp<=0)handleEnemyDeath(foe);}}}
+    for (var i = bullets.length - 1; i >= 0; i--) {
+      var b = bullets[i];
+      b.x += b.dx * b.speed * dt; b.y += b.dy * b.speed * dt; b.life -= dt;
+      var remove = false;
+      if (b.life <= 0 || b.x < 0 || b.x > WORLD_W || b.y < 0 || b.y > WORLD_H) remove = true;
+      else {
+        for (var j = 0; j < enemies.length; j++) {
+          var e = enemies[j];
+          if (e.hp > 0 && Math.hypot(b.x - e.x, b.y - e.y) < e.r + b.r) {
+            var wasAlive = e.hp > 0;
+            e.hp -= e.isBoss ? 35 : 45;
+            e.state = 'aggro';
+            e.lastSeenX = player.x; e.lastSeenY = player.y;
+            addParticles(e.x, e.y, '#e74c3c', 8, 150);
+            if (wasAlive && e.hp <= 0) handleEnemyDeath(e);
+            remove = true; break;
+          }
+        }
+        if (!remove && isCoopMode && socket && socket.connected) {
+          for (var rid in remotePlayers) {
+            var rpBullet = remotePlayers[rid];
+            if (rpBullet.x !== undefined && rpBullet.hp > 0 && Math.hypot(b.x-rpBullet.x, b.y-rpBullet.y) < 18) {
+              socket.emit('playerDamage', { targetId:rid, kind:'bullet', impactX:b.x, impactY:b.y });
+              remove = true; break;
+            }
+          }
+        }
+        if (!remove && collidesWithBuilding(b.x, b.y, b.r)) remove = true;
+      }
+      if (remove) bullets.splice(i, 1);
+    }
+
+    for (var i = 0; i < chests.length; i++) {
+      var c = chests[i];
+      if (c.opened && c.respawnAt && Date.now() >= c.respawnAt) { c.opened = false; c.respawnAt = 0; }
+    }
+
+    for (var i = groundCoins.length - 1; i >= 0; i--) {
+      var c = groundCoins[i]; c.life -= dt;
+      if (c.life <= 0) { groundCoins.splice(i, 1); continue; }
+      var d = Math.hypot(c.x - player.x, c.y - player.y);
+      if (d < 90 && alive) {
+        var a = Math.atan2(player.y - c.y, player.x - c.x);
+        c.x += Math.cos(a) * 280 * dt; c.y += Math.sin(a) * 280 * dt;
+        d = Math.hypot(c.x - player.x, c.y - player.y);
+      }
+      if (d < player.r + 14 && alive) {
+        save.coins += c.value; markDirty();
+        addFloatText(c.x, c.y - 20, '+' + c.value, '#ffd700');
+        addParticles(c.x, c.y, '#ffd700', 4, 100); playCoin();
+        groundCoins.splice(i, 1);
+      }
+    }
+
+    for (var i = 0; i < medkits.length; i++) {
+      var m = medkits[i];
+      if (!m.active) {
+        if (m.respawnAt && Date.now() >= m.respawnAt) { m.active = true; m.respawnAt = 0; }
+        continue;
+      }
+      if (!alive) continue;
+      var d = Math.hypot(m.x - player.x, m.y - player.y);
+      if (d < player.r + 20 && player.hp < player.maxHp) {
+        var heal = Math.min(40, player.maxHp - player.hp); player.hp += heal;
+        addFloatText(m.x, m.y - 20, '+' + heal + ' HP', '#2ecc71');
+        addParticles(m.x, m.y, '#2ecc71', 8, 130); playHeal();
+        m.active = false; m.respawnAt = Date.now() + MEDKIT_RESPAWN;
+      }
+    }
+
+    for (var i = floatTexts.length - 1; i >= 0; i--) {
+      var ft = floatTexts[i]; ft.y += ft.vy * dt; ft.life -= dt;
+      if (ft.life <= 0) floatTexts.splice(i, 1);
+    }
+    for (var i = particles.length - 1; i >= 0; i--) {
+      var p = particles[i]; p.x += p.vx * dt; p.y += p.vy * dt;
+      p.vx *= 0.94; p.vy *= 0.94; p.life -= dt;
+      if (p.life <= 0) particles.splice(i, 1);
+    }
+    if (chatOpen) renderChatMessages();
+
+    if (player.hp <= 0 && !player.deathTimer) {
+      player.deathTimer = Date.now() + 2200; writeSave();
+      if (isCoopMode && socket && socket.connected) socket.emit('playerDeath', { cause: lastDamageCause || 'бот' });
+    }
+    if (player.deathTimer && Date.now() >= player.deathTimer) {
+      player.deathTimer = 0; gameInProgress = false; writeSave();
+      if (isCoopMode) leaveRoom();
+      showScreen('menu');
+    }
+  }
+
+  // ============ АУРА ============
+  function drawAuraGlow() {
+    if (!save.currentAura || save.currentAura === 'none' || player.hp <= 0) return;
+    var aura = getAura(save.currentAura);
+    if (!aura || !aura.color) return;
+    var t = Date.now() / 1000;
+    var pulse = (Math.sin(t * 2.5) + 1) / 2;
+    var gr = player.r + 18 + pulse * 12;
+    var grad = ctx.createRadialGradient(player.x, player.y, 0, player.x, player.y, gr);
+    grad.addColorStop(0, hexToRgba(aura.color, 0.4));
+    grad.addColorStop(0.6, hexToRgba(aura.color, 0.12));
+    grad.addColorStop(1, hexToRgba(aura.color, 0));
+    ctx.fillStyle = grad;
+    ctx.beginPath(); ctx.arc(player.x, player.y, gr, 0, Math.PI * 2); ctx.fill();
+  }
+  function drawAuraParticles() {
+    if (!save.currentAura || save.currentAura === 'none' || player.hp <= 0) return;
+    var aura = getAura(save.currentAura);
+    if (!aura || !aura.color) return;
+    var t = Date.now() / 1000;
+    if (aura.id === 'fire') {
+      for (var i = 0; i < 8; i++) {
+        var ph = ((t * 1.5 + i * 0.8) % 1);
+        var px = player.x + Math.sin(t * 3 + i * 2) * (player.r * 0.7);
+        var py = player.y + player.r - ph * 35;
+        ctx.fillStyle = i % 2 === 0 ? aura.color : aura.color2;
+        ctx.globalAlpha = (1 - ph) * 0.9;
+        ctx.beginPath(); ctx.arc(px, py, 4 - ph * 3, 0, Math.PI * 2); ctx.fill();
+      }
+    } else if (aura.id === 'ice') {
+      for (var i = 0; i < 6; i++) {
+        var a = t * 1.5 + i * Math.PI / 3;
+        var r = player.r + 18;
+        var px = player.x + Math.cos(a) * r, py = player.y + Math.sin(a) * r;
+        ctx.fillStyle = aura.color; ctx.globalAlpha = 0.85;
+        ctx.beginPath(); ctx.arc(px, py, 3, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = aura.color2;
+        ctx.beginPath(); ctx.arc(px, py, 1.5, 0, Math.PI * 2); ctx.fill();
+      }
+    } else if (aura.id === 'nature') {
+      for (var i = 0; i < 8; i++) {
+        var a = t * 1.2 + i * Math.PI / 4;
+        var r = player.r + 15 + Math.sin(t * 2 + i) * 4;
+        var px = player.x + Math.cos(a) * r, py = player.y + Math.sin(a) * r;
+        ctx.fillStyle = i % 2 === 0 ? aura.color : aura.color2;
+        ctx.globalAlpha = 0.85;
+        ctx.beginPath(); ctx.ellipse(px, py, 3.5, 2, a + Math.PI/4, 0, Math.PI * 2); ctx.fill();
+      }
+    } else if (aura.id === 'magic') {
+      for (var i = 0; i < 10; i++) {
+        var a = t * 2 + i * Math.PI / 5;
+        var r = player.r + 20 + Math.sin(t * 3 + i * 1.3) * 8;
+        var px = player.x + Math.cos(a) * r, py = player.y + Math.sin(a) * r;
+        ctx.fillStyle = i % 2 === 0 ? aura.color : aura.color2;
+        ctx.globalAlpha = (Math.sin(t * 5 + i * 1.7) + 1) / 2;
+        drawStar(px, py, 4, 2, 4); ctx.fill();
+      }
+    } else if (aura.id === 'golden') {
+      for (var i = 0; i < 12; i++) {
+        var a = t * 0.5 + i * Math.PI / 6;
+        var ir = player.r + 6, or = player.r + 24 + Math.sin(t * 2 + i) * 5;
+        ctx.strokeStyle = aura.color;
+        ctx.globalAlpha = 0.5 + Math.sin(t * 3 + i) * 0.25;
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(player.x + Math.cos(a) * ir, player.y + Math.sin(a) * ir);
+        ctx.lineTo(player.x + Math.cos(a) * or, player.y + Math.sin(a) * or);
+        ctx.stroke();
+      }
+    }
+    ctx.globalAlpha = 1;
+  }
+
+  // ============ HUD ПИЛЮЛИ ============
+  function drawPill(x, y, w, h, text, color) {
+    ctx.fillStyle = 'rgba(0,0,0,0.62)';
+    roundRect(x, y, w, h, 7); ctx.fill();
+    ctx.strokeStyle = 'rgba(255,255,255,0.12)';
+    ctx.lineWidth = 1;
+    roundRect(x, y, w, h, 7); ctx.stroke();
+    ctx.fillStyle = color || '#fff';
+    ctx.font = 'bold 10px sans-serif';
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(text, x + 7, y + h / 2 + 1);
+    ctx.textBaseline = 'alphabetic';
+  }
+  function drawHUD() {
+    var pw = 88, ph = 22, gap = 3, x0 = 10, y0 = 10;
+    // 1: HP | Coins
+    drawPill(x0, y0, pw, ph, '❤️ ' + Math.floor(player.hp) + '/' + player.maxHp,
+      player.hp < 30 ? '#ff6b6b' : '#ffb3b3');
+    drawPill(x0 + pw + gap, y0, pw, ph, '💰 ' + save.coins, '#ffd700');
+    // 2: Ammo | Time
+    var y2 = y0 + ph + gap;
+    drawPill(x0, y2, pw, ph, (player.hasRifle ? '🔫 ' : '🪓 ') + player.ammo, '#b3d9ff');
+    var tColor = getBrightness() > 0.4 ? '#ffe066' : '#88aaff';
+    drawPill(x0 + pw + gap, y2, pw, ph, getTimeIcon() + ' ' + formatGameTime() + ' ' + getTimeOfDayLabel(), tColor);
+    // 3: Weather | (Coords / Room)
+    var y3 = y2 + ph + gap;
+    var wIcon = currentWeather === 'rain' ? '🌧' : currentWeather === 'storm' ? '⛈' : currentWeather === 'fog' ? '🌫' : '☀';
+    drawPill(x0, y3, pw, ph, wIcon + ' ' + getWeatherName(), '#cce0ff');
+    var rT = null, rC = null;
+    if (save.settings.showCoords) { rT = '📍 ' + Math.round(player.x) + ',' + Math.round(player.y); rC = '#e0e0e0'; }
+    else if (isCoopMode && currentRoomId) {
+      var cnt = 1; for (var _id in remotePlayers) cnt++;
+      rT = '👥 ' + currentRoomId + ' (' + cnt + ')'; rC = '#7dd3fc';
+    }
+    if (rT) drawPill(x0 + pw + gap, y3, pw, ph, rT, rC);
+    // 4: room if both coords and room
+    var yEnd = y3 + ph;
+    if (isCoopMode && currentRoomId && save.settings.showCoords) {
+      var cnt2 = 1; for (var _i in remotePlayers) cnt2++;
+      var y4 = y3 + ph + gap;
+      drawPill(x0, y4, pw * 2 + gap, ph, '👥 ' + currentRoomId + ' · ' + cnt2 + ' игр.', '#7dd3fc');
+      yEnd = y4 + ph;
+    }
+    if (adminState.godMode) drawPill(x0, yEnd + gap, pw * 2 + gap, ph, '🛡 Бессмертие', '#00ff88');
+    if (inventory.mounted) drawPill(x0, yEnd + gap + (adminState.godMode?ph+gap:0), pw*2+gap, ph, inventory.mounted==='bike'?'🏍️ Мотоцикл · скорость':'🚗 Машина · скорость', '#ffe08a');
+  }
+
+  function draw() {
+    ctx.fillStyle = currentWeather==='snow'?'#71818a':currentWeather==='sand'?'#927b4f':'#4a7c2e'; ctx.fillRect(0, 0, W, H);
+    if(currentWeather==='snow'||currentWeather==='sand'){ctx.save();for(var wxp=0;wxp<Math.min(90,Math.floor(W*H/8500));wxp++){var drift=(Date.now()/(currentWeather==='snow'?35:15)+wxp*73)%(W+40),wy=(wxp*97+Date.now()/(currentWeather==='snow'?55:28))%(H+20);ctx.globalAlpha=currentWeather==='snow'?.65:.28;ctx.fillStyle=currentWeather==='snow'?'#f4fbff':'#e5c58a';ctx.beginPath();ctx.arc(drift-20,wy,currentWeather==='snow'?1.5:2,0,Math.PI*2);ctx.fill();}ctx.restore();}
+    ctx.save(); ctx.translate(-camera.x, -camera.y);
+    for(var pbi=0;pbi<playerBeds.length;pbi++){var pbed=playerBeds[pbi];if(!inView(pbed.x,pbed.y,35))continue;ctx.save();ctx.translate(pbed.x,pbed.y);ctx.fillStyle='#6b3f25';ctx.fillRect(-18,-11,36,22);ctx.fillStyle='#e9e3d2';ctx.fillRect(-15,-8,30,16);ctx.fillStyle='#b9d9f0';ctx.fillRect(-14,-7,10,7);ctx.font='22px sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText('🛏️',0,0);ctx.restore();}
+
+    if (inView(SPAWN_X, SPAWN_Y, SPAWN_SAFE_RADIUS + 20)) {
+      ctx.fillStyle = 'rgba(46, 204, 113, 0.12)';
+      ctx.beginPath(); ctx.arc(SPAWN_X, SPAWN_Y, SPAWN_SAFE_RADIUS, 0, Math.PI*2); ctx.fill();
+      ctx.strokeStyle = 'rgba(120,255,170,0.9)'; ctx.lineWidth = 5;
+      ctx.setLineDash([14, 9]); ctx.beginPath(); ctx.arc(SPAWN_X, SPAWN_Y, SPAWN_SAFE_RADIUS, 0, Math.PI*2); ctx.stroke(); ctx.setLineDash([]);
+      ctx.fillStyle = '#d9ffe5'; ctx.strokeStyle = 'rgba(0,0,0,0.8)'; ctx.lineWidth = 3;
+      ctx.font = 'bold 18px sans-serif'; ctx.textAlign = 'center';
+      ctx.strokeText('БЕЗОПАСНАЯ ЗОНА', SPAWN_X, SPAWN_Y - SPAWN_SAFE_RADIUS - 16);
+      ctx.fillText('БЕЗОПАСНАЯ ЗОНА', SPAWN_X, SPAWN_Y - SPAWN_SAFE_RADIUS - 16);
+      ctx.textAlign = 'left';
+    }
+    ctx.strokeStyle = '#5a9038'; ctx.lineWidth = 2;
+    for (var i = 0; i < grasses.length; i++) {
+      var g = grasses[i];
+      if (!inView(g.x, g.y, 20)) continue;
+      ctx.beginPath();
+      ctx.moveTo(g.x, g.y); ctx.lineTo(g.x - g.s*0.5, g.y - g.s);
+      ctx.moveTo(g.x, g.y); ctx.lineTo(g.x + g.s*0.5, g.y - g.s);
+      ctx.stroke();
+    }
+    for (var i = 0; i < flowers.length; i++) {
+      var f = flowers[i];
+      if (!inView(f.x, f.y, 15)) continue;
+      ctx.fillStyle = f.color; ctx.beginPath(); ctx.arc(f.x, f.y, 2.5, 0, Math.PI*2); ctx.fill();
+    }
+    for (var i = 0; i < rocks.length; i++) {
+      var r = rocks[i];
+      if (!inView(r.x, r.y, 20)) continue;
+      ctx.fillStyle = '#7a7a7a'; ctx.beginPath(); ctx.arc(r.x, r.y, r.r, 0, Math.PI*2); ctx.fill();
+    }
+    // КУСТЫ - КРУПНЕЕ И С ТЕНЬЮ
+    for (var i = 0; i < bushes.length; i++) {
+      var b = bushes[i];
+      if (!inView(b.x, b.y, b.r + 10)) continue;
+      ctx.fillStyle = 'rgba(0,0,0,0.2)';
+      ctx.beginPath(); ctx.ellipse(b.x + 3, b.y + 4, b.r, b.r*0.6, 0, 0, Math.PI*2); ctx.fill();
+      ctx.fillStyle = '#2e5a1e'; ctx.beginPath(); ctx.arc(b.x, b.y, b.r, 0, Math.PI*2); ctx.fill();
+      ctx.fillStyle = '#3d6e2a';
+      ctx.beginPath(); ctx.arc(b.x - b.r*0.3, b.y - b.r*0.3, b.r*0.6, 0, Math.PI*2); ctx.fill();
+      ctx.fillStyle = '#4a7e35';
+      ctx.beginPath(); ctx.arc(b.x + b.r*0.3, b.y + b.r*0.2, b.r*0.45, 0, Math.PI*2); ctx.fill();
+    }
+    for (var i = 0; i < trees.length; i++) {
+      var t = trees[i];
+      if (!inView(t.x, t.y, t.r + 10)) continue;
+      if(t.cut){ctx.fillStyle='#8b5a2b';ctx.fillRect(t.x-7,t.y-7,14,18);ctx.fillStyle='#c89b5b';ctx.beginPath();ctx.ellipse(t.x,t.y-7,7,4,0,0,Math.PI*2);ctx.fill();continue;}
+      ctx.fillStyle = '#5a3a1a'; ctx.fillRect(t.x - t.r*0.18, t.y - t.r*0.1, t.r*0.36, t.r*0.5);
+      ctx.fillStyle = '#2e6b1e'; ctx.beginPath(); ctx.arc(t.x, t.y, t.r, 0, Math.PI*2); ctx.fill();
+      ctx.fillStyle = '#3d8526';
+      ctx.beginPath(); ctx.arc(t.x - t.r*0.3, t.y - t.r*0.3, t.r*0.65, 0, Math.PI*2); ctx.fill();
+    }
+    for (var i = 0; i < buildings.length; i++) {
+      var b = buildings[i];
+      if (b.x + b.w < camera.x - 20 || b.x > camera.x + W + 20) continue;
+      if (b.y + b.h < camera.y - 20 || b.y > camera.y + H + 20) continue;
+      ctx.fillStyle = 'rgba(0,0,0,0.3)'; ctx.fillRect(b.x + 8, b.y + 8, b.w, b.h);
+      ctx.fillStyle = b.searchedUntil&&Date.now()<b.searchedUntil?'#77766d':b.color; ctx.fillRect(b.x, b.y, b.w, b.h);
+      ctx.strokeStyle = b.roof; ctx.lineWidth = 5;
+      ctx.beginPath(); ctx.moveTo(b.x + b.w/2, b.y); ctx.lineTo(b.x + b.w/2, b.y + b.h); ctx.stroke();
+      ctx.fillStyle = '#3a2010'; ctx.fillRect(b.x + b.w/2 - 18, b.y + b.h - 4, 36, 8);ctx.fillStyle='#d5b17b';ctx.fillRect(b.x+b.w/2-12,b.y+b.h-15,24,15);
+      ctx.strokeStyle = '#3a1a10'; ctx.lineWidth = 3; ctx.strokeRect(b.x, b.y, b.w, b.h);
+      ctx.fillStyle='#fff2c2';ctx.font='16px sans-serif';ctx.textAlign='center';ctx.fillText(b.searchedUntil&&Date.now()<b.searchedUntil?'🔒':'🔎',b.x+b.w/2,b.y+20);ctx.textAlign='left';
+    }
+        // Найденный транспорт и построенные игроком стены рисуются в render-проходе
+    for(var vi=0;vi<vehicles.length;vi++){var vehicle=vehicles[vi];if(vehicle.found||!inView(vehicle.x,vehicle.y,45))continue;ctx.save();ctx.translate(vehicle.x,vehicle.y);ctx.font='30px sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(vehicle.type==='bike'?'🏍️':'🚗',0,0);ctx.restore();}
+    for(var wi=0;wi<playerWalls.length;wi++){var wall=playerWalls[wi];if(!inView(wall.x,wall.y,60))continue;ctx.save();ctx.translate(wall.x,wall.y);ctx.rotate(wall.angle);ctx.fillStyle='rgba(0,0,0,.38)';ctx.fillRect(-31,-10,62,20);ctx.fillStyle='#b8793e';ctx.fillRect(-29,-8,58,16);ctx.strokeStyle='#f0c080';ctx.lineWidth=3;ctx.strokeRect(-29,-8,58,16);ctx.strokeStyle='#603819';ctx.lineWidth=2;for(var plank=-18;plank<=18;plank+=12){ctx.beginPath();ctx.moveTo(plank,-7);ctx.lineTo(plank,7);ctx.stroke();}ctx.restore();}
+    for (var i = 0; i < chests.length; i++) {
+      var c = chests[i];
+      if (!inView(c.x, c.y, 40)) continue;
+      ctx.fillStyle = c.opened ? '#75634a' : (c.rare ? '#9b48c7' : '#d4a03a');
+      ctx.fillRect(c.x - c.r, c.y - c.r, c.r*2, c.r*2);
+      ctx.strokeStyle = c.rare ? '#f0b5ff' : '#5a3a1a'; ctx.lineWidth = c.rare ? 4 : 3; ctx.strokeRect(c.x - c.r, c.y - c.r, c.r*2, c.r*2);
+      if (!c.opened) { ctx.fillStyle = c.rare ? '#f3d0ff' : '#ffd700'; ctx.fillRect(c.x - 4, c.y - 4, 8, 8); }
+    }
+    for (var i = 0; i < medkits.length; i++) {
+      var m = medkits[i];
+      if (!m.active || !inView(m.x, m.y, 30)) continue;
+      var my = m.y + Math.sin(Date.now() / 300 + m.x) * 3;
+      ctx.fillStyle = '#fff'; ctx.fillRect(m.x - 10, my - 10, 20, 20);
+      ctx.strokeStyle = '#333'; ctx.lineWidth = 2; ctx.strokeRect(m.x - 10, my - 10, 20, 20);
+      ctx.fillStyle = '#e74c3c'; ctx.fillRect(m.x - 2, my - 7, 4, 14); ctx.fillRect(m.x - 7, my - 2, 14, 4);
+    }
+    for (var i = 0; i < groundCoins.length; i++) {
+      var c = groundCoins[i];
+      if (!inView(c.x, c.y, 25)) continue;
+      var cy = c.y + Math.sin(Date.now() / 200 + c.x) * 2;
+      ctx.fillStyle = '#ffd700'; ctx.beginPath(); ctx.arc(c.x, cy, 7, 0, Math.PI*2); ctx.fill();
+      ctx.strokeStyle = '#b8860b'; ctx.lineWidth = 2; ctx.stroke();
+    }
+    for(var tdi=0;tdi<thrownItems.length;tdi++){var td=thrownItems[tdi];ctx.fillStyle=td.type==='grenade'?'#46554a':'#d94b22';ctx.beginPath();ctx.arc(td.x,td.y,td.type==='grenade'?7:6,0,Math.PI*2);ctx.fill();}
+    for(var fdi=0;fdi<firePatches.length;fdi++){var fd=firePatches[fdi];ctx.globalAlpha=Math.min(1,fd.life/2);ctx.fillStyle='#ff6b20';ctx.beginPath();ctx.arc(fd.x,fd.y,50+Math.sin(Date.now()/90)*7,0,Math.PI*2);ctx.fill();ctx.globalAlpha=1;}
+    // ВРАГИ
+    for (var i = 0; i < enemies.length; i++) {
+      var e = enemies[i];
+      if (e.hp <= 0 || !inView(e.x, e.y, 60)) continue;
+      var bob = Math.sin(e.bobPhase) * (e.isBoss ? 2 : 1.5);
+      if (e.isBoss) {
+        // БОСС
+        ctx.fillStyle = 'rgba(0,0,0,0.4)';
+        ctx.beginPath(); ctx.ellipse(e.x + 3, e.y + 6, e.r, e.r*0.7, 0, 0, Math.PI*2); ctx.fill();
+        // Пульсирующая аура
+        var pulse = (Math.sin(Date.now()/300) + 1) / 2;
+        ctx.strokeStyle = 'rgba(180, 40, 180, ' + (0.4 + pulse * 0.4) + ')';
+        ctx.lineWidth = 4;
+        ctx.beginPath(); ctx.arc(e.x, e.y + bob, e.r + 6, 0, Math.PI*2); ctx.stroke();
+        // Тело
+        ctx.fillStyle = '#8b0000';
+        ctx.beginPath(); ctx.arc(e.x, e.y + bob, e.r, 0, Math.PI*2); ctx.fill();
+        ctx.strokeStyle = '#4a0000'; ctx.lineWidth = 3; ctx.stroke();
+        // Лицо
+        ctx.fillStyle = '#2a0000';
+        ctx.beginPath(); ctx.arc(e.x, e.y + bob, e.r * 0.55, 0, Math.PI*2); ctx.fill();
+        // Глаза
+        ctx.fillStyle = '#ff0000';
+        ctx.beginPath(); ctx.arc(e.x - 8, e.y + bob - 4, 3.5, 0, Math.PI*2); ctx.fill();
+        ctx.beginPath(); ctx.arc(e.x + 8, e.y + bob - 4, 3.5, 0, Math.PI*2); ctx.fill();
+        // Корона
+        ctx.fillStyle = '#ffd700';
+        ctx.font = 'bold 22px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('👑', e.x, e.y + bob - e.r - 6);
+        ctx.textAlign = 'left';
+        // HP бар (большой)
+        ctx.fillStyle = '#000'; ctx.fillRect(e.x - e.r - 10, e.y - e.r - 22, (e.r+10)*2, 6);
+        ctx.fillStyle = '#c0392b'; ctx.fillRect(e.x - e.r - 10, e.y - e.r - 22, (e.r+10)*2*(e.hp/e.maxHp), 6);
+        // Ник
+        ctx.fillStyle = '#ffd700'; ctx.strokeStyle = 'rgba(0,0,0,0.9)'; ctx.lineWidth = 3;
+        ctx.font = 'bold 12px sans-serif'; ctx.textAlign = 'center';
+        ctx.strokeText(e.nickname, e.x, e.y - e.r - 32);
+        ctx.fillText(e.nickname, e.x, e.y - e.r - 32);
+        ctx.textAlign = 'left';
+      } else {
+        // Обычный враг
+        if (e.state === 'aggro') {
+          ctx.fillStyle = '#e74c3c'; ctx.beginPath(); ctx.arc(e.x, e.y + bob, e.r, 0, Math.PI*2); ctx.fill();
+          ctx.fillStyle = '#fff'; ctx.font = 'bold 20px sans-serif'; ctx.textAlign = 'center';
+          ctx.fillText('!', e.x, e.y - e.r - 18); ctx.textAlign = 'left';
+        } else {
+          ctx.fillStyle = e.hasWeapon ? '#7a2a1a' : '#8a3a2a';
+          ctx.beginPath(); ctx.arc(e.x, e.y + bob, e.r, 0, Math.PI*2); ctx.fill();
+        }
+        ctx.fillStyle = '#8a1a10';
+        ctx.beginPath(); ctx.arc(e.x, e.y + bob, e.r * 0.5, 0, Math.PI*2); ctx.fill();
+        if (e.hasWeapon) {
+          ctx.strokeStyle = '#d0d0d0'; ctx.lineWidth = 3;
+          ctx.beginPath();
+          ctx.moveTo(e.x + e.r*0.6, e.y + bob - e.r*0.8);
+          ctx.lineTo(e.x + e.r*1.4, e.y + bob - e.r*1.6);
+          ctx.stroke();
+        }
+        ctx.fillStyle = '#000'; ctx.fillRect(e.x - e.r, e.y - e.r - 12, e.r*2, 4);
+        ctx.fillStyle = e.hasWeapon ? '#ff5a3c' : '#e74c3c';
+        ctx.fillRect(e.x - e.r, e.y - e.r - 12, e.r*2*(e.hp/e.maxHp), 4);
+        if (e.nickname) {
+          ctx.fillStyle = '#ffb347'; ctx.strokeStyle = 'rgba(0,0,0,0.8)'; ctx.lineWidth = 3;
+          ctx.font = 'bold 11px sans-serif'; ctx.textAlign = 'center';
+          ctx.strokeText(e.nickname, e.x, e.y - e.r - 22);
+          ctx.fillText(e.nickname, e.x, e.y - e.r - 22);
+          ctx.textAlign = 'left';
+        }
+      }
+    }
+    for(var ebi=0;ebi<enemyBullets.length;ebi++){var ebp=enemyBullets[ebi];ctx.fillStyle='#ff5a4f';ctx.beginPath();ctx.arc(ebp.x,ebp.y,ebp.r,0,Math.PI*2);ctx.fill();}
+    for (var i = 0; i < bullets.length; i++) {
+      var b = bullets[i];
+      ctx.fillStyle = '#ffe933'; ctx.beginPath(); ctx.arc(b.x, b.y, b.r, 0, Math.PI*2); ctx.fill();
+    }
+    for (var id in remotePlayers) {
+      var rp = remotePlayers[id];
+      if (rp.x === undefined || !inView(rp.x, rp.y, 60)) continue;
+      var rSkin = getSkin(rp.skin || 'default');
+      var rBob = rp.moving ? Math.sin(Date.now()/100)*1.5 : 0;
+      drawHumanSprite(rp.x,rp.y,rp.dir||0,rSkin,1,!!rp.moving);
+      ctx.fillStyle = '#000'; ctx.fillRect(rp.x - 15, rp.y + rBob - 27, 30, 4);
+      ctx.fillStyle = '#2ecc71';
+      ctx.fillRect(rp.x - 15, rp.y + rBob - 27, 30*Math.max(0, rp.hp)/100, 4);
+      if (rp.nickname) {
+        ctx.fillStyle = '#7dd3fc'; ctx.strokeStyle = 'rgba(0,0,0,0.8)'; ctx.lineWidth = 3;
+        ctx.font = 'bold 13px sans-serif'; ctx.textAlign = 'center';
+        ctx.strokeText(rp.nickname, rp.x, rp.y + rBob - 37);
+        ctx.fillText(rp.nickname, rp.x, rp.y + rBob - 37);
+        ctx.textAlign = 'left';
+      }
+    }
+    for(var sci=0;sci<smokeClouds.length;sci++){var sc=smokeClouds[sci],age=(Date.now()-sc.created)/1000,fade=Math.max(0,1-age/sc.life),pow=sc.strength||1;if(!inView(sc.x,sc.y,150))continue;ctx.save();ctx.globalAlpha=.24*fade;ctx.fillStyle='#d5dcda';for(var puff=0;puff<Math.ceil(pow*2);puff++){var drift=age*(9+puff*3),rad=(10+puff*4+age*5)*pow*.72;ctx.beginPath();ctx.arc(sc.x+Math.sin(age*1.7+puff)*12+drift*.25,sc.y-drift-puff*9,rad,0,Math.PI*2);ctx.fill();}ctx.restore();}
+    drawAuraGlow();
+    if (player.hp > 0) {
+      if(inventory.mounted){ctx.save();ctx.translate(player.x,player.y);ctx.font=inventory.mounted==='bike'?'34px sans-serif':'38px sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(inventory.mounted==='bike'?'🏍️':'🚗',0,0);ctx.restore();}
+      var skin = getSkin(save.currentSkin);
+      var bob = 0;
+      var px = player.x, py = player.y;
+      if (player.meleeAnim > 0) {
+        var tt = 1 - player.meleeAnim / MELEE_DURATION;
+        var sa = player.visualDir - Math.PI * 0.6, ea = player.visualDir + Math.PI * 0.6;
+        var ca = sa + (ea - sa) * tt;
+        ctx.strokeStyle = 'rgba(255, 255, 200, ' + (0.9*(player.meleeAnim/MELEE_DURATION) + 0.1) + ')';
+        ctx.lineWidth = 6; ctx.lineCap = 'round';
+        ctx.beginPath(); ctx.arc(px, py, player.r + 24, sa, ca); ctx.stroke();
+        ctx.lineCap = 'butt';
+      }
+      var humanSkin=skin;if(player.damageFlash>0)humanSkin={body:'#ff6b4a',outline:skin.outline,accent:skin.accent};
+      var faceLevel=Math.max(smokeHeldVisual,smokeFaceLevel);var faceTint=faceLevel>6?'#754078':faceLevel>3.5?'#d85b62':null;
+      if(!inventory.mounted) drawHumanSprite(px,py,player.visualDir,humanSkin,1,!!player.isMoving,faceTint,!!smokePressStarted);
+      if(inventory.selected===2 && !inventory.mounted){ctx.save();ctx.translate(px+11,py-1);ctx.rotate(-.22);ctx.strokeStyle='#eee8d8';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(-2,0);ctx.lineTo(9,0);ctx.stroke();ctx.fillStyle='#ff713b';ctx.beginPath();ctx.arc(10,0,2+Math.sin(Date.now()/70)*.7,0,Math.PI*2);ctx.fill();ctx.restore();}
+      ctx.fillStyle = '#000'; ctx.fillRect(px - player.r, py - player.r - 12, player.r*2, 4);
+      ctx.fillStyle = '#2ecc71';
+      ctx.fillRect(px - player.r, py - player.r - 12, player.r*2*(player.hp/player.maxHp), 4);
+      if (save.nickname) {
+        ctx.fillStyle = '#ffd700'; ctx.strokeStyle = 'rgba(0,0,0,0.8)'; ctx.lineWidth = 3;
+        ctx.font = 'bold 13px sans-serif'; ctx.textAlign = 'center';
+        ctx.strokeText(save.nickname, px, py - player.r - 22);
+        ctx.fillText(save.nickname, px, py - player.r - 22);
+        ctx.textAlign = 'left';
+      }
+      if (player.muzzleFlash > 0) {
+        var fd = player.r + 15;
+        var fx = px + Math.cos(player.visualDir) * fd;
+        var fy = py + Math.sin(player.visualDir) * fd;
+        ctx.fillStyle = 'rgba(255, 220, 50, ' + (player.muzzleFlash/MUZZLE_DURATION) + ')';
+        ctx.beginPath(); ctx.arc(fx, fy, 14, 0, Math.PI*2); ctx.fill();
+      }
+    }
+    drawAuraParticles();
+    if (isPlayerHidden() && player.hp > 0) {
+      ctx.fillStyle = 'rgba(46, 90, 30, 0.65)';
+      ctx.beginPath(); ctx.arc(player.x, player.y, player.r*1.5, 0, Math.PI*2); ctx.fill();
+    }
+    for (var i = 0; i < particles.length; i++) {
+      var p = particles[i];
+      ctx.globalAlpha = p.life / p.maxLife;
+      ctx.fillStyle = p.color;
+      ctx.beginPath(); ctx.arc(p.x, p.y, p.size, 0, Math.PI*2); ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+    for (var i = 0; i < floatTexts.length; i++) {
+      var ft = floatTexts[i];
+      ctx.globalAlpha = Math.min(1, ft.life / ft.maxLife);
+      ctx.fillStyle = ft.color; ctx.strokeStyle = 'rgba(0,0,0,0.8)'; ctx.lineWidth = 3;
+      ctx.font = 'bold 15px sans-serif'; ctx.textAlign = 'center';
+      ctx.strokeText(ft.text, ft.x, ft.y);
+      ctx.fillText(ft.text, ft.x, ft.y);
+      ctx.textAlign = 'left';
+    }
+    ctx.globalAlpha = 1;
+    ctx.restore();
+
+    var darkness = (1 - getBrightness()) * 0.6;
+    if (darkness > 0.02) {
+      ctx.fillStyle = 'rgba(10, 20, 60, ' + darkness + ')';
+      ctx.fillRect(0, 0, W, H);
+    }
+    if (currentWeather === 'rain' || currentWeather === 'storm') {
+      var tt = Date.now() / 1000;
+      ctx.strokeStyle = 'rgba(150, 180, 220, 0.45)'; ctx.lineWidth = 1;
+      var cnt = currentWeather === 'storm' ? 250 : 150;
+      for (var i = 0; i < cnt; i++) {
+        var rx = ((i*73 + tt*400) % (W+100)) - 50;
+        var ry = ((i*53 + tt*600) % (H+100)) - 50;
+        ctx.beginPath(); ctx.moveTo(rx, ry); ctx.lineTo(rx - 4, ry + 14); ctx.stroke();
+      }
+    }
+    if (currentWeather === 'fog') {
+      ctx.fillStyle = 'rgba(200, 200, 210, 0.4)';
+      ctx.fillRect(0, 0, W, H);
+    }
+    if (lightningFlash > 0) {
+      ctx.fillStyle = 'rgba(255, 255, 255, ' + Math.min(0.7, lightningFlash) + ')';
+      ctx.fillRect(0, 0, W, H);
+    }
+
+    drawHUD();
+    drawJoystick();
+    drawWorldMaps();
+
+    if (player.hp <= 0) {
+      ctx.fillStyle = 'rgba(0,0,0,0.75)'; ctx.fillRect(0, 0, W, H);
+      ctx.fillStyle = '#fff'; ctx.font = 'bold 44px sans-serif'; ctx.textAlign = 'center';
+      ctx.fillText('Вы погибли', W/2, H/2 - 20);
+      ctx.font = '22px sans-serif'; ctx.fillStyle = '#ffd700';
+      ctx.fillText('Монет: ' + save.coins, W/2, H/2 + 25);
+      ctx.textAlign = 'left';
+    }
+  }
+
+  function paintMap(canvasEl, full) {
+    if(!canvasEl) return;
+    var mctx=canvasEl.getContext('2d'), mw=canvasEl.width, mh=canvasEl.height;
+    mctx.clearRect(0,0,mw,mh);mctx.fillStyle='#29472d';mctx.fillRect(0,0,mw,mh);
+    var sx=mw/WORLD_W, sy=mh/WORLD_H;
+    mctx.strokeStyle='rgba(180,220,170,.10)';mctx.lineWidth=1;
+    for(var gx=0;gx<=WORLD_W;gx+=500){mctx.beginPath();mctx.moveTo(gx*sx,0);mctx.lineTo(gx*sx,mh);mctx.stroke();}
+    for(var gy=0;gy<=WORLD_H;gy+=500){mctx.beginPath();mctx.moveTo(0,gy*sy);mctx.lineTo(mw,gy*sy);mctx.stroke();}
+    if(full){mctx.fillStyle='#64745a';for(var bi=0;bi<buildings.length;bi++){var b=buildings[bi];mctx.fillRect(b.x*sx,b.y*sy,Math.max(2,b.w*sx),Math.max(2,b.h*sy));}}
+    // Безопасная зона
+    mctx.strokeStyle='#63e69b';mctx.lineWidth=full?3:1.5;mctx.beginPath();mctx.arc(SPAWN_X*sx,SPAWN_Y*sy,SPAWN_SAFE_RADIUS*sx,0,Math.PI*2);mctx.stroke();
+    for(var ci=0;ci<chests.length;ci++){var c=chests[ci];if(c.opened)continue;mctx.fillStyle=c.rare?'#e58aff':'#ffd34e';mctx.beginPath();mctx.arc(c.x*sx,c.y*sy,full?5:2.5,0,Math.PI*2);mctx.fill();}
+    for(var ei=0;ei<enemies.length;ei++){var en=enemies[ei];if(!en.isBoss||en.hp<=0)continue;mctx.fillStyle='#ff4949';mctx.beginPath();mctx.arc(en.x*sx,en.y*sy,full?7:3.5,0,Math.PI*2);mctx.fill();if(full){mctx.fillStyle='#fff';mctx.font='12px Arial';mctx.fillText('БОСС',en.x*sx+8,en.y*sy-7);}}
+    if(isCoopMode){for(var id in remotePlayers){var rp=remotePlayers[id];if(rp.x==null||rp.hp<=0)continue;mctx.fillStyle='#45c7ff';mctx.beginPath();mctx.arc(rp.x*sx,rp.y*sy,full?6:3,0,Math.PI*2);mctx.fill();if(full&&rp.nickname){mctx.fillStyle='#d9f5ff';mctx.font='12px Arial';mctx.fillText(String(rp.nickname).slice(0,16),rp.x*sx+8,rp.y*sy+4);}}}
+    mctx.fillStyle='#64ff91';mctx.strokeStyle='#073b1b';mctx.lineWidth=full?3:1.5;mctx.beginPath();mctx.arc(player.x*sx,player.y*sy,full?8:4,0,Math.PI*2);mctx.fill();mctx.stroke();
+    mctx.strokeStyle='#e7ffe9';mctx.lineWidth=full?2:1;mctx.strokeRect(0,0,mw,mh);
+  }
+  function drawWorldMaps(){
+    if(currentScreen!=='game')return;
+    paintMap(document.getElementById('miniMapCanvas'),false);
+    var overlay=document.getElementById('fullMapOverlay');if(overlay&&overlay.classList.contains('active'))paintMap(document.getElementById('fullMapCanvas'),true);
+  }
+
+  function drawHumanSprite(x,y,dir,skin,scale,moving,faceColor,smoking){
+    scale=scale||1;var bob=0;
+    // Персонаж всегда стоит вертикально относительно экрана; направление движения не вращает тело.
+    ctx.save();ctx.translate(x,y);ctx.scale(scale,scale);
+    // Ноги анимируются вперёд-назад, а направление спрайта всегда согласовано с движением
+    var stride=moving?Math.sin(Date.now()/85)*3.2:0;
+    ctx.strokeStyle='#282421';ctx.lineWidth=5;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(-3,7);ctx.lineTo(-5-stride,15);ctx.moveTo(4,7);ctx.lineTo(6+stride,15);ctx.stroke();
+    ctx.fillStyle=skin.accent;ctx.fillRect(-8-stride,13,7,4);ctx.fillRect(3+stride,13,7,4);
+    // torso, arms, neck and human head
+    ctx.fillStyle=skin.body;ctx.strokeStyle=skin.outline;ctx.lineWidth=1.8;roundRect(-8,-7,16,17,5);ctx.fill();ctx.stroke();
+    ctx.strokeStyle=skin.body;ctx.lineWidth=4;ctx.beginPath();ctx.moveTo(-7,-3);ctx.lineTo(-12,5);if(smoking){ctx.moveTo(7,-3);ctx.lineTo(12,-5);ctx.lineTo(12,-12);}else{ctx.moveTo(7,-3);ctx.lineTo(12,5);}ctx.stroke();
+    ctx.fillStyle=faceColor||'#bd8968';ctx.beginPath();ctx.arc(0,-13,7,0,Math.PI*2);ctx.fill();ctx.strokeStyle=skin.outline;ctx.lineWidth=1.5;ctx.stroke();
+    ctx.fillStyle=skin.accent;ctx.beginPath();ctx.arc(0,-16,7,Math.PI,Math.PI*2);ctx.fill();
+    ctx.fillStyle='#2b211b';ctx.beginPath();ctx.arc(3,-13,1,0,Math.PI*2);ctx.fill();ctx.restore();
+  }
+  function drawJoystick() {
+    var alpha = joystick.active ? 0.85 : 0.3;
+    ctx.fillStyle = 'rgba(255,255,255,' + (alpha*0.22) + ')';
+    ctx.beginPath(); ctx.arc(joystick.baseX, joystick.baseY, joystick.baseRadius, 0, Math.PI*2); ctx.fill();
+    ctx.strokeStyle = 'rgba(255,255,255,' + (alpha*0.7) + ')'; ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.arc(joystick.baseX, joystick.baseY, joystick.baseRadius, 0, Math.PI*2); ctx.stroke();
+    ctx.fillStyle = 'rgba(255,255,255,' + alpha + ')';
+    ctx.beginPath(); ctx.arc(joystick.knobX, joystick.knobY, joystick.knobRadius, 0, Math.PI*2); ctx.fill();
+  }
+  function getBtnPositions() {
+    return { attack: { x: W - 75, y: H - 75, r: 50 }, interact:{x:W-185,y:H-72,r:34} };
+  }
+  function drawButton(btn, label, color) {
+    ctx.fillStyle = color; ctx.beginPath(); ctx.arc(btn.x, btn.y, btn.r, 0, Math.PI*2); ctx.fill();
+    ctx.strokeStyle = 'rgba(255,255,255,0.7)'; ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.arc(btn.x, btn.y, btn.r, 0, Math.PI*2); ctx.stroke();
+    ctx.fillStyle = '#fff'; ctx.font = 'bold 14px sans-serif';
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText(label, btn.x, btn.y);
+    ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
+  }
+  function handleTouchStart(e) {
+    e.preventDefault(); ensureAudio();
+    if (currentScreen !== 'game' || adminOverlayOpen) return;
+    var rect = canvas.getBoundingClientRect();
+    for (var i = 0; i < e.changedTouches.length; i++) {
+      var t = e.changedTouches[i];
+      var x = t.clientX - rect.left, y = t.clientY - rect.top;
+      if (x < W * 0.5 && !joystick.active) {
+        joystick.active = true; joystick.touchId = t.identifier;
+        joystick.baseX = x; joystick.baseY = y; joystick.knobX = x; joystick.knobY = y;
+        joystick.dx = 0; joystick.dy = 0;
+      }
+    }
+  }
+  function handleTouchMove(e) {
+    e.preventDefault();
+    if (adminOverlayOpen) return;
+    var rect = canvas.getBoundingClientRect();
+    for (var i = 0; i < e.changedTouches.length; i++) {
+      var t = e.changedTouches[i];
+      if (joystick.active && t.identifier === joystick.touchId) {
+        updateJoystick(t.clientX - rect.left, t.clientY - rect.top);
+      }
+    }
+  }
+  function handleTouchEnd(e) {
+    e.preventDefault();
+    for (var i = 0; i < e.changedTouches.length; i++) {
+      var t = e.changedTouches[i];
+      if (joystick.active && t.identifier === joystick.touchId) {
+        joystick.active = false;
+        joystick.baseX = 100; joystick.baseY = H - 150;
+        joystick.knobX = joystick.baseX; joystick.knobY = joystick.baseY;
+        joystick.dx = 0; joystick.dy = 0;
+      }
+      if (t.identifier === attackTouchId) { btnState.attack = false; attackTouchId = null; }
+    }
+  }
+  function updateJoystick(x, y) {
+    var dx = x - joystick.baseX, dy = y - joystick.baseY;
+    var dist = Math.hypot(dx, dy), maxDist = joystick.baseRadius;
+    if (dist > maxDist) { dx = dx / dist * maxDist; dy = dy / dist * maxDist; dist = maxDist; }
+    joystick.knobX = joystick.baseX + dx; joystick.knobY = joystick.baseY + dy;
+    if (dist < 8) { joystick.dx = 0; joystick.dy = 0; }
+    else { joystick.dx = dx / maxDist; joystick.dy = dy / maxDist; }
+  }
+  var mobileAttack=document.getElementById('mobileAttack');
+  mobileAttack.addEventListener('pointerdown',function(e){e.preventDefault();btnState.attack=true;});
+  ['pointerup','pointercancel','pointerleave'].forEach(function(ev){mobileAttack.addEventListener(ev,function(){btnState.attack=false;});});
+  document.getElementById('mobileBuild').addEventListener('pointerdown',function(e){e.preventDefault();placeBuildWall();});
+  document.getElementById('mobileBed').addEventListener('pointerdown',function(e){e.preventDefault();placeBed();});
+  document.getElementById('mobileSearch').addEventListener('pointerdown',function(e){e.preventDefault();searchNearestHouse();});
+  var smokeBtn=document.getElementById('smokeHoldButton');
+  smokeBtn.addEventListener('pointerdown',function(e){e.preventDefault();smokeBtn.setPointerCapture&&smokeBtn.setPointerCapture(e.pointerId);startSmokeHold();});
+  ['pointerup','pointercancel','lostpointercapture'].forEach(function(ev){smokeBtn.addEventListener(ev,function(){endSmokeHold();});});
+  document.querySelectorAll('#inventoryBar .inv-slot').forEach(function(btn){btn.addEventListener('pointerdown',function(e){e.preventDefault();selectInventorySlot(Number(btn.getAttribute('data-slot')));});});
+  document.getElementById('miniMapToggle').addEventListener('click',function(){document.getElementById('fullMapOverlay').classList.add('active');paintMap(document.getElementById('fullMapCanvas'),true);});
+  document.getElementById('closeFullMap').addEventListener('click',function(){document.getElementById('fullMapOverlay').classList.remove('active');});
+  document.getElementById('fullMapOverlay').addEventListener('click',function(e){if(e.target===this)this.classList.remove('active');});
+  canvas.addEventListener('touchstart', handleTouchStart, { passive: false });
+  canvas.addEventListener('touchmove', handleTouchMove, { passive: false });
+  canvas.addEventListener('touchend', handleTouchEnd, { passive: false });
+  canvas.addEventListener('touchcancel', handleTouchEnd, { passive: false });
+  canvas.addEventListener('mousedown', ensureAudio);
+  window.addEventListener('keydown', function(e) {
+    if (document.activeElement === chatInput) return;
+    if(/^Digit[1-7]$/.test(e.code)){selectInventorySlot(Number(e.code.slice(5))-1);e.preventDefault();}
+    ensureAudio(); keys[e.key.toLowerCase()] = true;
+  });
+  window.addEventListener('keyup', function(e) { keys[e.key.toLowerCase()] = false; });
+
+  loadSave();
+  refreshInventoryUI();
+  resize();
+  generateWorld();
+  updateMenuInfo();
+  showAuthScreen();
+  setAuthMode('login');
+  restoreSession();
+
+  var lastTime = Date.now();
+  function gameLoop() {
+    var now = Date.now();
+    var dt = Math.min((now - lastTime) / 1000, 0.05);
+    lastTime = now;
+    if (currentScreen === 'game') { update(dt); draw(); }
+    if (saveDirty && now - lastWriteTime > 2000) {
+      writeSave(); saveDirty = false; lastWriteTime = now;
+      if (authUser) syncAccountProfile();
+    }
+    requestAnimationFrame(gameLoop);
+  }
+  requestAnimationFrame(gameLoop);
+})();
+
+
+</script>
+</body>
+</html>
