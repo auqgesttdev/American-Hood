@@ -2595,7 +2595,7 @@
       var rSkin = getSkin(rp.skin || 'default');
       var rBob = rp.moving ? Math.sin(Date.now()/100)*1.5 : 0;
       if(rp.mounted){ctx.save();ctx.translate(rp.x,rp.y);ctx.font=rp.mounted==='bike'?'34px sans-serif':'38px sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(rp.mounted==='bike'?'🏍️':'🚗',0,0);ctx.restore();}
-      else {drawHumanSprite(rp.x,rp.y,rp.dir||0,rSkin,1,!!rp.moving,null,!!rp.smoking);if(rp.smoking)drawCigaretteInHand(rp.x,rp.y);}
+      else {drawHumanSprite(rp.x,rp.y,rp.dir||0,rSkin,1,!!rp.moving,null,!!rp.smoking);if(rp.selected===1)drawPistolInHand(rp.x,rp.y,rp.dir||0);if(rp.smoking)drawCigaretteInHand(rp.x,rp.y);}
       if(rp.meleeAt&&Date.now()-rp.meleeAt<MELEE_DURATION*1000){var ma=rp.meleeDir||rp.dir||0;ctx.strokeStyle='rgba(255,255,200,.75)';ctx.lineWidth=5;ctx.beginPath();ctx.arc(rp.x,rp.y,38,ma-Math.PI*.55,ma+Math.PI*.55);ctx.stroke();}
       ctx.fillStyle = '#000'; ctx.fillRect(rp.x - 15, rp.y + rBob - 27, 30, 4);
       ctx.fillStyle = '#2ecc71';
