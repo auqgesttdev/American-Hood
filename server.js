@@ -79,7 +79,7 @@ const BULLET_MAX_RANGE = 760;
 
 // Синхронизация общего состояния комнаты.
 const WORLD_SYNC_MIN_INTERVAL_MS = 400;
-const WORLD_SYNC_MAX_BYTES = 90000;
+const WORLD_SYNC_MAX_BYTES = 300000;
 const WORLD_LIST_LIMITS = {
   enemies: 180,
   trees: 600,
@@ -92,7 +92,9 @@ const WORLD_LIST_LIMITS = {
   playerBeds: 100,
   thrownItems: 120,
   firePatches: 100,
-  smokeClouds: 160
+  smokeClouds: 160,
+  buildings: 80,
+  enemyBullets: 200
 };
 const WORLD_LIST_KEYS = Object.keys(WORLD_LIST_LIMITS);
 
@@ -1063,6 +1065,8 @@ io.on('connection', socket => {
 
       p.x = num(data.x, 0, 5000, p.x);
       p.y = num(data.y, 0, 5000, p.y);
+      p.hp = num(data.hp, 0, 100, p.hp);
+      p.alive = p.hp > 0;
       p.dir = num(data.dir, -Math.PI * 2, Math.PI * 2, p.dir);
       p.moving = data.moving === true;
       p.smoking = data.smoking === true;
