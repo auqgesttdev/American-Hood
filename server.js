@@ -1092,7 +1092,7 @@ io.on('connection', socket => {
       const room = rooms.get(socket.roomId);
       if (!room || !room.players[socket.id]) return;
       const allowed = new Set(['treeCut','vehicleFound','chestOpened','houseSearched',
-        'wallPlaced','bedPlaced','thrownItem','coinCollected','medkitCollected']);
+        'wallPlaced','bedPlaced','thrownItem','coinCollected','medkitCollected','enemyState']);
       if (!allowed.has(data.type)) return;
       const encoded = JSON.stringify(data);
       if (!encoded || Buffer.byteLength(encoded, 'utf8') > 8000) return;
