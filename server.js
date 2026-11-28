@@ -1085,6 +1085,23 @@ io.on('connection', socket => {
   });
 
   // Только ведущий комнаты может публиковать общий снимок мира.
+  // Ретрансляция игровых действий внутри одного игрового пространства.
+  socket.on('worldAction', data => {
+    try {
+      if (!socket.roomId || !data || typeof data !== 'object') return;
+      const room = rooms.get(socket.roomId);
+      if (!room || !room.players[socket.id]) return;
+      const allowed = new Set(['treeCut','vehicleFound','chestOpened','houseSearched',
+        'wallPlaced','bedPlaced','thrownItem','coinCollected','medkitCollected']);
+      if (!allowed.has(data.type)) return;
+      const encoded = JSON.stringify(data);
+      if (!encoded || Buffer.byteLength(encoded, 'utf8') > 8000) return;
+      io.to(socket.roomId).emit('worldAction', { ...data, actorId: socket.id });
+    } catch (error) {
+      console.error('worldAction error:', error);
+    }
+  });
+
   socket.on('worldState', data => {
     try {
       if (!socket.roomId || !data || typeof data !== 'object') return;
