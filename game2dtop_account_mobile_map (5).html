@@ -736,7 +736,7 @@
 
   var player = {
     x: WORLD_W/2, y: WORLD_H/2, r: 15, speed: 165,
-    hp: 100, maxHp: 100, dir: 0, visualDir: 0,
+    hp: 100, maxHp: 100, armor:0, dir: 0, visualDir: 0,
     hasRifle:false, ammo:0,
     attackCooldown:0, interactCooldown:0,
     meleeAnim:0, muzzleFlash:0, damageFlash:0,
@@ -745,7 +745,7 @@
 
   var enemies = [], trees = [], bushes = [], chests = [], bullets = [];
   var grasses = [], flowers = [], rocks = [], buildings = [];
-  var groundCoins = [], medkits = [], floatTexts = [], particles = [];
+  var groundCoins = [], medkits = [], armors = [], floatTexts = [], particles = [];
   var vehicles = [], playerWalls = [], enemyBullets = [], driftMarks = [];
   var shops = [{id:'west',name:'Западный магазин',x:2100,y:2500},{id:'east',name:'Восточный магазин',x:7900,y:2500},{id:'south',name:'Южный магазин',x:5000,y:8200}];
   var inventory = { pistol:false, bike:0, car:0, wood:0, grenades:0, molotovs:0, cigarette:true, selected:0, mounted:null, actionCooldown:0, interactCooldown:0, smokeCooldown:0, smokeStreak:0, lastSmokeAt:0, lastFoundVehicle:'car' };
@@ -1229,7 +1229,7 @@
       if(data&&data.key)delete pendingCoopPickups[data.key];
       if(!data)return;
       if(data.type==='coin'){save.coins+=Math.max(0,Number(data.value)||0);markDirty();addFloatText(player.x,player.y-22,'+'+data.value,'#ffd700');playCoin();}
-      else if(data.type==='medkit'){player.hp=Math.max(0,Math.min(player.maxHp,Number(data.hp)||0));addFloatText(player.x,player.y-22,'+'+(Number(data.heal)||0)+' HP','#2ecc71');playHeal();}
+      else if(data.type==='medkit'){player.hp=Math.max(0,Math.min(player.maxHp,Number(data.hp)||0));addFloatText(player.x,player.y-22,'+'+(Number(data.heal)||0)+' HP','#2ecc71');playHeal();}else if(data.type==='armor'){player.armor=Math.max(0,Math.min(100,Number(data.armor)||0));addFloatText(player.x,player.y-22,'🛡️ +'+(Number(data.amount)||100),'#7dd3fc');}
     });
     socket.on('playerJoined', function(p) {
       p.lastSeen = Date.now(); p.targetX = p.x; p.targetY = p.y; p.targetDir = p.dir; remotePlayers[p.id] = p;
@@ -1246,7 +1246,7 @@
       var rp = remotePlayers[data.id];
       if (rp.x === undefined) { rp.x = data.x; rp.y = data.y; rp.dir = data.dir; }
       rp.targetX = data.x; rp.targetY = data.y; rp.targetDir = data.dir;
-      rp.hp = data.hp; rp.nickname = data.nickname;
+      rp.hp = data.hp; rp.armor=Math.max(0,Math.min(100,Number(data.armor)||0)); rp.nickname = data.nickname;
       rp.skin = data.skin; rp.moving = data.moving; rp.dir=data.dir; rp.smoking=!!data.smoking; rp.smokeFaceLevel=Math.max(0,Math.min(8,Number(data.smokeFaceLevel)||0));
       rp.mounted = data.mounted === 'bike' || data.mounted === 'car' ? data.mounted : null;
       rp.selected = Number(data.selected) || 0;
@@ -1260,7 +1260,7 @@
     });
     socket.on('playerDamaged', function(data) {
       if (data.targetId === mySocketId) {
-        player.hp = Math.max(0, Number(data.hp) || 0);
+        player.hp = Math.max(0, Number(data.hp) || 0); player.armor=Math.max(0,Math.min(100,Number(data.armor)||0));
         if(data.knockback&&Number.isFinite(Number(data.knockback.x))&&Number.isFinite(Number(data.knockback.y))){player.x=Number(data.knockback.x);player.y=Number(data.knockback.y);}
         lastDamageCause = data.killerNickname || 'другой игрок';
         player.damageFlash = 0.3; playDamage();
@@ -1330,7 +1330,8 @@
     } else if (data.type === 'medkitCollected') {
       var best=-1,dist=45;for(var mi=0;mi<medkits.length;mi++){var md=Math.hypot(medkits[mi].x-Number(data.x),medkits[mi].y-Number(data.y));if(md<dist){dist=md;best=mi;}}
       if(best>=0){medkits[best].active=false;medkits[best].respawnAt=Number(data.respawnAt)||Date.now()+MEDKIT_RESPAWN;}
-    } else if (data.type === 'enemyState' && Number.isInteger(i) && enemies[i] && data.enemy) {
+    } else if(data.type==='armorCollected'){var abi=-1,abd=48;for(var abi2=0;abi2<armors.length;abi2++){var ad=Math.hypot(armors[abi2].x-Number(data.x),armors[abi2].y-Number(data.y));if(ad<abd){abd=ad;abi=abi2;}}if(abi>=0){armors[abi].active=false;armors[abi].respawnAt=Number(data.respawnAt)||Date.now()+60000;}}
+    else if (data.type === 'enemyState' && Number.isInteger(i) && enemies[i] && data.enemy) {
       var en=enemies[i], st=data.enemy, previousHp=Number(en.hp)||0;
       if(Number.isFinite(Number(st.hp))) en.hp=Math.max(0,Math.min(en.maxHp||500,Number(st.hp)));
       if(Number.isFinite(Number(st.x))) en.x=Number(st.x);
@@ -1360,7 +1361,7 @@
   function makeWorldSnapshot() {
     return {
       enemies: enemies, trees: trees, bushes: bushes, chests: chests,
-      groundCoins: groundCoins, medkits: medkits, vehicles: vehicles,
+      groundCoins: groundCoins, medkits: medkits, armors: armors, vehicles: vehicles,
       playerWalls: playerWalls, thrownItems: thrownItems, driftMarks: driftMarks,
       firePatches: firePatches, smokeClouds: smokeClouds,
       buildings: buildings, enemyBullets: enemyBullets,
@@ -1376,6 +1377,7 @@
     if (Array.isArray(data.chests)) chests = data.chests;
     if (Array.isArray(data.groundCoins)) groundCoins = data.groundCoins;
     if (Array.isArray(data.medkits)) medkits = data.medkits;
+    if (Array.isArray(data.armors)) armors = data.armors;
     if (Array.isArray(data.vehicles)) vehicles = data.vehicles;
     if (Array.isArray(data.playerWalls)) playerWalls = data.playerWalls;
 
@@ -1665,13 +1667,14 @@
         });
       }
     }
-    medkits = [];
+    medkits = []; armors = [];
     for (var i = 0; i < nMedkits; i++) {
       var mx, my, mr = 0;
       do { mx = rand()*WORLD_W; my = rand()*WORLD_H; mr++; }
       while (mr < 30 && (inAnyBuilding(mx, my, 30) || Math.hypot(mx-WORLD_W/2, my-WORLD_H/2) < 250));
       if (!inAnyBuilding(mx, my, 22)) medkits.push({ x:mx, y:my, active:true, respawnAt:0 });
     }
+    var nArmors=18+Math.floor(rand()*9);for(var ai=0;ai<nArmors;ai++){var ax,ay,ar=0;do{ax=rand()*WORLD_W;ay=rand()*WORLD_H;ar++;}while(ar<30&&(inAnyBuilding(ax,ay,28)||Math.hypot(ax-WORLD_W/2,ay-WORLD_H/2)<260));if(!inAnyBuilding(ax,ay,22))armors.push({x:ax,y:ay,active:true,respawnAt:0});}
     // У каждого сундука гарантированно 1-2 охранника
     for (var ci = 0; ci < chests.length; ci++) {
       var guards = 1 + Math.floor(rand()*2);
@@ -1779,7 +1782,7 @@
     smokeClouds.push(smokeCloud);
     sendWorldAction('smokeCloud',{item:smokeCloud});
     addParticles(sx,sy,'#cbd2d0',Math.round(14+duration*10),Math.round(35+duration*48));
-    if(inventory.smokeStreak>=5){if(!adminState.godMode){player.hp=Math.max(0,player.hp-10);player.damageFlash=.35;lastDamageCause='частого курения';playDamage();}toast('⚠️ Пятая затяжка подряд: -10 HP',true);inventory.smokeStreak=0;}
+    if(inventory.smokeStreak>=5){if(!adminState.godMode){applyLocalDamage(10);player.damageFlash=.35;lastDamageCause='частого курения';playDamage();}toast('⚠️ Пятая затяжка подряд: -10 HP',true);inventory.smokeStreak=0;}
     else toast('💨 Затяжка · '+duration.toFixed(1)+' сек.');
   }
   function startSmokeHold(){
@@ -1801,10 +1804,10 @@
   function lootHouseCrate(target){if(!target||!target.crate)return;target.crate.looted=true;target.crate.respawnAt=Date.now()+90000;if(isCoopMode)sendWorldAction('houseCrateLooted',{buildingIndex:target.buildingIndex,crateIndex:target.crateIndex,respawnAt:target.crate.respawnAt});applyHouseCrateLoot(rollHouseCrateLoot());}
   function requestCoopCrate(target){if(!target)return false;return requestCoopObject('crateRequest','crate:'+target.buildingIndex+':'+target.crateIndex,{buildingIndex:target.buildingIndex,crateIndex:target.crateIndex});}
   function nearestMarketShop(maxDist){var best=null,bd=maxDist||110;for(var si=0;si<shops.length;si++){var sh=shops[si],d=Math.hypot(sh.x-player.x,sh.y-player.y);if(d<bd){bd=d;best=sh;}}return best;}
-  function renderFieldShop(){var list=document.getElementById('fieldShopList');if(!list)return;document.getElementById('fieldShopCoins').textContent=save.coins+' 🪙';var items=[['ammo','🔫','Патроны · 40 шт.','Для пистолета',100],['medkit','🩹','Аптечка · +40 HP','Восстанавливает здоровье',100],['wood','🪵','Дерево · 15 шт.','Материалы для стен',100],['pistol','🔫','Пистолет','Оружие для боя',650],['grenade','💣','Гранаты · 2 шт.','Метательное оружие',180],['molotov','🔥','Коктейли Молотова · 2 шт.','Метательное оружие',150],['bike','🏍️','Мотоцикл','Навсегда за аккаунтом',2500],['car','🚗','Машина','Навсегда за аккаунтом',5000]];list.innerHTML=items.map(function(it){var owned=(it[0]==='bike'||it[0]==='car')&&save.ownedVehicles.indexOf(it[0])!==-1;return '<div class="field-shop-row"><span style="font-size:26px">'+it[1]+'</span><div class="desc"><b>'+it[2]+'</b>'+it[3]+'<div class="price">'+it[4]+' монет</div></div><button class="btn btn-buy" data-market-item="'+it[0]+'" '+(owned?'disabled':'')+'>'+(owned?'Куплено':'Купить')+'</button></div>';}).join('');}
+  function renderFieldShop(){var list=document.getElementById('fieldShopList');if(!list)return;document.getElementById('fieldShopCoins').textContent=save.coins+' 🪙';var items=[['ammo','🔫','Патроны · 40 шт.','Для пистолета',100],['medkit','🩹','Аптечка · +40 HP','Восстанавливает здоровье',100],['armor','🛡️','Броня · 100 ед.','Поглощает входящий урон',250],['wood','🪵','Дерево · 15 шт.','Материалы для стен',100],['pistol','🔫','Пистолет','Оружие для боя',650],['grenade','💣','Гранаты · 2 шт.','Метательное оружие',180],['molotov','🔥','Коктейли Молотова · 2 шт.','Метательное оружие',150],['bike','🏍️','Мотоцикл','Навсегда за аккаунтом',2500],['car','🚗','Машина','Навсегда за аккаунтом',5000]];list.innerHTML=items.map(function(it){var owned=(it[0]==='bike'||it[0]==='car')&&save.ownedVehicles.indexOf(it[0])!==-1;return '<div class="field-shop-row"><span style="font-size:26px">'+it[1]+'</span><div class="desc"><b>'+it[2]+'</b>'+it[3]+'<div class="price">'+it[4]+' монет</div></div><button class="btn btn-buy" data-market-item="'+it[0]+'" '+(owned?'disabled':'')+'>'+(owned?'Куплено':'Купить')+'</button></div>';}).join('');}
   function openFieldShop(shop){if(!shop)return;document.getElementById('fieldShopTitle').textContent='🛒 '+shop.name;renderFieldShop();document.getElementById('fieldShopOverlay').classList.add('active');}
   function closeFieldShop(){document.getElementById('fieldShopOverlay').classList.remove('active');}
-  async function purchaseMarketItem(itemId){if(itemId==='medkit'&&player.hp>=player.maxHp){toast('Здоровье уже полное');return;}document.querySelectorAll('[data-market-item]').forEach(function(b){b.disabled=true;});try{var result=await apiRequest('/api/market/purchase','POST',{item:itemId});if(result.profile)applyServerProfile(result.profile);var g=result.grant||{};if(g.ammo)player.ammo+=Number(g.ammo);if(g.heal){player.hp=Math.min(player.maxHp,player.hp+Number(g.heal));addFloatText(player.x,player.y-22,'+'+Number(g.heal)+' HP','#2ecc71');playHeal();}if(g.wood)inventory.wood+=Number(g.wood);if(g.pistol){inventory.pistol=true;player.hasRifle=true;}if(g.grenades)inventory.grenades+=Number(g.grenades);if(g.molotovs)inventory.molotovs+=Number(g.molotovs);if(result.vehicle){if(itemId==='bike'){inventory.bike=1;inventory.lastFoundVehicle='bike';}if(itemId==='car'){inventory.car=1;inventory.lastFoundVehicle='car';}if(save.ownedVehicles.indexOf(itemId)<0)save.ownedVehicles.push(itemId);}writeSave();refreshInventoryUI();updateMenuInfo();renderFieldShop();renderShop();toast(result.vehicle?(itemId==='bike'?'🏍️ Мотоцикл теперь навсегда ваш!':'🚗 Машина теперь навсегда ваша!'):g.heal?'🩹 Аптечка использована: +40 HP':'Покупка успешна!');}catch(e){toast(e.message||'Не удалось купить товар',true);}finally{renderFieldShop();renderShop();}}
+  async function purchaseMarketItem(itemId){if(itemId==='medkit'&&player.hp>=player.maxHp){toast('Здоровье уже полное');return;}if(itemId==='armor'&&player.armor>=100){toast('Броня уже полная');return;}document.querySelectorAll('[data-market-item]').forEach(function(b){b.disabled=true;});try{var result=await apiRequest('/api/market/purchase','POST',{item:itemId});if(result.profile)applyServerProfile(result.profile);var g=result.grant||{};if(g.ammo)player.ammo+=Number(g.ammo);if(g.armor){player.armor=Math.min(100,player.armor+Number(g.armor));addFloatText(player.x,player.y-22,'+'+Number(g.armor)+' 🛡️','#7dd3fc');}if(g.heal){player.hp=Math.min(player.maxHp,player.hp+Number(g.heal));addFloatText(player.x,player.y-22,'+'+Number(g.heal)+' HP','#2ecc71');playHeal();}if(g.wood)inventory.wood+=Number(g.wood);if(g.pistol){inventory.pistol=true;player.hasRifle=true;}if(g.grenades)inventory.grenades+=Number(g.grenades);if(g.molotovs)inventory.molotovs+=Number(g.molotovs);if(result.vehicle){if(itemId==='bike'){inventory.bike=1;inventory.lastFoundVehicle='bike';}if(itemId==='car'){inventory.car=1;inventory.lastFoundVehicle='car';}if(save.ownedVehicles.indexOf(itemId)<0)save.ownedVehicles.push(itemId);}writeSave();refreshInventoryUI();updateMenuInfo();renderFieldShop();renderShop();toast(result.vehicle?(itemId==='bike'?'🏍️ Мотоцикл теперь навсегда ваш!':'🚗 Машина теперь навсегда ваша!'):g.heal?'🩹 Аптечка использована: +40 HP':'Покупка успешна!');}catch(e){toast(e.message||'Не удалось купить товар',true);}finally{renderFieldShop();renderShop();}}
   document.getElementById('fieldShopClose').addEventListener('click',closeFieldShop);
   document.getElementById('fieldShopOverlay').addEventListener('click',function(e){if(e.target===this)closeFieldShop();var b=e.target.closest('[data-market-item]');if(b&&!b.disabled)purchaseMarketItem(b.getAttribute('data-market-item'));});
   document.getElementById('mobileShop').addEventListener('pointerdown',function(e){e.preventDefault();var sh=nearestMarketShop(125);if(sh)openFieldShop(sh);});
@@ -1884,7 +1887,7 @@
   }
   function resetGame() {
     player.x = WORLD_W/2; player.y = WORLD_H/2;
-    player.hp = player.maxHp;
+    player.hp = player.maxHp; player.armor=0;
     player.hasRifle = false; player.ammo = 0;
     inventory.pistol=false; inventory.bike=save.ownedVehicles.indexOf('bike')!==-1?1:0; inventory.car=save.ownedVehicles.indexOf('car')!==-1?1:0; inventory.wood=0;inventory.grenades=0;inventory.molotovs=0;thrownItems=[];firePatches=[];driftMarks=[]; inventory.cigarette=true; inventory.smokeStreak=0; inventory.lastSmokeAt=0; inventory.lastFoundVehicle='car'; inventory.selected=0; smokeClouds=[]; inventory.mounted=null; enemyBullets=[]; refreshInventoryUI();
     player.dir = 0; player.visualDir = 0;
@@ -2188,7 +2191,7 @@
     if (isCoopMode && socket && socket.connected && now - lastSyncTime > SYNC_INTERVAL) {
       socket.emit('playerUpdate', {
         x: player.x, y: player.y, dir: player.visualDir,
-        hp: player.hp, moving: player.isMoving,
+        hp: player.hp, armor: player.armor||0, moving: player.isMoving,
         smoking: inventory.selected === 2 || !!smokePressStarted,
         smokeFaceLevel: Math.max(smokeHeldVisual,smokeFaceLevel),
         mounted: inventory.mounted || null, selected: inventory.selected,
@@ -2224,7 +2227,7 @@
         if(e.state==='aggro'){
           if(canSee){e.lastSeenX=targetX;e.lastSeenY=targetY;var ang=Math.atan2(targetY-e.y,targetX-e.x);moveEnemySafely(e,e.x+Math.cos(ang)*e.speed*dt,e.y);moveEnemySafely(e,e.x,e.y+Math.sin(ang)*e.speed*dt);e.attackCooldown-=dt;
             var targetMounted=targetId?remotePlayers[targetId].mounted:inventory.mounted;var hitDist=e.isBoss?62:(targetMounted==='car'?92:targetMounted==='bike'?76:42);
-            if(dist<hitDist&&e.attackCooldown<=0){var cause=e.isBoss?'босса':('бота '+(e.nickname||'разбойника'));if(targetId&&isCoopMode){socket.emit('npcDamage',{targetId:targetId,damage:e.damage,cause:cause});}else if(!adminState.godMode){player.hp-=e.damage;lastDamageCause=cause;player.damageFlash=e.isBoss?.35:.25;addParticles(player.x,player.y,'#e74c3c',e.isBoss?8:5,e.isBoss?160:120);playDamage();}e.attackCooldown=e.isBoss?1.2:1;}
+            if(dist<hitDist&&e.attackCooldown<=0){var cause=e.isBoss?'босса':('бота '+(e.nickname||'разбойника'));if(targetId&&isCoopMode){socket.emit('npcDamage',{targetId:targetId,damage:e.damage,cause:cause});}else if(!adminState.godMode){applyLocalDamage(e.damage);lastDamageCause=cause;player.damageFlash=e.isBoss?.35:.25;addParticles(player.x,player.y,'#e74c3c',e.isBoss?8:5,e.isBoss?160:120);playDamage();}e.attackCooldown=e.isBoss?1.2:1;}
           }else{var lsd=Math.hypot(e.lastSeenX-e.x,e.lastSeenY-e.y);if(lsd>15){var la=Math.atan2(e.lastSeenY-e.y,e.lastSeenX-e.x);moveEnemySafely(e,e.x+Math.cos(la)*e.speed*.75*dt,e.y);moveEnemySafely(e,e.x,e.y+Math.sin(la)*e.speed*.75*dt);}else e.state='idle';}
         }
         if(targetId===null&&alive&&!isInSpawnSafeZone(player.x,player.y)){var ddx=player.x-e.x,ddy=player.y-e.y,dd=Math.hypot(ddx,ddy),sep=player.r+e.r;if(dd<sep&&dd>.01){var overlap=sep-dd,ux=ddx/dd,uy=ddy/dd,push=e.isBoss?overlap*.82:overlap*.5,eNx=e.x-ux*push,eNy=e.y-uy*push;if(!collidesWithBuilding(eNx,e.y,e.r))e.x=eNx;if(!collidesWithBuilding(e.x,eNy,e.r))e.y=eNy;var pp=e.isBoss?overlap*.18:overlap*.5,pNx=player.x+ux*pp,pNy=player.y+uy*pp;if(!collidesWithBuilding(pNx,player.y,player.r))player.x=pNx;if(!collidesWithBuilding(player.x,pNy,player.r))player.y=pNy;}}
@@ -2236,7 +2239,7 @@
         if(shot.life<=0){enemyBullets.splice(eb,1);continue;}
         var hitTarget=false;
         if(player.hp>0&&Math.hypot(shot.x-player.x,shot.y-player.y)<player.r+shot.r+(inventory.mounted==='car'?22:inventory.mounted==='bike'?10:0)&&!isInSpawnSafeZone(player.x,player.y)){
-          if(!adminState.godMode){player.hp-=shot.damage;lastDamageCause='пистолета бота';player.damageFlash=.2;playDamage();}
+          if(!adminState.godMode){applyLocalDamage(shot.damage);lastDamageCause='пистолета бота';player.damageFlash=.2;playDamage();}
           hitTarget=true;
         } else if(isCoopMode) {
           for(var erid in remotePlayers){var erp=remotePlayers[erid];if(erp.hp>0&&Math.hypot(shot.x-erp.x,shot.y-erp.y)<(erp.mounted==='car'?40:erp.mounted==='bike'?28:18)&&!isInSpawnSafeZone(erp.x,erp.y)){socket.emit('npcDamage',{targetId:erid,damage:shot.damage,cause:'пистолета бота'});hitTarget=true;break;}}
@@ -2315,6 +2318,7 @@
       }
     }
 
+    for(var ari=0;ari<armors.length;ari++){var arItem=armors[ari];if(!arItem.active){if(arItem.respawnAt&&Date.now()>=arItem.respawnAt){arItem.active=true;arItem.respawnAt=0;}continue;}if(!alive||inventory.mounted||player.armor>=100)continue;var ard=Math.hypot(arItem.x-player.x,arItem.y-player.y);if(ard<player.r+22){if(isCoopMode)requestCoopPickup('armor',arItem.x,arItem.y);else{player.armor=100;addFloatText(arItem.x,arItem.y-20,'🛡️ +100','#7dd3fc');addParticles(arItem.x,arItem.y,'#7dd3fc',10,130);playHeal();arItem.active=false;arItem.respawnAt=Date.now()+60000;}}}
     for (var i = floatTexts.length - 1; i >= 0; i--) {
       var ft = floatTexts[i]; ft.y += ft.vy * dt; ft.life -= dt;
       if (ft.life <= 0) floatTexts.splice(i, 1);
@@ -2424,11 +2428,13 @@
     ctx.fillText(text, x + 7, y + h / 2 + 1);
     ctx.textBaseline = 'alphabetic';
   }
+  function applyLocalDamage(amount){var hit=Math.max(0,Number(amount)||0),absorbed=Math.min(player.armor||0,hit);player.armor=Math.max(0,(player.armor||0)-absorbed);var hpDamage=hit-absorbed;if(hpDamage>0)player.hp=Math.max(0,player.hp-hpDamage);if(absorbed>0)addFloatText(player.x,player.y-28,'🛡️ -'+Math.round(absorbed),'#7dd3fc');return hpDamage;}
   function drawHUD() {
     var pw = 88, ph = 22, gap = 3, x0 = 10, y0 = 10;
     // 1: HP | Coins
     drawPill(x0, y0, pw, ph, '❤️ ' + Math.floor(player.hp) + '/' + player.maxHp,
       player.hp < 30 ? '#ff6b6b' : '#ffb3b3');
+    drawPill(x0 + (pw+gap)*2, y0, pw, ph, '🛡️ ' + Math.floor(player.armor||0) + '/100', (player.armor||0)>0?'#7dd3fc':'#9aa4ad');
     drawPill(x0 + pw + gap, y0, pw, ph, '💰 ' + save.coins, '#ffd700');
     // 2: Ammo | Time
     var y2 = y0 + ph + gap;
@@ -2544,6 +2550,7 @@
       ctx.strokeStyle = c.rare ? '#f0b5ff' : '#5a3a1a'; ctx.lineWidth = c.rare ? 4 : 3; ctx.strokeRect(c.x - c.r, c.y - c.r, c.r*2, c.r*2);
       if (!c.opened) { ctx.fillStyle = c.rare ? '#f3d0ff' : '#ffd700'; ctx.fillRect(c.x - 4, c.y - 4, 8, 8); }
     }
+    for(var ai=0;ai<armors.length;ai++){var ar=armors[ai];if(!ar.active||!inView(ar.x,ar.y,32))continue;var ay=ar.y+Math.sin(Date.now()/330+ar.x)*3;ctx.save();ctx.fillStyle='rgba(20,80,130,.28)';ctx.beginPath();ctx.arc(ar.x,ay,17,0,Math.PI*2);ctx.fill();ctx.font='25px sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText('🛡️',ar.x,ay);ctx.restore();}
     for (var i = 0; i < medkits.length; i++) {
       var m = medkits[i];
       if (!m.active || !inView(m.x, m.y, 30)) continue;
@@ -2651,6 +2658,7 @@
       ctx.fillStyle = '#000'; ctx.fillRect(rp.x - 15, rp.y + rBob - 27, 30, 4);
       ctx.fillStyle = '#2ecc71';
       ctx.fillRect(rp.x - 15, rp.y + rBob - 27, 30*Math.max(0, rp.hp)/100, 4);
+      if((rp.armor||0)>0){ctx.fillStyle='#55bff5';ctx.fillRect(rp.x-15,rp.y+rBob-32,30*Math.max(0,Math.min(100,rp.armor))/100,3);}
       if (rp.nickname) {
         ctx.fillStyle = '#7dd3fc'; ctx.strokeStyle = 'rgba(0,0,0,0.8)'; ctx.lineWidth = 3;
         ctx.font = 'bold 13px sans-serif'; ctx.textAlign = 'center';
@@ -2683,6 +2691,7 @@
       ctx.fillStyle = '#000'; ctx.fillRect(px - player.r, py - player.r - 12, player.r*2, 4);
       ctx.fillStyle = '#2ecc71';
       ctx.fillRect(px - player.r, py - player.r - 12, player.r*2*(player.hp/player.maxHp), 4);
+      if((player.armor||0)>0){ctx.fillStyle='#55bff5';ctx.fillRect(px-player.r,py-player.r-17,player.r*2*(player.armor/100),3);}
       if (save.nickname) {
         ctx.fillStyle = '#ffd700'; ctx.strokeStyle = 'rgba(0,0,0,0.8)'; ctx.lineWidth = 3;
         ctx.font = 'bold 13px sans-serif'; ctx.textAlign = 'center';
