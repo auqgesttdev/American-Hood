@@ -225,7 +225,6 @@
     <button type="button" id="mobileAttack" aria-label="Атаковать">⚔<small>Атака</small></button>
     <button type="button" id="mobileBuild" aria-label="Построить стену">🧱<small>Стена</small></button>
     <button type="button" id="mobileBed" aria-label="Поставить кровать">🛏️<small>Кровать</small></button>
-    <button type="button" id="mobileSearch" aria-label="Обыскать дом">🔎<small>Обыск</small></button>
   </div>
   <button type="button" id="smokeHoldButton" aria-label="Зажать для затяжки">💨<small>Зажми · затяжка</small></button>
   <button type="button" id="miniMapToggle" aria-label="Открыть карту"><canvas id="miniMapCanvas" width="180" height="180"></canvas><span>КАРТА</span></button>
@@ -283,6 +282,9 @@
         <button class="btn btn-small" data-action="spawnBoss" style="min-width:auto; padding:8px 12px; margin:0;">👑 Босс рядом</button>
         <button class="btn btn-small" data-action="teleportBoss" style="min-width:auto; padding:8px 12px; margin:0;">🎯 К боссу</button>
         <button class="btn btn-small" data-action="speedBoost" style="min-width:auto;padding:8px 12px;margin:0;">⚡ Скорость ×2</button>
+        <button class="btn btn-small" data-action="freeBuild" style="min-width:auto;padding:8px 12px;margin:0;">🧱 Строитель без затрат</button>
+        <button class="btn btn-small" data-action="refillAmmo" style="min-width:auto;padding:8px 12px;margin:0;">🔋 Патроны 999</button>
+        <button class="btn btn-small" data-action="clearEnemies" style="min-width:auto;padding:8px 12px;margin:0;">🧹 Очистить NPC</button>
         <button class="btn btn-small" data-action="clearBuilds" style="min-width:auto;padding:8px 12px;margin:0;">🧹 Убрать постройки</button>
       </div>
       <div class="admin-section-title">💀 Мир</div>
@@ -697,7 +699,7 @@
 
   var currentScreen = 'menu', gameInProgress = false;
   var gameContainer = document.getElementById('gameContainer');
-  var adminState = { godMode: false, speedBoost: false };
+  var adminState = { godMode: false, speedBoost: false, freeBuild: false };
   var settingsReturnScreen = 'menu', adminOverlayOpen = false;
 
   var socket = null, mySocketId = null, currentRoomId = null, currentSpaceMode = '';
@@ -995,6 +997,9 @@
     } else if (action === 'giveVehicles') { inventory.bike++; inventory.car++; refreshInventoryUI(); toast('Мотоцикл и машина выданы');
     } else if (action === 'giveWood') { inventory.wood += 30; refreshInventoryUI(); toast('+30 дерева');
     } else if (action === 'speedBoost') { adminState.speedBoost = !adminState.speedBoost; toast(adminState.speedBoost ? '⚡ Скорость ×2 включена' : 'Обычная скорость');
+    } else if (action === 'freeBuild') { adminState.freeBuild=!adminState.freeBuild;toast(adminState.freeBuild?'🧱 Строитель без затрат включён':'🧱 Обычная стоимость строительства');
+    } else if (action === 'refillAmmo') { player.ammo=999;toast('🔋 Боезапас пополнен до 999');
+    } else if (action === 'clearEnemies') { if(isCoopMode&&!isWorldHost){toast('Очистить NPC может только ведущий мира',true);return;}var removed=0;for(var cei=0;cei<enemies.length;cei++){if(enemies[cei].hp>0){enemies[cei].hp=0;handleEnemyDeath(enemies[cei]);sendEnemyState(enemies[cei]);removed++;}}toast('🧹 Устранено NPC: '+removed);
     } else if (action === 'clearBuilds') { playerWalls.length = 0; playerBeds.length = 0; toast('🧹 Ваши стены и кровати убраны');
     } else if (action === 'addCoins') {
       if (isCoopMode && socket && socket.connected) { socket.emit('adminAction', { action:'giveCoins', targetId:mySocketId, amount:1000 }); }
@@ -1201,6 +1206,7 @@
       refreshInventoryUI();
     });
     socket.on('chestGranted', function(data) {if(!data)return;delete pendingCoopObjects['chest:'+data.index];var chest=chests[Number(data.index)];if(chest)openChest(chest,true,data.respawnAt);});
+    socket.on('crateGranted',function(data){if(!data)return;delete pendingCoopObjects['crate:'+data.buildingIndex+':'+data.crateIndex];var b=buildings[Number(data.buildingIndex)],c=b&&b.lootCrates&&b.lootCrates[Number(data.crateIndex)];if(c){c.looted=true;c.respawnAt=Number(data.respawnAt)||Date.now()+90000;}applyHouseCrateLoot(data.loot);});
     socket.on('houseGranted', function(data) {if(!data)return;delete pendingCoopObjects['house:'+data.index];inventory.wood+=Number(data.wood)||0;player.ammo+=Number(data.ammo)||0;inventory.grenades+=Number(data.grenades)||0;inventory.molotovs+=Number(data.molotovs)||0;if(data.pistol){inventory.pistol=true;player.hasRifle=true;}refreshInventoryUI();toast('🔎 Обыск завершён: +'+(Number(data.wood)||0)+' дерева'+(data.ammo?' · +'+data.ammo+' патронов':'')+' · дом обновится позже');});
     socket.on('pickupGranted', function(data) {
       if(data&&data.key)delete pendingCoopPickups[data.key];
@@ -1287,6 +1293,7 @@
     if (data.type === 'treeCut' && Number.isInteger(i) && trees[i]) trees[i].cut = true;
     else if (data.type === 'vehicleFound' && Number.isInteger(i) && vehicles[i]) vehicles[i].found = true;
     else if (data.type === 'chestOpened' && Number.isInteger(i) && chests[i]) { chests[i].opened = true; chests[i].respawnAt = Number(data.respawnAt) || Date.now()+RESPAWN_TIME; }
+    else if (data.type === 'houseCrateLooted' && Number.isInteger(Number(data.buildingIndex)) && Number.isInteger(Number(data.crateIndex)) && buildings[Number(data.buildingIndex)] && buildings[Number(data.buildingIndex)].lootCrates && buildings[Number(data.buildingIndex)].lootCrates[Number(data.crateIndex)]) { var hc=buildings[Number(data.buildingIndex)].lootCrates[Number(data.crateIndex)];hc.looted=true;hc.respawnAt=Number(data.respawnAt)||Date.now()+90000; }
     else if (data.type === 'houseSearched' && Number.isInteger(i) && buildings[i]) buildings[i].searchedUntil = Number(data.searchedUntil) || Date.now()+DAY_CYCLE_DURATION*1000;
     else if (data.type === 'wallPlaced' && data.item && Number.isFinite(Number(data.item.x)) && Number.isFinite(Number(data.item.y))) playerWalls.push(data.item);
     else if (data.type === 'bedPlaced' && data.item && Number.isFinite(Number(data.item.x)) && Number.isFinite(Number(data.item.y))) playerBeds.push(data.item);
@@ -1539,7 +1546,8 @@
       if (!ok) continue;
       buildings.push({ x:bx, y:by, w:bw, h:bh,
         color: ['#b84a3a','#a87a3a','#77715f','#8c8f76'][Math.floor(rand()*4)],
-        roof: ['#7a2a1a','#6a4a1a','#55584b','#4f5d4c'][Math.floor(rand()*4)], searchedUntil:0 });
+        roof: ['#7a2a1a','#6a4a1a','#55584b','#4f5d4c'][Math.floor(rand()*4)], searchedUntil:0,
+        interiorStyle:Math.floor(rand()*3),lootCrates:[{x:bx+bw*.24,y:by+bh*.34,looted:false,respawnAt:0},{x:bx+bw*.73,y:by+bh*.64,looted:false,respawnAt:0}] });
     }
     grasses = [];
     for (var i = 0; i < nGrasses; i++) {
@@ -1751,21 +1759,46 @@
     for(var i=0;i<list.length;i++){var o=list[i];if(predicate&&!predicate(o))continue;var d=Math.hypot(o.x-player.x,o.y-player.y);if(d<bd){bd=d;best=o;}}
     return best;
   }
+  function nearestHouseCrate(maxDist){var best=null,bd=maxDist;for(var bi=0;bi<buildings.length;bi++){var crates=buildings[bi].lootCrates||[];for(var ci=0;ci<crates.length;ci++){var c=crates[ci];if(c.looted&&Date.now()<Number(c.respawnAt||0))continue;var d=Math.hypot(c.x-player.x,c.y-player.y);if(d<bd){bd=d;best={crate:c,buildingIndex:bi,crateIndex:ci};}}}return best;}
+  function rollHouseCrateLoot(){return {wood:Math.random()<.7?2+Math.floor(Math.random()*7):0,ammo:Math.random()<.72?6+Math.floor(Math.random()*19):0,coins:Math.random()<.65?8+Math.floor(Math.random()*33):0,heal:Math.random()<.24?20:0,grenades:Math.random()<.12?1:0,molotovs:Math.random()<.12?1:0,pistol:!inventory.pistol&&Math.random()<.08};}
+  function applyHouseCrateLoot(loot){if(!loot)return;var msg=[];var wood=Number(loot.wood)||0,ammo=Number(loot.ammo)||0,coins=Number(loot.coins)||0,heal=Number(loot.heal)||0;inventory.wood+=wood;player.ammo+=ammo;inventory.grenades+=Number(loot.grenades)||0;inventory.molotovs+=Number(loot.molotovs)||0;if(coins){save.coins+=coins;markDirty();}if(heal&&player.hp>0)player.hp=Math.min(player.maxHp,player.hp+heal);if(loot.pistol){inventory.pistol=true;player.hasRifle=true;}if(wood)msg.push('+'+wood+' дерева');if(ammo)msg.push('+'+ammo+' патронов');if(coins)msg.push('+'+coins+' монет');if(heal)msg.push('+'+heal+' HP');if(loot.grenades)msg.push('+1 граната');if(loot.molotovs)msg.push('+1 Молотов');if(loot.pistol)msg.push('пистолет');refreshInventoryUI();toast('📦 Ящик: '+(msg.join(', ')||'ничего ценного'));}
+  function lootHouseCrate(target){if(!target||!target.crate)return;target.crate.looted=true;target.crate.respawnAt=Date.now()+90000;if(isCoopMode)sendWorldAction('houseCrateLooted',{buildingIndex:target.buildingIndex,crateIndex:target.crateIndex,respawnAt:target.crate.respawnAt});applyHouseCrateLoot(rollHouseCrateLoot());}
+  function requestCoopCrate(target){if(!target)return false;return requestCoopObject('crateRequest','crate:'+target.buildingIndex+':'+target.crateIndex,{buildingIndex:target.buildingIndex,crateIndex:target.crateIndex});}
   function interactWorld(autoOnly){
     if(inventory.interactCooldown>0)return false;
     var v=nearestObject(vehicles,58,o=>!o.found);
     if(v){var vi=vehicles.indexOf(v);if(isCoopMode){requestCoopResource('vehicle',vi);inventory.interactCooldown=.45;return true;}v.found=true;inventory.lastFoundVehicle=v.type;if(v.type==='bike')inventory.bike++;else inventory.car++;toast(v.type==='bike'?'🏍️ Мотоцикл добавлен в общий слот транспорта':'🚗 Машина добавлена в общий слот транспорта');refreshInventoryUI();inventory.interactCooldown=.45;return true;}
     var tree=nearestObject(trees, player.r+treeDistance(),o=>!o.cut);
     if(tree){var ti=trees.indexOf(tree);if(isCoopMode){requestCoopResource('tree',ti);inventory.interactCooldown=.65;return true;}tree.cut=true;inventory.wood+=3;addFloatText(tree.x,tree.y-25,'+3 🪵','#d8b27a');addParticles(tree.x,tree.y,'#8b5a2b',8,90);toast('🪵 Получено 3 дерева');refreshInventoryUI();inventory.interactCooldown=.65;return true;}
+    var crateTarget=nearestHouseCrate(42);
+    if(crateTarget){if(isCoopMode)requestCoopCrate(crateTarget);else lootHouseCrate(crateTarget);inventory.interactCooldown=.7;return true;}
     if(!autoOnly) toast('Рядом нечего подобрать');
     inventory.interactCooldown=.25;return false;
   }
   function treeDistance(){return 34;}
+  function canPlaceWallAt(wx,wy,angle){
+    var half=27, ex1=wx-Math.cos(angle)*half,ey1=wy-Math.sin(angle)*half,ex2=wx+Math.cos(angle)*half,ey2=wy+Math.sin(angle)*half;
+    if(wx<45||wy<45||wx>WORLD_W-45||wy>WORLD_H-45)return false;
+    if(Math.hypot(wx-player.x,wy-player.y)<34)return false;
+    if(Math.hypot(wx-SPAWN_X,wy-SPAWN_Y)<SPAWN_SAFE_RADIUS+28)return false;
+    if(collidesWithBuilding(wx,wy,9)||collidesWithBuilding(ex1,ey1,8)||collidesWithBuilding(ex2,ey2,8))return false;
+    for(var wi=0;wi<playerWalls.length;wi++)if(Math.hypot(wx-playerWalls[wi].x,wy-playerWalls[wi].y)<48)return false;
+    for(var ti=0;ti<trees.length;ti++)if(!trees[ti].cut&&(Math.hypot(wx-trees[ti].x,wy-trees[ti].y)<trees[ti].r+19||Math.hypot(ex1-trees[ti].x,ey1-trees[ti].y)<trees[ti].r+10||Math.hypot(ex2-trees[ti].x,ey2-trees[ti].y)<trees[ti].r+10))return false;
+    for(var ri=0;ri<rocks.length;ri++)if(Math.hypot(wx-rocks[ri].x,wy-rocks[ri].y)<rocks[ri].r+14)return false;
+    return true;
+  }
   function placeBuildWall(){
-    if(inventory.wood<3){toast('Нужно 3 дерева для стены',true);return;}
-    var wx=player.x+Math.cos(player.dir)*58,wy=player.y+Math.sin(player.dir)*58;
-    if(collidesWithBuilding(wx,wy,22)||Math.hypot(wx-SPAWN_X,wy-SPAWN_Y)<SPAWN_SAFE_RADIUS+30){toast('Здесь нельзя строить',true);return;}
-    inventory.wood-=3;var wall={x:wx,y:wy,angle:player.dir,hp:120};playerWalls.push(wall);sendWorldAction('wallPlaced',{item:wall});refreshInventoryUI();toast('🧱 Стена построена');
+    if(inventory.wood<3&&!adminState.freeBuild){toast('Нужно 3 дерева для стены',true);return;}
+    var base=Number.isFinite(player.dir)?player.dir:player.visualDir,found=null;
+    var offsets=[0,.28,-.28,.56,-.56,.86,-.86,1.15,-1.15,Math.PI];
+    var distances=[54,68,82];
+    for(var di=0;di<distances.length&&!found;di++)for(var ai=0;ai<offsets.length;ai++){
+      var ang=base+offsets[ai],wx=player.x+Math.cos(ang)*distances[di],wy=player.y+Math.sin(ang)*distances[di];
+      if(canPlaceWallAt(wx,wy,base)){found={x:wx,y:wy,angle:base,hp:120};break;}
+    }
+    if(!found){toast('Рядом нет свободного места для стены',true);return;}
+    if(!adminState.freeBuild)inventory.wood-=3;
+    playerWalls.push(found);sendWorldAction('wallPlaced',{item:found});refreshInventoryUI();toast('🧱 Стена поставлена');
   }
   function placeBed(){
     if(!inventory.bed){toast('Кровать не получена — возьми её в админ-панели',true);return;}
@@ -1776,16 +1809,6 @@
       if(!collidesWithBuilding(tx,ty,12)&&Math.hypot(tx-SPAWN_X,ty-SPAWN_Y)>SPAWN_SAFE_RADIUS+10){bx=tx;by=ty;placed=true;break;}}
     if(!placed){toast('Рядом нет места для кровати',true);return;}
     var newBed={x:bx,y:by};playerBeds.push(newBed);sendWorldAction('bedPlaced',{item:newBed});inventory.bed=false;refreshInventoryUI();toast('🛏️ Кровать поставлена. Подойди и нажми R, чтобы отдохнуть');
-  }
-  function searchNearestHouse(){
-    var house=nearestObject(buildings,180,function(b){return !b.searchedUntil||Date.now()>=b.searchedUntil;});
-    if(!house){var near=nearestObject(buildings,180,function(b){return b.searchedUntil&&Date.now()<b.searchedUntil;});toast(near?'🏚️ Здесь уже обыскивали. Попробуй позже':'Подойди ближе к дому, чтобы обыскать его',true);return;}
-    if(isCoopMode){requestCoopHouse(buildings.indexOf(house));return;}
-    house.searchedUntil=Date.now()+DAY_CYCLE_DURATION*1000;
-    var wood=5+Math.floor(Math.random()*9),ammo=Math.random()<.6?8+Math.floor(Math.random()*15):0;
-    inventory.wood+=wood;inventory.grenades+=Math.random()<.35?1:0;inventory.molotovs+=Math.random()<.25?1:0;player.ammo+=ammo;
-    if(Math.random()<.18)inventory.pistol=true;
-    refreshInventoryUI();toast('🔎 Обыск завершён: +'+wood+' дерева'+(ammo?' · +'+ammo+' патронов':'')+' · дом обновится через 1 игровой день');
   }
   function throwSelectedItem(){
     var type=inventory.selected===5?'grenade':inventory.selected===6?'molotov':null;if(!type)return false;
@@ -1805,7 +1828,6 @@
     var bedBtn=document.getElementById('mobileBed');if(bedBtn)bedBtn.style.display=inventory.bed?'flex':'none';
     if(keys['b']&&inventory.actionCooldown<=0){placeBuildWall();inventory.actionCooldown=.35;}
     if(keys['n']&&inventory.actionCooldown<=0){placeBed();inventory.actionCooldown=.45;}
-    if(keys['f']&&inventory.actionCooldown<=0){searchNearestHouse();inventory.actionCooldown=.65;}
     if(keys['v']&&inventory.actionCooldown<=0){if(inventory.mounted){inventory.mounted=null;toast('Вы вышли из транспорта');}else if(inventory.bike+inventory.car>0){inventory.mounted=inventory.lastFoundVehicle==='bike'&&inventory.bike>0?'bike':(inventory.car>0?'car':'bike');toast('Вы сели: '+(inventory.mounted==='bike'?'мотоцикл':'машина'));}inventory.actionCooldown=.35;}
     if(keys['r']&&inventory.actionCooldown<=0){var bed=nearestObject(playerBeds,58,function(o){return true;});if(bed){player.hp=player.maxHp;player.damageFlash=0;toast('🛏️ Вы отдохнули: здоровье восстановлено');}else toast('Сначала поставь кровать клавишей N',true);inventory.actionCooldown=1;}
     if(inventory.mounted==='bike')player.speed=390;
@@ -2451,12 +2473,16 @@
       if (b.x + b.w < camera.x - 20 || b.x > camera.x + W + 20) continue;
       if (b.y + b.h < camera.y - 20 || b.y > camera.y + H + 20) continue;
       ctx.fillStyle = 'rgba(0,0,0,0.3)'; ctx.fillRect(b.x + 8, b.y + 8, b.w, b.h);
-      ctx.fillStyle = b.searchedUntil&&Date.now()<b.searchedUntil?'#77766d':b.color; ctx.fillRect(b.x, b.y, b.w, b.h);
-      ctx.strokeStyle = b.roof; ctx.lineWidth = 5;
-      ctx.beginPath(); ctx.moveTo(b.x + b.w/2, b.y); ctx.lineTo(b.x + b.w/2, b.y + b.h); ctx.stroke();
-      ctx.fillStyle = '#3a2010'; ctx.fillRect(b.x + b.w/2 - 18, b.y + b.h - 4, 36, 8);ctx.fillStyle='#d5b17b';ctx.fillRect(b.x+b.w/2-12,b.y+b.h-15,24,15);
-      ctx.strokeStyle = '#3a1a10'; ctx.lineWidth = 3; ctx.strokeRect(b.x, b.y, b.w, b.h);
-      ctx.fillStyle='#fff2c2';ctx.font='16px sans-serif';ctx.textAlign='center';ctx.fillText(b.searchedUntil&&Date.now()<b.searchedUntil?'🔒':'🔎',b.x+b.w/2,b.y+20);ctx.textAlign='left';
+      ctx.fillStyle = b.color; ctx.fillRect(b.x, b.y, b.w, b.h);
+      ctx.fillStyle = '#9b8666';ctx.fillRect(b.x+7,b.y+7,b.w-14,b.h-14);
+      ctx.strokeStyle='rgba(65,43,27,.28)';ctx.lineWidth=1;for(var plank=1;plank<5;plank++){var py=b.y+7+(b.h-14)*plank/5;ctx.beginPath();ctx.moveTo(b.x+8,py);ctx.lineTo(b.x+b.w-8,py);ctx.stroke();}
+      ctx.fillStyle=b.interiorStyle===0?'#76513e':b.interiorStyle===1?'#6c7550':'#7b6250';ctx.fillRect(b.x+b.w*.36,b.y+b.h*.35,b.w*.28,b.h*.32);
+      ctx.fillStyle='#4d3529';ctx.fillRect(b.x+b.w*.12,b.y+b.h*.16,b.w*.24,15);ctx.fillStyle='#b9a17c';ctx.fillRect(b.x+b.w*.14,b.y+b.h*.18,b.w*.20,11);
+      ctx.fillStyle='#5b3827';ctx.fillRect(b.x+b.w*.65,b.y+b.h*.16,b.w*.23,25);ctx.fillStyle='#d7c6a5';ctx.fillRect(b.x+b.w*.68,b.y+b.h*.18,b.w*.17,8);
+      ctx.strokeStyle = b.roof; ctx.lineWidth = 5;ctx.beginPath();ctx.moveTo(b.x+b.w/2,b.y);ctx.lineTo(b.x+b.w/2,b.y+b.h);ctx.stroke();
+      ctx.fillStyle='#3a2010';ctx.fillRect(b.x+b.w/2-18,b.y+b.h-4,36,8);ctx.fillStyle='#d5b17b';ctx.fillRect(b.x+b.w/2-12,b.y+b.h-15,24,15);
+      ctx.strokeStyle='#3a1a10';ctx.lineWidth=4;ctx.beginPath();ctx.moveTo(b.x,b.y);ctx.lineTo(b.x+b.w,b.y);ctx.moveTo(b.x,b.y);ctx.lineTo(b.x,b.y+b.h);ctx.moveTo(b.x+b.w,b.y);ctx.lineTo(b.x+b.w,b.y+b.h);ctx.moveTo(b.x,b.y+b.h);ctx.lineTo(b.x+b.w/2-22,b.y+b.h);ctx.moveTo(b.x+b.w/2+22,b.y+b.h);ctx.lineTo(b.x+b.w,b.y+b.h);ctx.stroke();
+      var houseCrates=b.lootCrates||[];for(var hci=0;hci<houseCrates.length;hci++){var hc=houseCrates[hci];if(hc.looted&&Date.now()<Number(hc.respawnAt||0))continue;ctx.save();ctx.translate(hc.x,hc.y);ctx.fillStyle='rgba(0,0,0,.25)';ctx.fillRect(-12,5,26,8);ctx.fillStyle='#86502b';ctx.fillRect(-12,-8,24,16);ctx.strokeStyle='#e0ad63';ctx.lineWidth=2;ctx.strokeRect(-12,-8,24,16);ctx.beginPath();ctx.moveTo(-7,-7);ctx.lineTo(-7,7);ctx.moveTo(7,-7);ctx.lineTo(7,7);ctx.stroke();ctx.fillStyle='#f6d47c';ctx.fillRect(-2,-3,4,6);ctx.restore();}
     }
         // Найденный транспорт и построенные игроком стены рисуются в render-проходе
     for(var vi=0;vi<vehicles.length;vi++){var vehicle=vehicles[vi];if(vehicle.found||!inView(vehicle.x,vehicle.y,45))continue;ctx.save();ctx.translate(vehicle.x,vehicle.y);ctx.font='30px sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(vehicle.type==='bike'?'🏍️':'🚗',0,0);ctx.restore();}
@@ -2601,6 +2627,7 @@
       var humanSkin=skin;if(player.damageFlash>0)humanSkin={body:'#ff6b4a',outline:skin.outline,accent:skin.accent};
       var faceLevel=Math.max(smokeHeldVisual,smokeFaceLevel);var faceTint=faceLevel>6?'#754078':faceLevel>3.5?'#d85b62':null;
       if(!inventory.mounted) drawHumanSprite(px,py,player.visualDir,humanSkin,1,!!player.isMoving,faceTint,inventory.selected===2);
+      if(inventory.selected===1&&inventory.pistol&&!inventory.mounted)drawPistolInHand(px,py,player.visualDir);
       if(inventory.selected===2 && !inventory.mounted) drawCigaretteInHand(px,py);
       ctx.fillStyle = '#000'; ctx.fillRect(px - player.r, py - player.r - 12, player.r*2, 4);
       ctx.fillStyle = '#2ecc71';
@@ -2719,6 +2746,8 @@
     ctx.restore();
   }
 
+  function drawPistolInHand(x,y,dir){ctx.save();ctx.translate(x+8,y-4);ctx.rotate(Number(dir)||0);ctx.lineJoin='round';ctx.fillStyle='rgba(0,0,0,.35)';ctx.fillRect(-1,-1,22,9);ctx.fillStyle='#252a2d';ctx.strokeStyle='#090d10';ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(-2,-4);ctx.lineTo(14,-4);ctx.lineTo(19,-2);ctx.lineTo(19,1);ctx.lineTo(8,1);ctx.lineTo(6,8);ctx.lineTo(1,8);ctx.lineTo(0,1);ctx.lineTo(-2,1);ctx.closePath();ctx.fill();ctx.stroke();ctx.fillStyle='#59636a';ctx.fillRect(1,-3,10,2);ctx.fillStyle='#171b1e';ctx.fillRect(15,-3,6,3);ctx.fillStyle='#8b633d';ctx.fillRect(1,2,4,5);ctx.strokeStyle='#c3cbd0';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(4,-4);ctx.lineTo(4,-6);ctx.lineTo(10,-6);ctx.stroke();ctx.restore();}
+
   function drawHumanSprite(x,y,dir,skin,scale,moving,faceColor,smoking){
     scale=scale||1;var bob=0;
     // Персонаж всегда стоит вертикально относительно экрана; направление движения не вращает тело.
@@ -2806,7 +2835,6 @@
   ['pointerup','pointercancel','pointerleave'].forEach(function(ev){mobileAttack.addEventListener(ev,function(){btnState.attack=false;});});
   document.getElementById('mobileBuild').addEventListener('pointerdown',function(e){e.preventDefault();placeBuildWall();});
   document.getElementById('mobileBed').addEventListener('pointerdown',function(e){e.preventDefault();placeBed();});
-  document.getElementById('mobileSearch').addEventListener('pointerdown',function(e){e.preventDefault();searchNearestHouse();});
   var smokeBtn=document.getElementById('smokeHoldButton');
   smokeBtn.addEventListener('pointerdown',function(e){e.preventDefault();smokeBtn.setPointerCapture&&smokeBtn.setPointerCapture(e.pointerId);startSmokeHold();});
   ['pointerup','pointercancel','lostpointercapture'].forEach(function(ev){smokeBtn.addEventListener(ev,function(){endSmokeHold();});});
