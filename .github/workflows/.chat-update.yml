@@ -1,4 +1,3 @@
-
 name: Chat HTML Update
 
 on:
@@ -7,7 +6,7 @@ on:
 
 permissions:
   contents: write
-  issues: read
+  issues: write
 
 concurrency:
   group: html-update-${{ github.event.issue.number }}
@@ -65,6 +64,7 @@ jobs:
               if (!m || m[1] !== updateId || Number(m[3]) !== total) continue;
 
               const index = Number(m[2]);
+
               if (index >= 1 && index <= total) {
                 parts.set(index, m[4]);
               }
@@ -76,6 +76,7 @@ jobs:
             }
 
             let html = '';
+
             for (let i = 1; i <= total; i++) {
               if (!parts.has(i)) throw new Error(`Missing part ${i}`);
               html += parts.get(i);
@@ -92,7 +93,10 @@ jobs:
             const path = 'game2dtop_account_mobile_map (5).html';
 
             const existing = await github.rest.repos.getContent({
-              owner, repo, path, ref: 'main'
+              owner,
+              repo,
+              path,
+              ref: 'main'
             });
 
             if (Array.isArray(existing.data) || !existing.data.sha) {
