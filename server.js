@@ -1097,6 +1097,47 @@ io.on('connection', socket => {
 
   // Только ведущий комнаты может публиковать общий снимок мира.
   // Ретрансляция игровых действий внутри одного игрового пространства.
+  // Подбор монет и аптечек атомарно подтверждает сервер.
+  socket.on('pickupRequest', data => {
+    try {
+      if (!socket.roomId || !data || typeof data !== 'object') return;
+      const room = rooms.get(socket.roomId);
+      const player = room && room.players[socket.id];
+      const key = String(data.key || '').slice(0,100);
+      const deny = () => socket.emit('pickupDenied', { key });
+      if (!room || !player || !player.alive || !room.worldState) return deny();
+      const now = Date.now();
+      if (now - (player.lastPickupAt || 0) < 120) return deny();
+      player.lastPickupAt = now;
+      const type = data.type === 'medkit' ? 'medkit' : data.type === 'coin' ? 'coin' : '';
+      if (!type) return deny();
+      const list = type === 'coin' ? room.worldState.groundCoins : room.worldState.medkits;
+      if (!Array.isArray(list)) return deny();
+      let best = -1, bestDistance = type === 'coin' ? 42 : 46;
+      for (let i=0;i<list.length;i++) {
+        const item=list[i];
+        if (!item || (type==='medkit' && item.active===false)) continue;
+        const d=Math.hypot(Number(item.x)-player.x,Number(item.y)-player.y);
+        if (d<bestDistance) { bestDistance=d; best=i; }
+      }
+      if (best<0) return deny();
+      const item=list[best];
+      if (type==='coin') {
+        const value=Math.max(0,Math.min(100,Math.floor(Number(item.value)||0)));
+        list.splice(best,1);
+        io.to(socket.roomId).emit('worldAction',{type:'coinCollected',x:Number(item.x),y:Number(item.y),actorId:'server'});
+        socket.emit('pickupGranted',{type:'coin',value,key});
+      } else {
+        if (player.hp>=100) return deny();
+        const heal=Math.min(40,100-player.hp);
+        player.hp+=heal; item.active=false; item.respawnAt=now+45000;
+        io.to(socket.roomId).emit('worldAction',{type:'medkitCollected',x:Number(item.x),y:Number(item.y),respawnAt:item.respawnAt,actorId:'server'});
+        socket.emit('pickupGranted',{type:'medkit',heal,hp:player.hp,key});
+        broadcastPlayer(socket.roomId,player);
+      }
+    } catch (error) { console.error('pickupRequest error:',error); }
+  });
+
   socket.on('worldAction', data => {
     try {
       if (!socket.roomId || !data || typeof data !== 'object') return;
