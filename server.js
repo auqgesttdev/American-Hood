@@ -449,7 +449,7 @@ function cleanWorldSnapshot(data) {
     ? Math.max(0, Math.min(1, Number(data.dayPhase)))
     : 0;
 
-  clean.currentWeather = ['clear', 'rain', 'storm', 'fog'].includes(data.currentWeather)
+  clean.currentWeather = ['clear', 'rain', 'storm', 'fog', 'snow', 'sand'].includes(data.currentWeather)
     ? data.currentWeather
     : 'clear';
 
@@ -668,6 +668,25 @@ const server = http.createServer(async (req, res) => {
         await client.query('ROLLBACK').catch(() => {});
         throw error;
       } finally { client.release(); }
+    }
+
+    if (req.method === 'POST' && url.pathname === '/api/profile/unlock-cosmetic') {
+      const user = await authUser(req);
+      if (!user) return sendJson(res, 401, { error: 'Требуется вход' });
+      const body = await readBody(req);
+      const type = body.type === 'skin' ? 'skin' : body.type === 'aura' ? 'aura' : '';
+      const id = String(body.id || '');
+      if (!type || !(type === 'skin' ? Object.prototype.hasOwnProperty.call(skinPrices, id) && id !== 'default' : Object.prototype.hasOwnProperty.call(auraPrices, id) && id !== 'none')) {
+        return sendJson(res, 400, { error: 'Некорректная награда' });
+      }
+      const row = await findUserById(user.id);
+      if (!row) return sendJson(res, 404, { error: 'Аккаунт не найден' });
+      const column = type === 'skin' ? 'unlocked_skins' : 'unlocked_auras';
+      const fallback = type === 'skin' ? ['default'] : ['none'];
+      const unlocked = safeJson(row[column], fallback);
+      if (!unlocked.includes(id)) unlocked.push(id);
+      await pool.query(`UPDATE users SET ${column}=$1 WHERE id=$2`, [JSON.stringify(unlocked), user.id]);
+      return sendJson(res, 200, { profile: publicProfile(await findUserById(user.id)) });
     }
 
     if (req.method === 'POST' && url.pathname === '/api/profile/sync') {
@@ -1134,6 +1153,18 @@ io.on('connection', socket => {
         ? data.mounted
         : null;
       p.selected = num(data.selected, 0, 7, p.selected || 0);
+      p.smokeFaceLevel = num(data.smokeFaceLevel, 0, 8, p.smokeFaceLevel || 0);
+
+      for (const other of Object.values(room.players)) {
+        if (other.id === p.id || !other.alive) continue;
+        const minDistance = (p.mounted === 'car' ? 25 : p.mounted === 'bike' ? 21 : 16) + (other.mounted === 'car' ? 25 : other.mounted === 'bike' ? 21 : 16);
+        const dx = p.x - other.x, dy = p.y - other.y, distance = Math.hypot(dx, dy);
+        if (distance < minDistance) {
+          const angle = distance > 0.001 ? Math.atan2(dy, dx) : 0;
+          p.x = Math.max(16, Math.min(9984, other.x + Math.cos(angle) * minDistance));
+          p.y = Math.max(16, Math.min(9984, other.y + Math.sin(angle) * minDistance));
+        }
+      }
 
       socket.to(socket.roomId).volatile.emit(
         'playerMoved',
@@ -1151,7 +1182,7 @@ io.on('connection', socket => {
     try {
       const room=socket.roomId&&rooms.get(socket.roomId), player=room&&room.players[socket.id];
       const deny=()=>socket.emit('resourceDenied',{kind:String(data&&data.kind||''),index:Number(data&&data.index)});
-      if(!room||!player||!player.alive||!room.worldState||!data)return deny();
+      if(!room||!player||!player.alive||player.mounted||!room.worldState||!data)return deny();
       const kind=data.kind==='tree'?'tree':'';
       const index=Number(data.index);
       if(!kind||!Number.isInteger(index)||index<0)return deny();
@@ -1176,10 +1207,10 @@ io.on('connection', socket => {
     try {
       const room=socket.roomId&&rooms.get(socket.roomId), player=room&&room.players[socket.id];
       const index=Number(data&&data.index), deny=()=>socket.emit('chestDenied',{index});
-      if(!room||!player||!player.alive||!room.worldState||!Number.isInteger(index)||index<0)return deny();
+      if(!room||!player||!player.alive||player.mounted||!room.worldState||!Number.isInteger(index)||index<0)return deny();
       const chest=room.worldState.chests&&room.worldState.chests[index];
       if(!chest||chest.opened||Math.hypot(Number(chest.x)-player.x,Number(chest.y)-player.y)>54)return deny();
-      chest.opened=true;chest.respawnAt=Date.now()+30000;
+      chest.opened=true;chest.respawnAt=chest.rare?Number.MAX_SAFE_INTEGER:Date.now()+30000;
       io.to(socket.roomId).emit('worldAction',{type:'chestOpened',index,respawnAt:chest.respawnAt,actorId:'server'});
       socket.emit('chestGranted',{index,respawnAt:chest.respawnAt});
     }catch(error){console.error('chestRequest error:',error);}
@@ -1189,7 +1220,7 @@ io.on('connection', socket => {
     try {
       const room=socket.roomId&&rooms.get(socket.roomId), player=room&&room.players[socket.id];
       const index=Number(data&&data.index), deny=()=>socket.emit('houseDenied',{index});
-      if(!room||!player||!player.alive||!room.worldState||!Number.isInteger(index)||index<0)return deny();
+      if(!room||!player||!player.alive||player.mounted||!room.worldState||!Number.isInteger(index)||index<0)return deny();
       const house=room.worldState.buildings&&room.worldState.buildings[index];
       if(!house||Number(house.searchedUntil)>Date.now()||Math.hypot(Number(house.x)-player.x,Number(house.y)-player.y)>190)return deny();
       house.searchedUntil=Date.now()+120000;
@@ -1204,7 +1235,7 @@ io.on('connection', socket => {
       const room=socket.roomId&&rooms.get(socket.roomId), player=room&&room.players[socket.id];
       const buildingIndex=Number(data&&data.buildingIndex), crateIndex=Number(data&&data.crateIndex);
       const deny=()=>socket.emit('crateDenied',{buildingIndex,crateIndex});
-      if(!room||!player||!player.alive||!room.worldState||!Number.isInteger(buildingIndex)||!Number.isInteger(crateIndex)||buildingIndex<0||crateIndex<0)return deny();
+      if(!room||!player||!player.alive||player.mounted||!room.worldState||!Number.isInteger(buildingIndex)||!Number.isInteger(crateIndex)||buildingIndex<0||crateIndex<0)return deny();
       const building=room.worldState.buildings&&room.worldState.buildings[buildingIndex];
       const crate=building&&Array.isArray(building.lootCrates)&&building.lootCrates[crateIndex];
       if(!crate||!Number.isFinite(Number(crate.x))||!Number.isFinite(Number(crate.y)))return deny();
@@ -1234,7 +1265,7 @@ io.on('connection', socket => {
       const player = room && room.players[socket.id];
       const key = String(data.key || '').slice(0,100);
       const deny = () => socket.emit('pickupDenied', { key });
-      if (!room || !player || !player.alive || !room.worldState) return deny();
+      if (!room || !player || !player.alive || player.mounted || !room.worldState) return deny();
       const now = Date.now();
       if (now - (player.lastPickupAt || 0) < 120) return deny();
       player.lastPickupAt = now;
@@ -1265,6 +1296,24 @@ io.on('connection', socket => {
         broadcastPlayer(socket.roomId,player);
       }
     } catch (error) { console.error('pickupRequest error:',error); }
+  });
+
+  socket.on('wallDamageRequest', data => {
+    try {
+      const room = socket.roomId && rooms.get(socket.roomId);
+      const player = room && room.players[socket.id];
+      const index = Number(data && data.index);
+      if (!room || !player || !player.alive || player.mounted || !room.worldState || !Number.isInteger(index) || index < 0) return;
+      const walls = room.worldState.playerWalls;
+      const wall = Array.isArray(walls) && walls[index];
+      const maxRange = data.kind === 'bullet' ? BULLET_MAX_RANGE : 105;
+      if (!wall || Math.hypot(Number(wall.x) - player.x, Number(wall.y) - player.y) > maxRange) return;
+      const damage = boundedInt(data.damage, 1, 45, 25);
+      wall.hp = Math.max(0, (Number(wall.hp) || 120) - damage);
+      const destroyed = wall.hp <= 0;
+      if (destroyed) walls.splice(index, 1);
+      io.to(socket.roomId).emit('worldAction', { type: 'wallDamaged', index, hp: wall.hp, destroyed, actorId: 'server' });
+    } catch (error) { console.error('wallDamageRequest error:', error); }
   });
 
   socket.on('worldAction', data => {
@@ -1393,6 +1442,14 @@ io.on('connection', socket => {
       }
 
       target.hp = Math.max(0, target.hp - damage);
+      let knockback = null;
+      if (kind === 'melee') {
+        const push = target.mounted === 'car' ? 8 : target.mounted === 'bike' ? 13 : 22;
+        const angle = Math.atan2(target.y - attacker.y, target.x - attacker.x);
+        const nx = Math.max(16, Math.min(9984, target.x + Math.cos(angle) * push));
+        const ny = Math.max(16, Math.min(9984, target.y + Math.sin(angle) * push));
+        target.x = nx; target.y = ny; knockback = { x: nx, y: ny };
+      }
 
       if (target.hp <= 0) {
         target.alive = false;
@@ -1410,7 +1467,8 @@ io.on('connection', socket => {
         targetId: target.id,
         hp: target.hp,
         killerNickname: attacker.nickname,
-        cause
+        cause,
+        knockback
       });
 
       broadcastPlayer(roomId, target);
@@ -1484,18 +1542,23 @@ io.on('connection', socket => {
 
       if (data.action === 'weather') {
         const allowed = new Set([
-          'clear',
-          'rain',
-          'storm',
-          'fog'
+          'clear', 'rain', 'storm', 'fog', 'snow', 'sand'
         ]);
 
         if (allowed.has(data.weather) && socket.roomId) {
-          io.to(socket.roomId).emit('adminWeather', {
-            weather: data.weather
-          });
+          io.to(socket.roomId).emit('adminWeather', { weather: data.weather });
         }
+        return;
+      }
 
+      if (data.action === 'time') {
+        const room = socket.roomId && rooms.get(socket.roomId);
+        const phase = Number(data.dayPhase);
+        if (room && Number.isFinite(phase)) {
+          const dayPhase = Math.max(0, Math.min(1, phase));
+          if (room.worldState) room.worldState.dayPhase = dayPhase;
+          io.to(socket.roomId).emit('adminWeather', { dayPhase });
+        }
         return;
       }
 
