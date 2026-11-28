@@ -1191,6 +1191,17 @@
     });
     socket.on('worldAction', function(data) { applyWorldAction(data); });
     socket.on('pickupDenied', function(data) { /* cooldown key remains briefly to prevent request spam */ });
+    socket.on('resourceDenied', function(data) { /* cooldown prevents rapid retries */ });
+    socket.on('chestDenied', function(data) { /* cooldown prevents rapid retries */ });
+    socket.on('houseDenied', function(data) { /* cooldown prevents rapid retries */ });
+    socket.on('resourceGranted', function(data) {
+      if(!data)return;delete pendingCoopObjects[data.kind+':'+data.index];
+      if(data.kind==='tree'){inventory.wood+=Number(data.wood)||3;addFloatText(player.x,player.y-24,'+3 🪵','#d8b27a');toast('🪵 Получено 3 дерева');}
+      else if(data.kind==='vehicle'){inventory.lastFoundVehicle=data.vehicleType;if(data.vehicleType==='bike')inventory.bike++;else inventory.car++;toast(data.vehicleType==='bike'?'🏍️ Мотоцикл добавлен':'🚗 Машина добавлена');}
+      refreshInventoryUI();
+    });
+    socket.on('chestGranted', function(data) {if(!data)return;delete pendingCoopObjects['chest:'+data.index];var chest=chests[Number(data.index)];if(chest)openChest(chest,true);});
+    socket.on('houseGranted', function(data) {if(!data)return;delete pendingCoopObjects['house:'+data.index];inventory.wood+=Number(data.wood)||0;player.ammo+=Number(data.ammo)||0;inventory.grenades+=Number(data.grenades)||0;inventory.molotovs+=Number(data.molotovs)||0;if(data.pistol){inventory.pistol=true;player.hasRifle=true;}refreshInventoryUI();toast('🔎 Обыск завершён: +'+(Number(data.wood)||0)+' дерева'+(data.ammo?' · +'+data.ammo+' патронов':'')+' · дом обновится позже');});
     socket.on('pickupGranted', function(data) {
       if(data&&data.key)delete pendingCoopPickups[data.key];
       if(!data)return;
@@ -1302,7 +1313,11 @@
   }
 
   var remoteBullets = [];
-  var pendingCoopPickups = Object.create(null);
+  var pendingCoopPickups = Object.create(null), pendingCoopObjects = Object.create(null);
+  function requestCoopObject(eventName,key,payload){if(!isCoopMode||!socket||!socket.connected)return false;var now=Date.now();if(pendingCoopObjects[key]&&now-pendingCoopObjects[key]<700)return true;pendingCoopObjects[key]=now;socket.emit(eventName,payload);return true;}
+  function requestCoopResource(kind,index){return requestCoopObject('resourceRequest',kind+':'+index,{kind:kind,index:index});}
+  function requestCoopChest(index){return requestCoopObject('chestRequest','chest:'+index,{index:index});}
+  function requestCoopHouse(index){return requestCoopObject('houseRequest','house:'+index,{index:index});}
   function requestCoopPickup(type,x,y) {
     if (!isCoopMode || !socket || !socket.connected) return false;
     var key=type+':'+Math.round(x)+':'+Math.round(y), now=Date.now();
@@ -1739,9 +1754,9 @@
   function interactWorld(autoOnly){
     if(inventory.interactCooldown>0)return false;
     var v=nearestObject(vehicles,58,o=>!o.found);
-    if(v){v.found=true;sendWorldAction('vehicleFound',{index:vehicles.indexOf(v)});inventory.lastFoundVehicle=v.type;if(v.type==='bike')inventory.bike++;else inventory.car++;toast(v.type==='bike'?'🏍️ Мотоцикл добавлен в общий слот транспорта':'🚗 Машина добавлена в общий слот транспорта');refreshInventoryUI();inventory.interactCooldown=.45;return true;}
+    if(v){var vi=vehicles.indexOf(v);if(isCoopMode){requestCoopResource('vehicle',vi);inventory.interactCooldown=.45;return true;}v.found=true;inventory.lastFoundVehicle=v.type;if(v.type==='bike')inventory.bike++;else inventory.car++;toast(v.type==='bike'?'🏍️ Мотоцикл добавлен в общий слот транспорта':'🚗 Машина добавлена в общий слот транспорта');refreshInventoryUI();inventory.interactCooldown=.45;return true;}
     var tree=nearestObject(trees, player.r+treeDistance(),o=>!o.cut);
-    if(tree){tree.cut=true;sendWorldAction('treeCut',{index:trees.indexOf(tree)});inventory.wood+=3;addFloatText(tree.x,tree.y-25,'+3 🪵','#d8b27a');addParticles(tree.x,tree.y,'#8b5a2b',8,90);toast('🪵 Получено 3 дерева');refreshInventoryUI();inventory.interactCooldown=.65;return true;}
+    if(tree){var ti=trees.indexOf(tree);if(isCoopMode){requestCoopResource('tree',ti);inventory.interactCooldown=.65;return true;}tree.cut=true;inventory.wood+=3;addFloatText(tree.x,tree.y-25,'+3 🪵','#d8b27a');addParticles(tree.x,tree.y,'#8b5a2b',8,90);toast('🪵 Получено 3 дерева');refreshInventoryUI();inventory.interactCooldown=.65;return true;}
     if(!autoOnly) toast('Рядом нечего подобрать');
     inventory.interactCooldown=.25;return false;
   }
@@ -1765,7 +1780,8 @@
   function searchNearestHouse(){
     var house=nearestObject(buildings,180,function(b){return !b.searchedUntil||Date.now()>=b.searchedUntil;});
     if(!house){var near=nearestObject(buildings,180,function(b){return b.searchedUntil&&Date.now()<b.searchedUntil;});toast(near?'🏚️ Здесь уже обыскивали. Попробуй позже':'Подойди ближе к дому, чтобы обыскать его',true);return;}
-    house.searchedUntil=Date.now()+DAY_CYCLE_DURATION*1000;sendWorldAction('houseSearched',{index:buildings.indexOf(house),searchedUntil:house.searchedUntil});
+    if(isCoopMode){requestCoopHouse(buildings.indexOf(house));return;}
+    house.searchedUntil=Date.now()+DAY_CYCLE_DURATION*1000;
     var wood=5+Math.floor(Math.random()*9),ammo=Math.random()<.6?8+Math.floor(Math.random()*15):0;
     inventory.wood+=wood;inventory.grenades+=Math.random()<.35?1:0;inventory.molotovs+=Math.random()<.25?1:0;player.ammo+=ammo;
     if(Math.random()<.18)inventory.pistol=true;
@@ -1916,9 +1932,10 @@
       }
     }
   }
-  function openChest(c) {
+  function openChest(c, confirmed) {
+    if(isCoopMode&&!confirmed){requestCoopChest(chests.indexOf(c));return;}
     c.opened = true; c.respawnAt = Date.now() + RESPAWN_TIME;
-    sendWorldAction('chestOpened',{index:chests.indexOf(c),respawnAt:c.respawnAt});
+    if(!isCoopMode)sendWorldAction('chestOpened',{index:chests.indexOf(c),respawnAt:c.respawnAt});
     playChest(); addParticles(c.x, c.y, c.rare ? '#d88cff' : '#ffd700', c.rare ? 26 : 15, c.rare ? 220 : 160);
     var ammo = 6 + Math.floor(Math.random() * 8); player.ammo += ammo;
     var msgs = ['+' + ammo + ' патр.'];
