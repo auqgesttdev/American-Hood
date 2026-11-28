@@ -1161,12 +1161,12 @@
     var called = false;
     socket.on('connect', function() {
       mySocketId = socket.id; connecting = false;
-      if (currentSpaceMode === 'server') socket.emit('joinServer');
-      else if (currentRoomId) socket.emit('joinRoom', { roomId: currentRoomId, nickname: save.nickname, skin: save.currentSkin });
       if (!called) { called = true; callback(); }
+      else if (currentSpaceMode === 'server') socket.emit('joinServer');
+      else if (currentSpaceMode === 'room' && currentRoomId) socket.emit('joinRoom', { roomId: currentRoomId, nickname: save.nickname, skin: save.currentSkin });
     });
     socket.on('connect_error', function(err) { connecting = false; if (err && err.message === 'AUTH_REQUIRED') forceLogout('Сессия истекла. Войдите снова.'); else toast('Сервер недоступен, повтор...', true); });
-    socket.on('roomError', function(data){ currentRoomId = null; remotePlayers = {}; showCoopSection(); toast(data.message || 'Ошибка комнаты', true); });
+    socket.on('roomError', function(data){ currentRoomId = null; currentSpaceMode = ''; remotePlayers = {}; showCoopSection(); toast(data.message || 'Ошибка комнаты', true); });
     socket.on('adminError', function(data){ toast(data.message || 'Нет прав администратора', true); });
     socket.on('adminTeleport',function(data){if(data&&Number.isFinite(data.x)&&Number.isFinite(data.y)){player.x=data.x;player.y=data.y;camera.x=Math.max(0,Math.min(WORLD_W-W,player.x-W/2));camera.y=Math.max(0,Math.min(WORLD_H-H,player.y-H/2));toast('Администратор переместил вас к себе');}});
     socket.on('adminGift',function(data){if(!data)return;if(data.item==='givePistol'){inventory.pistol=true;player.hasRifle=true;player.ammo+=50;}else if(data.item==='giveVehicles'){inventory.bike++;inventory.car++;}else if(data.item==='giveWood'){inventory.wood+=30;}refreshInventoryUI();toast('Владелец выдал предмет');});
@@ -1238,6 +1238,7 @@
     currentSpaceMode = 'server';
     currentRoomId = 'СЕРВЕР';
     connectSocket(function() {
+      socket.emit('joinServer');
       showCoopLobby();
       toast('Подключаемся к общему серверу');
     });
