@@ -61,6 +61,9 @@ const skinPrices = { default: 0, knight: 50, ranger: 100, mage: 150, noble: 300,
 const auraPrices = { none: 0, fire: 150, ice: 200, nature: 250, magic: 400, golden: 600 };
 const validSettings = new Set(['sound', 'music', 'showCoords']);
 const rooms = new Map();
+const PUBLIC_SERVER_ROOM_ID = '__PUBLIC_SERVER__';
+const MAX_TOTAL_PLAYERS = 10;
+const MAX_ROOM_PLAYERS = 4;
 const userSockets = new Map();
 const loginAttempts = new Map();
 
@@ -388,6 +391,12 @@ async function saveProfileFromClient(userId, body) {
   );
 
   return publicProfile(await findUserById(userId));
+}
+
+function totalConnectedPlayers() {
+  let total = 0;
+  for (const room of rooms.values()) total += Object.keys(room.players || {}).length;
+  return total;
 }
 
 function detachFromRoom(socket) {
@@ -912,6 +921,10 @@ io.on('connection', socket => {
 
       detachFromRoom(socket);
 
+      if (totalConnectedPlayers() >= MAX_TOTAL_PLAYERS) {
+        return socket.emit('roomError', { message: 'Сервер заполнен (максимум 10 игроков)' });
+      }
+
       let room = rooms.get(roomId);
 
       if (!room) {
@@ -934,7 +947,7 @@ io.on('connection', socket => {
         });
       }
 
-      if (Object.keys(room.players).length >= 4) {
+      if (Object.keys(room.players).length >= MAX_ROOM_PLAYERS) {
         return socket.emit('roomError', {
           message: 'Комната заполнена (максимум 4 игрока)'
         });
@@ -994,6 +1007,43 @@ io.on('connection', socket => {
       socket.emit('roomError', {
         message: 'Не удалось войти в комнату'
       });
+    }
+  });
+
+  // Общий игровой сервер: отдельное пространство, максимум 10 игроков.
+  socket.on('joinServer', async () => {
+    try {
+      detachFromRoom(socket);
+      if (totalConnectedPlayers() >= MAX_TOTAL_PLAYERS) {
+        return socket.emit('roomError', { message: 'Сервер заполнен (максимум 10 игроков)' });
+      }
+      let room = rooms.get(PUBLIC_SERVER_ROOM_ID);
+      if (!room) {
+        room = { players: Object.create(null), hostId: null, worldState: null, worldRevision: 0, lastWorldUpdateAt: 0 };
+        rooms.set(PUBLIC_SERVER_ROOM_ID, room);
+      }
+      if (Object.values(room.players).some(p => p.userId === uid)) {
+        return socket.emit('roomError', { message: 'Этот аккаунт уже находится на сервере' });
+      }
+      const profileRow = await findUserById(uid);
+      if (!profileRow) return socket.emit('roomError', { message: 'Аккаунт не найден' });
+      const profile = publicProfile(profileRow);
+      socket.join(PUBLIC_SERVER_ROOM_ID);
+      socket.roomId = PUBLIC_SERVER_ROOM_ID;
+      room.players[socket.id] = {
+        id: socket.id, userId: uid, nickname: profile.nickname, skin: profile.currentSkin,
+        x: SPAWN_SAFE_X, y: SPAWN_SAFE_Y, dir: 0, hp: 100, alive: true,
+        moving: false, smoking: false, mounted: null, selected: 0,
+        lastMeleeAt: 0, lastBulletAt: 0
+      };
+      if (!room.hostId) room.hostId = socket.id;
+      socket.emit('roomState', { players: room.players, hostId: room.hostId,
+        worldState: room.worldState, worldRevision: room.worldRevision, spaceType: 'server' });
+      socket.to(PUBLIC_SERVER_ROOM_ID).emit('playerJoined', room.players[socket.id]);
+      if (room.hostId === socket.id) socket.emit('roomHostChanged', { hostId: socket.id });
+    } catch (error) {
+      console.error('joinServer error:', error);
+      socket.emit('roomError', { message: 'Не удалось войти на сервер' });
     }
   });
 
