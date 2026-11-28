@@ -1,3 +1,4 @@
+
 'use strict';
 
 const http = require('http');
@@ -63,6 +64,45 @@ const validSettings = new Set(['sound', 'music', 'showCoords']);
 const rooms = new Map();
 const userSockets = new Map();
 const loginAttempts = new Map();
+
+const SPAWN_SAFE_X = 2500;
+const SPAWN_SAFE_Y = 2500;
+const SPAWN_SAFE_RADIUS = 230;
+const MELEE_DAMAGE = 25;
+const BULLET_DAMAGE = 30;
+const MELEE_COOLDOWN_MS = 450;
+const BULLET_COOLDOWN_MS = 180;
+const MELEE_RANGE = 92;
+const BULLET_MAX_RANGE = 760;
+
+function isInsideSpawnSafeZone(x, y, extra = 0) {
+  return Math.hypot(Number(x) - SPAWN_SAFE_X, Number(y) - SPAWN_SAFE_Y)
+    <= SPAWN_SAFE_RADIUS + extra;
+}
+
+function angleDifference(a, b) {
+  return Math.abs(Math.atan2(Math.sin(a - b), Math.cos(a - b)));
+}
+
+function cleanCause(value) {
+  const cause = String(value || 'неизвестная причина')
+    .replace(/[<>]/g, '')
+    .replace(/[\r\n]/g, '')
+    .trim()
+    .slice(0, 48);
+  return cause || 'неизвестная причина';
+}
+
+function broadcastPlayer(roomId, player) {
+  io.to(roomId).emit('playerMoved', { ...player });
+}
+
+function sendKillFeed(roomId, message) {
+  io.to(roomId).emit('killFeed', {
+    message: String(message).slice(0, 180),
+    time: Date.now()
+  });
+}
 
 async function findUserById(id) {
   const r = await pool.query('SELECT * FROM users WHERE id = $1', [id]);
@@ -847,11 +887,14 @@ io.on('connection', socket => {
         userId: uid,
         nickname: profile.nickname,
         skin: profile.currentSkin,
-        x: 1750,
-        y: 1750,
+        x: SPAWN_SAFE_X,
+        y: SPAWN_SAFE_Y,
         dir: 0,
         hp: 100,
-        moving: false
+        alive: true,
+        moving: false,
+        lastMeleeAt: 0,
+        lastBulletAt: 0
       };
 
       socket.emit('roomState', {
@@ -888,15 +931,8 @@ io.on('connection', socket => {
       p.x = num(data.x, 0, 5000, p.x);
       p.y = num(data.y, 0, 5000, p.y);
       p.dir = num(data.dir, -Math.PI * 2, Math.PI * 2, p.dir);
-      p.hp = num(data.hp, 0, 100, p.hp);
+      // HP не принимается от клиента: здоровье изменяется только серверными событиями.
       p.moving = data.moving === true;
-
-      const profile = await findUserById(uid);
-
-      if (profile) {
-        p.nickname = profile.nickname;
-        p.skin = profile.current_skin;
-      }
 
       socket.to(socket.roomId).volatile.emit(
         'playerMoved',
@@ -905,6 +941,116 @@ io.on('connection', socket => {
     } catch (error) {
       console.error('playerUpdate error:', error);
     }
+  });
+
+  socket.on('playerDamage', data => {
+    try {
+      if (!socket.roomId || !data || typeof data !== 'object') return;
+      const roomId = socket.roomId;
+      const room = rooms.get(roomId);
+      const attacker = room && room.players[socket.id];
+      const targetId = String(data.targetId || '').slice(0, 80);
+      const target = room && room.players[targetId];
+
+      if (!attacker || !target || attacker.id === target.id) return;
+      if (!attacker.alive || attacker.hp <= 0 || !target.alive || target.hp <= 0) return;
+
+      // В безопасной зоне нельзя ни атаковать, ни получать урон.
+      if (isInsideSpawnSafeZone(attacker.x, attacker.y, 24) ||
+          isInsideSpawnSafeZone(target.x, target.y, 24)) return;
+
+      const now = Date.now();
+      const kind = data.kind === 'bullet' ? 'bullet' : 'melee';
+      const distance = Math.hypot(target.x - attacker.x, target.y - attacker.y);
+      let damage;
+      let cause;
+
+      if (kind === 'melee') {
+        if (now - attacker.lastMeleeAt < MELEE_COOLDOWN_MS) return;
+        if (distance > MELEE_RANGE) return;
+
+        const angleToTarget = Math.atan2(target.y - attacker.y, target.x - attacker.x);
+        if (angleDifference(angleToTarget, attacker.dir) > 1.15) return;
+
+        attacker.lastMeleeAt = now;
+        damage = MELEE_DAMAGE;
+        cause = 'удар игрока';
+      } else {
+        if (now - attacker.lastBulletAt < BULLET_COOLDOWN_MS) return;
+
+        const impactX = Number(data.impactX);
+        const impactY = Number(data.impactY);
+        if (!Number.isFinite(impactX) || !Number.isFinite(impactY)) return;
+        if (Math.hypot(impactX - target.x, impactY - target.y) > 42) return;
+        if (Math.hypot(impactX - attacker.x, impactY - attacker.y) > BULLET_MAX_RANGE) return;
+
+        const angleToImpact = Math.atan2(impactY - attacker.y, impactX - attacker.x);
+        if (angleDifference(angleToImpact, attacker.dir) > 0.48) return;
+
+        attacker.lastBulletAt = now;
+        damage = BULLET_DAMAGE;
+        cause = 'выстрел игрока';
+      }
+
+      target.hp = Math.max(0, target.hp - damage);
+
+      if (target.hp <= 0) {
+        target.alive = false;
+
+        sendKillFeed(roomId, '☠ ' + attacker.nickname + ' убил ' + target.nickname +
+          (kind === 'bullet' ? ' (пистолет)' : ' (ближний бой)'));
+
+        pool.query(
+          'UPDATE users SET total_kills = LEAST(total_kills + 1, 100000000) WHERE id = $1',
+          [attacker.userId]
+        ).catch(error => console.error('PvP kill stat error:', error));
+      }
+
+      io.to(target.id).emit('playerDamaged', {
+        targetId: target.id,
+        hp: target.hp,
+        killerNickname: attacker.nickname,
+        cause
+      });
+
+      broadcastPlayer(roomId, target);
+    } catch (error) {
+      console.error('playerDamage error:', error);
+    }
+  });
+
+  // Смерть от NPC рассчитывается клиентом; сервер синхронизирует её для комнаты.
+  socket.on('playerDeath', data => {
+    if (!socket.roomId) return;
+
+    const room = rooms.get(socket.roomId);
+    const player = room && room.players[socket.id];
+
+    if (!player || !player.alive || player.hp <= 0) return;
+
+    player.hp = 0;
+    player.alive = false;
+
+    broadcastPlayer(socket.roomId, player);
+
+    sendKillFeed(socket.roomId,
+      '☠ ' + player.nickname + ' погиб (' + cleanCause(data && data.cause) + ')');
+  });
+
+  // Клиентские убийства NPC выводятся в общий киллчат.
+  socket.on('playerKill', data => {
+    if (!socket.roomId) return;
+
+    const room = rooms.get(socket.roomId);
+    const player = room && room.players[socket.id];
+
+    if (!player || !player.alive || player.hp <= 0) return;
+
+    const target = cleanCause(data && data.target);
+
+    if (!/^[A-Za-zА-Яа-яЁё0-9 _-]{1,48}$/.test(target)) return;
+
+    sendKillFeed(socket.roomId, '⚔ ' + player.nickname + ' победил ' + target);
   });
 
   socket.on('chatMessage', data => {
