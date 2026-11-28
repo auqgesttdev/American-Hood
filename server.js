@@ -83,6 +83,7 @@ const BULLET_MAX_RANGE = 760;
 const WORLD_SYNC_MIN_INTERVAL_MS = 400;
 const WORLD_SYNC_MAX_BYTES = 300000;
 const WORLD_LIST_LIMITS = {
+  lakes: 8,
   enemies: 180,
   trees: 600,
   bushes: 500,
@@ -1386,6 +1387,29 @@ io.on('connection', socket => {
     } catch (error) {
       console.error('worldState error:', error);
     }
+  });
+
+  // Рыбалка: сервер проверяет берег озера и подтверждает награду всем клиентам комнаты.
+  socket.on('fishRequest', data => {
+    try {
+      const room=socket.roomId&&rooms.get(socket.roomId),player=room&&room.players[socket.id];
+      if(!room||!player||!player.alive||player.mounted||!room.worldState||!Array.isArray(room.worldState.lakes))return;
+      const now=Date.now();if(now-(player.lastFishAt||0)<3500)return;
+      let lake=null,best=Infinity;
+      for(const l of room.worldState.lakes){if(!l)continue;const rx=Math.max(1,Number(l.rx)||1),ry=Math.max(1,Number(l.ry)||1),dx=player.x-Number(l.x),dy=player.y-Number(l.y),n=Math.sqrt(dx*dx/(rx*rx)+dy*dy/(ry*ry));if(n<0.78||n>1.38)continue;const d=Math.abs(n-1)*Math.min(rx,ry);if(d<best){best=d;lake=l;}}
+      if(!lake||best>125)return;
+      player.lastFishAt=now;
+      const rx=Math.max(1,Number(lake.rx)||1),ry=Math.max(1,Number(lake.ry)||1),dx=player.x-Number(lake.x),dy=player.y-Number(lake.y),n=Math.sqrt(dx*dx/(rx*rx)+dy*dy/(ry*ry))||1;
+      const waterX=Number(lake.x)+dx/n*.94,waterY=Number(lake.y)+dy/n*.94;
+      io.to(socket.roomId).emit('fishCast',{id:socket.id,nickname:player.nickname,x:player.x,y:player.y,waterX,waterY});
+      setTimeout(()=>{
+        const liveRoom=rooms.get(socket.roomId),livePlayer=liveRoom&&liveRoom.players[socket.id];
+        if(!livePlayer||!livePlayer.alive)return;
+        const fishNames=['Карась','Окунь','Щука','Карп','Лещ'];
+        const fish=fishNames[Math.floor(Math.random()*fishNames.length)],value=10+Math.floor(Math.random()*21);
+        socket.emit('fishCaught',{fish,value});
+      },1800);
+    }catch(error){console.error('fishRequest error:',error);}
   });
 
   // Урон от NPC может подтверждать только ведущий общего мира.
