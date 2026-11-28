@@ -2099,72 +2099,25 @@
 
     var playerHidden = isPlayerHidden(), nightTime = isNight();
 
-    for (var i = 0; i < enemies.length; i++) {
-      var e = enemies[i];
-      if (e.hp <= 0) {
-        if (e.respawnAt && Date.now() >= e.respawnAt) {
-          respawnEnemy(e);
+    if (!isCoopMode || isWorldHost) {
+      for (var i = 0; i < enemies.length; i++) {
+        var e = enemies[i];
+        if (e.hp <= 0) { if (e.respawnAt && Date.now() >= e.respawnAt) respawnEnemy(e); continue; }
+        e.bobPhase += dt * (e.isBoss ? 3 : 4);
+        var targetId=null,targetX=player.x,targetY=player.y,targetAlive=alive,targetHidden=playerHidden;
+        var dist=targetAlive?Math.hypot(targetX-e.x,targetY-e.y):Infinity;
+        if(isCoopMode){for(var rid in remotePlayers){var candidate=remotePlayers[rid];if(candidate.hp<=0||!Number.isFinite(Number(candidate.x))||!Number.isFinite(Number(candidate.y)))continue;var cd=Math.hypot(Number(candidate.x)-e.x,Number(candidate.y)-e.y);if(cd<dist){dist=cd;targetId=rid;targetX=Number(candidate.x);targetY=Number(candidate.y);targetAlive=true;targetHidden=false;}}}
+        var aggroRange=e.isBoss?560:(e.hasPistol?620:500),attackRange=320;
+        var canSee=targetAlive&&!targetHidden&&!isInSpawnSafeZone(targetX,targetY)&&dist<aggroRange&&(nightTime||e.isBoss);
+        if(e.hasPistol&&nightTime&&canSee&&dist<390){e.shootCooldown=(e.shootCooldown||1)-dt;if(e.shootCooldown<=0){var ea=Math.atan2(targetY-e.y,targetX-e.x);enemyBullets.push({x:e.x,y:e.y,dx:Math.cos(ea),dy:Math.sin(ea),speed:260,life:1.8,r:4,damage:9});e.shootCooldown=1.5+Math.random()*1.1;}}
+        if(e.state==='idle'&&canSee&&(nightTime||e.isBoss||e.guardChest!==undefined)&&dist<attackRange){e.state='aggro';e.lastSeenX=targetX;e.lastSeenY=targetY;}
+        if(e.state==='aggro'){
+          if(canSee){e.lastSeenX=targetX;e.lastSeenY=targetY;var ang=Math.atan2(targetY-e.y,targetX-e.x);moveEnemySafely(e,e.x+Math.cos(ang)*e.speed*dt,e.y);moveEnemySafely(e,e.x,e.y+Math.sin(ang)*e.speed*dt);e.attackCooldown-=dt;
+            var hitDist=e.isBoss?52:42;
+            if(dist<hitDist&&e.attackCooldown<=0){var cause=e.isBoss?'босса':('бота '+(e.nickname||'разбойника'));if(targetId&&isCoopMode){socket.emit('npcDamage',{targetId:targetId,damage:e.damage,cause:cause});}else if(!adminState.godMode){player.hp-=e.damage;lastDamageCause=cause;player.damageFlash=e.isBoss?.35:.25;addParticles(player.x,player.y,'#e74c3c',e.isBoss?8:5,e.isBoss?160:120);playDamage();}e.attackCooldown=e.isBoss?1.2:1;}
+          }else{var lsd=Math.hypot(e.lastSeenX-e.x,e.lastSeenY-e.y);if(lsd>15){var la=Math.atan2(e.lastSeenY-e.y,e.lastSeenX-e.x);moveEnemySafely(e,e.x+Math.cos(la)*e.speed*.75*dt,e.y);moveEnemySafely(e,e.x,e.y+Math.sin(la)*e.speed*.75*dt);}else e.state='idle';}
         }
-        continue;
-      }
-      e.bobPhase += dt * (e.isBoss ? 3 : 4);
-      var dist = Math.hypot(player.x - e.x, player.y - e.y);
-      var aggroRange = e.isBoss ? 560 : (e.hasPistol ? 620 : 500);
-      var attackRange = e.isBoss ? 320 : 320;
-      var canSee = alive && !playerHidden && !isInSpawnSafeZone(player.x, player.y) && dist < aggroRange && (nightTime || e.isBoss);
-      if(e.hasPistol && nightTime && canSee && dist<390){e.shootCooldown=(e.shootCooldown||1)-dt;if(e.shootCooldown<=0){var ea=Math.atan2(player.y-e.y,player.x-e.x);enemyBullets.push({x:e.x,y:e.y,dx:Math.cos(ea),dy:Math.sin(ea),speed:260,life:1.8,r:4,damage:9});e.shootCooldown=1.5+Math.random()*1.1;} }
-
-      // Агрессия ночью или для босса
-      if (e.state === 'idle' && canSee && (nightTime || e.isBoss || e.guardChest !== undefined) && dist < attackRange) {
-        e.state = 'aggro'; e.lastSeenX = player.x; e.lastSeenY = player.y;
-      }
-
-      if (e.state === 'aggro') {
-        if (canSee) {
-          e.lastSeenX = player.x; e.lastSeenY = player.y;
-          var ang = Math.atan2(player.y - e.y, player.x - e.x);
-          var nex = e.x + Math.cos(ang) * e.speed * dt;
-          var ney = e.y + Math.sin(ang) * e.speed * dt;
-          moveEnemySafely(e, nex, e.y);
-          moveEnemySafely(e, e.x, ney);
-          e.attackCooldown -= dt;
-          var hitDist = e.isBoss ? (player.r + e.r + 12) : (player.r + e.r + 8);
-          if (dist < hitDist && e.attackCooldown <= 0) {
-            if (!adminState.godMode) {
-              player.hp -= e.damage;
-              lastDamageCause = e.isBoss ? 'босса' : ('бота ' + (e.nickname || 'разбойника')); 
-              player.damageFlash = e.isBoss ? 0.35 : 0.25;
-              addParticles(player.x, player.y, '#e74c3c', e.isBoss ? 8 : 5, e.isBoss ? 160 : 120);
-              playDamage();
-            }
-            e.attackCooldown = e.isBoss ? 1.2 : 1;
-          }
-        } else {
-          var lsd = Math.hypot(e.lastSeenX - e.x, e.lastSeenY - e.y);
-          if (lsd > 15) {
-            var la = Math.atan2(e.lastSeenY - e.y, e.lastSeenX - e.x);
-            var lnx = e.x + Math.cos(la) * e.speed * 0.75 * dt;
-            var lny = e.y + Math.sin(la) * e.speed * 0.75 * dt;
-            moveEnemySafely(e, lnx, e.y);
-            moveEnemySafely(e, e.x, lny);
-          } else e.state = 'idle';
-        }
-      }
-
-      if (alive && !isInSpawnSafeZone(player.x, player.y)) {
-        var ddx = player.x - e.x, ddy = player.y - e.y;
-        var dd = Math.hypot(ddx, ddy), sep = player.r + e.r;
-        if (dd < sep && dd > 0.01) {
-          var overlap = sep - dd, ux = ddx / dd, uy = ddy / dd;
-          var push = e.isBoss ? overlap * 0.82 : overlap * 0.5;
-          var eNx = e.x - ux * push, eNy = e.y - uy * push;
-          if (!collidesWithBuilding(eNx, e.y, e.r)) e.x = eNx;
-          if (!collidesWithBuilding(e.x, eNy, e.r)) e.y = eNy;
-          var playerPush = e.isBoss ? overlap * 0.18 : overlap * 0.5;
-          var pNx = player.x + ux * playerPush, pNy = player.y + uy * playerPush;
-          if (!collidesWithBuilding(pNx, player.y, player.r)) player.x = pNx;
-          if (!collidesWithBuilding(player.x, pNy, player.r)) player.y = pNy;
-        }
+        if(targetId===null&&alive&&!isInSpawnSafeZone(player.x,player.y)){var ddx=player.x-e.x,ddy=player.y-e.y,dd=Math.hypot(ddx,ddy),sep=player.r+e.r;if(dd<sep&&dd>.01){var overlap=sep-dd,ux=ddx/dd,uy=ddy/dd,push=e.isBoss?overlap*.82:overlap*.5,eNx=e.x-ux*push,eNy=e.y-uy*push;if(!collidesWithBuilding(eNx,e.y,e.r))e.x=eNx;if(!collidesWithBuilding(e.x,eNy,e.r))e.y=eNy;var pp=e.isBoss?overlap*.18:overlap*.5,pNx=player.x+ux*pp,pNy=player.y+uy*pp;if(!collidesWithBuilding(pNx,player.y,player.r))player.x=pNx;if(!collidesWithBuilding(player.x,pNy,player.r))player.y=pNy;}}
       }
     }
 
