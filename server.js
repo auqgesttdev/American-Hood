@@ -1153,6 +1153,25 @@ io.on('connection', socket => {
     }
   });
 
+  // Урон от NPC может подтверждать только ведущий общего мира.
+  socket.on('npcDamage', data => {
+    try {
+      if (!socket.roomId || !data || typeof data !== 'object') return;
+      const room = rooms.get(socket.roomId);
+      if (!room || room.hostId !== socket.id) return;
+      const targetId = String(data.targetId || '').slice(0, 80);
+      const target = room.players[targetId];
+      if (!target || !target.alive || target.hp <= 0) return;
+      const damage = boundedInt(data.damage, 1, 60, 10);
+      target.hp = Math.max(0, target.hp - damage);
+      target.alive = target.hp > 0;
+      const cause = cleanCause(data.cause || 'бота');
+      io.to(target.id).emit('playerDamaged', { targetId: target.id, hp: target.hp, killerNickname: cause, cause });
+      broadcastPlayer(socket.roomId, target);
+      if (!target.alive) sendKillFeed(socket.roomId, '☠ ' + target.nickname + ' погиб (' + cause + ')');
+    } catch (error) { console.error('npcDamage error:', error); }
+  });
+
   socket.on('playerDamage', data => {
     try {
       if (!socket.roomId || !data || typeof data !== 'object') return;
