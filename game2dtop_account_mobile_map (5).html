@@ -1280,6 +1280,7 @@
     else if (data.type === 'wallPlaced' && data.item && Number.isFinite(Number(data.item.x)) && Number.isFinite(Number(data.item.y))) playerWalls.push(data.item);
     else if (data.type === 'bedPlaced' && data.item && Number.isFinite(Number(data.item.x)) && Number.isFinite(Number(data.item.y))) playerBeds.push(data.item);
     else if (data.type === 'thrownItem' && data.item && Number.isFinite(Number(data.item.x)) && Number.isFinite(Number(data.item.y))) thrownItems.push(data.item);
+    else if (data.type === 'smokeCloud' && data.item && Number.isFinite(Number(data.item.x)) && Number.isFinite(Number(data.item.y))) smokeClouds.push(data.item);
     else if (data.type === 'coinCollected') {
       for (var ci=groundCoins.length-1;ci>=0;ci--) if (Math.hypot(groundCoins[ci].x-Number(data.x),groundCoins[ci].y-Number(data.y))<28) { groundCoins.splice(ci,1); break; }
     } else if (data.type === 'medkitCollected') {
@@ -1712,7 +1713,9 @@
     var duration=Math.max(.25,Math.min(8,heldSeconds||.5));
     var strength=Math.min(4.8,.75+duration*.82);
     var sx=player.x+Math.cos(player.dir)*19+10,sy=player.y+Math.sin(player.dir)*19-7;
-    smokeClouds.push({x:sx,y:sy,created:now,life:7+duration*1.1,strength:strength});
+    var smokeCloud={x:sx,y:sy,created:now,life:7+duration*1.1,strength:strength};
+    smokeClouds.push(smokeCloud);
+    sendWorldAction('smokeCloud',{item:smokeCloud});
     addParticles(sx,sy,'#cbd2d0',Math.round(14+duration*10),Math.round(35+duration*48));
     if(inventory.smokeStreak>=5){if(!adminState.godMode){player.hp=Math.max(0,player.hp-10);player.damageFlash=.35;lastDamageCause='частого курения';playDamage();}toast('⚠️ Пятая затяжка подряд: -10 HP',true);inventory.smokeStreak=0;}
     else toast('💨 Затяжка · '+duration.toFixed(1)+' сек.');
