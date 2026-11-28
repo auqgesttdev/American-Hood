@@ -91,7 +91,7 @@ const WORLD_LIST_LIMITS = {
   medkits: 120,
   vehicles: 100,
   playerWalls: 250,
-  playerBeds: 100,
+  driftMarks: 90,
   thrownItems: 120,
   firePatches: 100,
   smokeClouds: 160,
@@ -1057,6 +1057,7 @@ io.on('connection', socket => {
         smoking: false,
         mounted: null,
         selected: 0,
+        dance: 0, danceUntil: 0, bikeStunt: false, driftActive: false,
         lastMeleeAt: 0,
         lastBulletAt: 0
       };
@@ -1115,6 +1116,7 @@ io.on('connection', socket => {
         id: socket.id, userId: uid, nickname: profile.nickname, skin: profile.currentSkin,
         x: SPAWN_SAFE_X, y: SPAWN_SAFE_Y, dir: 0, hp: 100, alive: true,
         moving: false, smoking: false, mounted: null, selected: 0,
+        dance: 0, danceUntil: 0, bikeStunt: false, driftActive: false,
         lastMeleeAt: 0, lastBulletAt: 0
       };
       if (!room.hostId) room.hostId = socket.id;
@@ -1154,6 +1156,10 @@ io.on('connection', socket => {
         : null;
       p.selected = num(data.selected, 0, 7, p.selected || 0);
       p.smokeFaceLevel = num(data.smokeFaceLevel, 0, 8, p.smokeFaceLevel || 0);
+      p.dance = num(data.dance, 0, 5, p.dance || 0);
+      p.danceUntil = p.dance ? Math.min(Date.now()+7000, num(data.danceUntil, Date.now(), Date.now()+7000, Date.now())) : 0;
+      p.bikeStunt = data.bikeStunt === true && p.mounted === 'bike';
+      p.driftActive = data.driftActive === true && p.mounted === 'car';
 
       for (const other of Object.values(room.players)) {
         if (other.id === p.id || !other.alive) continue;
@@ -1322,7 +1328,7 @@ io.on('connection', socket => {
       const room = rooms.get(socket.roomId);
       if (!room || !room.players[socket.id]) return;
       const allowed = new Set(['treeCut','vehicleFound','chestOpened','houseSearched',
-        'wallPlaced','bedPlaced','thrownItem','coinCollected','medkitCollected','enemyState','smokeCloud','playerBullet','playerMelee','houseCrateLooted']);
+        'wallPlaced','thrownItem','coinCollected','medkitCollected','enemyState','smokeCloud','playerBullet','playerMelee','houseCrateLooted','driftMark']);
       if (!allowed.has(data.type)) return;
       const encoded = JSON.stringify(data);
       if (!encoded || Buffer.byteLength(encoded, 'utf8') > 8000) return;
@@ -1569,6 +1575,20 @@ io.on('connection', socket => {
       if (!target) return;
 
       const targetSocket = io.sockets.sockets.get(target.id);
+
+      if (data.action === 'teleportToMe') {
+        const adminPlayer = room && room.players[socket.id];
+        if (!adminPlayer || !targetSocket) return;
+        target.x = Math.max(16, Math.min(9984, Number(adminPlayer.x) + 48));
+        target.y = Math.max(16, Math.min(9984, Number(adminPlayer.y) + 24));
+        target.dir = Number(adminPlayer.dir) || 0;
+        target.mounted = null;
+        target.bikeStunt = false;
+        target.driftActive = false;
+        targetSocket.emit('adminTeleport', { x: target.x, y: target.y });
+        broadcastPlayer(socket.roomId, target);
+        return;
+      }
 
       if (data.action === 'giveCoins') {
         const amount = boundedInt(data.amount, 1, 10000, 100);
