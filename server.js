@@ -964,6 +964,13 @@ io.on('connection', socket => {
       }
 
       const profile = publicProfile(profileRow);
+      // Повторная проверка после запроса к БД защищает лимиты от одновременных входов.
+      if (totalConnectedPlayers() >= MAX_TOTAL_PLAYERS) {
+        return socket.emit('roomError', { message: 'Сервер заполнен (максимум 10 игроков)' });
+      }
+      if (Object.keys(room.players).length >= MAX_ROOM_PLAYERS) {
+        return socket.emit('roomError', { message: 'Комната заполнена (максимум 4 игрока)' });
+      }
 
       socket.join(roomId);
       socket.roomId = roomId;
@@ -1030,6 +1037,10 @@ io.on('connection', socket => {
       const profileRow = await findUserById(uid);
       if (!profileRow) return socket.emit('roomError', { message: 'Аккаунт не найден' });
       const profile = publicProfile(profileRow);
+      // Повторная проверка после запроса к БД защищает общий лимит от гонки входов.
+      if (totalConnectedPlayers() >= MAX_TOTAL_PLAYERS) {
+        return socket.emit('roomError', { message: 'Сервер заполнен (максимум 10 игроков)' });
+      }
       socket.join(PUBLIC_SERVER_ROOM_ID);
       socket.roomId = PUBLIC_SERVER_ROOM_ID;
       room.players[socket.id] = {
