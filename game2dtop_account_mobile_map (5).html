@@ -1189,6 +1189,7 @@
       if (!data || Number(data.revision) <= worldRevision) return;
       applyWorldSnapshot(data);
     });
+    socket.on('worldAction', function(data) { applyWorldAction(data); });
     socket.on('playerJoined', function(p) {
       p.lastSeen = Date.now(); p.targetX = p.x; p.targetY = p.y; p.targetDir = p.dir; remotePlayers[p.id] = p;
       toast(p.nickname + ' присоединился'); addSystemChat('👋 ' + (p.nickname || 'Игрок') + ' зашёл в комнату'); updatePlayersList();
@@ -1255,6 +1256,27 @@
       toast('Подключаемся к общему серверу');
     });
   }
+  function sendWorldAction(type, details) {
+    if (isCoopMode && socket && socket.connected) socket.emit('worldAction', Object.assign({ type:type }, details || {}));
+  }
+  function applyWorldAction(data) {
+    if (!data || data.actorId === mySocketId) return;
+    var i = Number(data.index);
+    if (data.type === 'treeCut' && Number.isInteger(i) && trees[i]) trees[i].cut = true;
+    else if (data.type === 'vehicleFound' && Number.isInteger(i) && vehicles[i]) vehicles[i].found = true;
+    else if (data.type === 'chestOpened' && Number.isInteger(i) && chests[i]) { chests[i].opened = true; chests[i].respawnAt = Number(data.respawnAt) || Date.now()+RESPAWN_TIME; }
+    else if (data.type === 'houseSearched' && Number.isInteger(i) && buildings[i]) buildings[i].searchedUntil = Number(data.searchedUntil) || Date.now()+DAY_CYCLE_DURATION*1000;
+    else if (data.type === 'wallPlaced' && data.item && Number.isFinite(Number(data.item.x)) && Number.isFinite(Number(data.item.y))) playerWalls.push(data.item);
+    else if (data.type === 'bedPlaced' && data.item && Number.isFinite(Number(data.item.x)) && Number.isFinite(Number(data.item.y))) playerBeds.push(data.item);
+    else if (data.type === 'thrownItem' && data.item && Number.isFinite(Number(data.item.x)) && Number.isFinite(Number(data.item.y))) thrownItems.push(data.item);
+    else if (data.type === 'coinCollected') {
+      for (var ci=groundCoins.length-1;ci>=0;ci--) if (Math.hypot(groundCoins[ci].x-Number(data.x),groundCoins[ci].y-Number(data.y))<28) { groundCoins.splice(ci,1); break; }
+    } else if (data.type === 'medkitCollected') {
+      var best=-1,dist=45;for(var mi=0;mi<medkits.length;mi++){var md=Math.hypot(medkits[mi].x-Number(data.x),medkits[mi].y-Number(data.y));if(md<dist){dist=md;best=mi;}}
+      if(best>=0){medkits[best].active=false;medkits[best].respawnAt=Number(data.respawnAt)||Date.now()+MEDKIT_RESPAWN;}
+    }
+  }
+
   function makeWorldSnapshot() {
     return {
       enemies: enemies, trees: trees, bushes: bushes, chests: chests,
@@ -1681,9 +1703,9 @@
   function interactWorld(autoOnly){
     if(inventory.interactCooldown>0)return false;
     var v=nearestObject(vehicles,58,o=>!o.found);
-    if(v){v.found=true;inventory.lastFoundVehicle=v.type;if(v.type==='bike')inventory.bike++;else inventory.car++;toast(v.type==='bike'?'🏍️ Мотоцикл добавлен в общий слот транспорта':'🚗 Машина добавлена в общий слот транспорта');refreshInventoryUI();inventory.interactCooldown=.45;return true;}
+    if(v){v.found=true;sendWorldAction('vehicleFound',{index:vehicles.indexOf(v)});inventory.lastFoundVehicle=v.type;if(v.type==='bike')inventory.bike++;else inventory.car++;toast(v.type==='bike'?'🏍️ Мотоцикл добавлен в общий слот транспорта':'🚗 Машина добавлена в общий слот транспорта');refreshInventoryUI();inventory.interactCooldown=.45;return true;}
     var tree=nearestObject(trees, player.r+treeDistance(),o=>!o.cut);
-    if(tree){tree.cut=true;inventory.wood+=3;addFloatText(tree.x,tree.y-25,'+3 🪵','#d8b27a');addParticles(tree.x,tree.y,'#8b5a2b',8,90);toast('🪵 Получено 3 дерева');refreshInventoryUI();inventory.interactCooldown=.65;return true;}
+    if(tree){tree.cut=true;sendWorldAction('treeCut',{index:trees.indexOf(tree)});inventory.wood+=3;addFloatText(tree.x,tree.y-25,'+3 🪵','#d8b27a');addParticles(tree.x,tree.y,'#8b5a2b',8,90);toast('🪵 Получено 3 дерева');refreshInventoryUI();inventory.interactCooldown=.65;return true;}
     if(!autoOnly) toast('Рядом нечего подобрать');
     inventory.interactCooldown=.25;return false;
   }
@@ -1692,7 +1714,7 @@
     if(inventory.wood<3){toast('Нужно 3 дерева для стены',true);return;}
     var wx=player.x+Math.cos(player.dir)*58,wy=player.y+Math.sin(player.dir)*58;
     if(collidesWithBuilding(wx,wy,22)||Math.hypot(wx-SPAWN_X,wy-SPAWN_Y)<SPAWN_SAFE_RADIUS+30){toast('Здесь нельзя строить',true);return;}
-    inventory.wood-=3;playerWalls.push({x:wx,y:wy,angle:player.dir,hp:120});refreshInventoryUI();toast('🧱 Стена построена');
+    inventory.wood-=3;var wall={x:wx,y:wy,angle:player.dir,hp:120};playerWalls.push(wall);sendWorldAction('wallPlaced',{item:wall});refreshInventoryUI();toast('🧱 Стена построена');
   }
   function placeBed(){
     if(!inventory.bed){toast('Кровать не получена — возьми её в админ-панели',true);return;}
@@ -1702,12 +1724,12 @@
     for(var a=0;a<16;a++){var ang=a*Math.PI/8,dist=48+(a%2)*18,tx=player.x+Math.cos(ang)*dist,ty=player.y+Math.sin(ang)*dist;
       if(!collidesWithBuilding(tx,ty,12)&&Math.hypot(tx-SPAWN_X,ty-SPAWN_Y)>SPAWN_SAFE_RADIUS+10){bx=tx;by=ty;placed=true;break;}}
     if(!placed){toast('Рядом нет места для кровати',true);return;}
-    playerBeds.push({x:bx,y:by});inventory.bed=false;refreshInventoryUI();toast('🛏️ Кровать поставлена. Подойди и нажми R, чтобы отдохнуть');
+    var newBed={x:bx,y:by};playerBeds.push(newBed);sendWorldAction('bedPlaced',{item:newBed});inventory.bed=false;refreshInventoryUI();toast('🛏️ Кровать поставлена. Подойди и нажми R, чтобы отдохнуть');
   }
   function searchNearestHouse(){
     var house=nearestObject(buildings,180,function(b){return !b.searchedUntil||Date.now()>=b.searchedUntil;});
     if(!house){var near=nearestObject(buildings,180,function(b){return b.searchedUntil&&Date.now()<b.searchedUntil;});toast(near?'🏚️ Здесь уже обыскивали. Попробуй позже':'Подойди ближе к дому, чтобы обыскать его',true);return;}
-    house.searchedUntil=Date.now()+DAY_CYCLE_DURATION*1000;
+    house.searchedUntil=Date.now()+DAY_CYCLE_DURATION*1000;sendWorldAction('houseSearched',{index:buildings.indexOf(house),searchedUntil:house.searchedUntil});
     var wood=5+Math.floor(Math.random()*9),ammo=Math.random()<.6?8+Math.floor(Math.random()*15):0;
     inventory.wood+=wood;inventory.grenades+=Math.random()<.35?1:0;inventory.molotovs+=Math.random()<.25?1:0;player.ammo+=ammo;
     if(Math.random()<.18)inventory.pistol=true;
@@ -1717,7 +1739,7 @@
     var type=inventory.selected===5?'grenade':inventory.selected===6?'molotov':null;if(!type)return false;
     if(type==='grenade'&&inventory.grenades<=0||type==='molotov'&&inventory.molotovs<=0){toast('Боеприпасы закончились',true);return true;}
     if(type==='grenade')inventory.grenades--;else inventory.molotovs--;
-    var a=player.dir;thrownItems.push({type:type,x:player.x+Math.cos(a)*20,y:player.y+Math.sin(a)*20,dx:Math.cos(a),dy:Math.sin(a),speed:300,fuse:type==='grenade'?1.0:.55,life:1.4});
+    var a=player.dir;var thrown={type:type,x:player.x+Math.cos(a)*20,y:player.y+Math.sin(a)*20,dx:Math.cos(a),dy:Math.sin(a),speed:300,fuse:type==='grenade'?1.0:.55,life:1.4};thrownItems.push(thrown);sendWorldAction('thrownItem',{item:thrown});
     refreshInventoryUI();toast(type==='grenade'?'💣 Граната брошена':'🔥 Коктейль Молотова брошен');return true;
   }
   function updateNewMechanics(dt){
@@ -1859,6 +1881,7 @@
   }
   function openChest(c) {
     c.opened = true; c.respawnAt = Date.now() + RESPAWN_TIME;
+    sendWorldAction('chestOpened',{index:chests.indexOf(c),respawnAt:c.respawnAt});
     playChest(); addParticles(c.x, c.y, c.rare ? '#d88cff' : '#ffd700', c.rare ? 26 : 15, c.rare ? 220 : 160);
     var ammo = 6 + Math.floor(Math.random() * 8); player.ammo += ammo;
     var msgs = ['+' + ammo + ' патр.'];
@@ -2192,6 +2215,7 @@
         save.coins += c.value; markDirty();
         addFloatText(c.x, c.y - 20, '+' + c.value, '#ffd700');
         addParticles(c.x, c.y, '#ffd700', 4, 100); playCoin();
+        sendWorldAction('coinCollected',{x:c.x,y:c.y,value:c.value});
         groundCoins.splice(i, 1);
       }
     }
@@ -2209,6 +2233,7 @@
         addFloatText(m.x, m.y - 20, '+' + heal + ' HP', '#2ecc71');
         addParticles(m.x, m.y, '#2ecc71', 8, 130); playHeal();
         m.active = false; m.respawnAt = Date.now() + MEDKIT_RESPAWN;
+        sendWorldAction('medkitCollected',{x:m.x,y:m.y,respawnAt:m.respawnAt});
       }
     }
 
