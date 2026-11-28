@@ -1874,7 +1874,7 @@
     else if(inventory.mounted==='car')player.speed=460;
     else player.speed=165;
     updateMobileVehicleAction();
-    if(inventory.mounted==='car'&&player.driftActive&&player.isMoving&&now-(player.lastDriftMarkAt||0)>105){player.lastDriftMarkAt=now;var mark={x:player.x-Math.cos(player.dir)*17,y:player.y-Math.sin(player.dir)*17,dir:player.dir,createdAt:now};driftMarks.push(mark);if(driftMarks.length>90)driftMarks.shift();sendWorldAction('driftMark',{item:mark});}
+    if(inventory.mounted==='car'&&player.driftActive&&player.isMoving&&now-(player.lastDriftMarkAt||0)>150){var movedSinceMark=Math.hypot(player.x-(player.lastDriftMarkX||player.x),player.y-(player.lastDriftMarkY||player.y));if(movedSinceMark>=8){player.lastDriftMarkAt=now;player.lastDriftMarkX=player.x;player.lastDriftMarkY=player.y;var mark={x:player.x-Math.cos(player.dir)*17,y:player.y-Math.sin(player.dir)*17,dir:player.dir,createdAt:now};driftMarks.push(mark);if(driftMarks.length>90)driftMarks.shift();sendWorldAction('driftMark',{item:mark});}}
     for(var dci=driftMarks.length-1;dci>=0;dci--)if(now-driftMarks[dci].createdAt>=5000)driftMarks.splice(dci,1);
     if(adminState.speedBoost)player.speed*=2;
     for(var wi=playerWalls.length-1;wi>=0;wi--){
@@ -2462,7 +2462,7 @@
     ctx.fillStyle = currentWeather==='snow'?'#71818a':currentWeather==='sand'?'#927b4f':'#4a7c2e'; ctx.fillRect(0, 0, W, H);
     if(currentWeather==='snow'||currentWeather==='sand'){ctx.save();for(var wxp=0;wxp<Math.min(90,Math.floor(W*H/8500));wxp++){var drift=(Date.now()/(currentWeather==='snow'?35:15)+wxp*73)%(W+40),wy=(wxp*97+Date.now()/(currentWeather==='snow'?55:28))%(H+20);ctx.globalAlpha=currentWeather==='snow'?.65:.28;ctx.fillStyle=currentWeather==='snow'?'#f4fbff':'#e5c58a';ctx.beginPath();ctx.arc(drift-20,wy,currentWeather==='snow'?1.5:2,0,Math.PI*2);ctx.fill();}ctx.restore();}
     ctx.save(); ctx.translate(-camera.x, -camera.y);
-    if(player.hp>0&&!inventory.mounted&&(inventory.selected===5||inventory.selected===6)){var trajectoryLength=(inventory.selected===5?300:165);ctx.save();ctx.strokeStyle=inventory.selected===5?'rgba(180,235,170,.8)':'rgba(255,175,105,.85)';ctx.lineWidth=3;ctx.setLineDash([8,7]);ctx.beginPath();ctx.moveTo(player.x+Math.cos(player.dir)*22,player.y+Math.sin(player.dir)*22);ctx.lineTo(player.x+Math.cos(player.dir)*trajectoryLength,player.y+Math.sin(player.dir)*trajectoryLength);ctx.stroke();ctx.setLineDash([]);ctx.fillStyle=inventory.selected===5?'#a9d8a1':'#ffb078';ctx.beginPath();ctx.arc(player.x+Math.cos(player.dir)*trajectoryLength,player.y+Math.sin(player.dir)*trajectoryLength,5,0,Math.PI*2);ctx.fill();ctx.restore();}
+    if(player.hp>0&&!inventory.mounted&&(inventory.selected===5||inventory.selected===6||inventory.selected===1&&inventory.pistol)){var weaponAim=inventory.selected===1,trajectoryLength=weaponAim?760:(inventory.selected===5?300:165);ctx.save();ctx.strokeStyle=weaponAim?'rgba(170,220,255,.82)':inventory.selected===5?'rgba(180,235,170,.8)':'rgba(255,175,105,.85)';ctx.lineWidth=weaponAim?2:3;ctx.setLineDash(weaponAim?[5,9]:[8,7]);ctx.beginPath();ctx.moveTo(player.x+Math.cos(player.dir)*22,player.y+Math.sin(player.dir)*22);ctx.lineTo(player.x+Math.cos(player.dir)*trajectoryLength,player.y+Math.sin(player.dir)*trajectoryLength);ctx.stroke();ctx.setLineDash([]);ctx.fillStyle=weaponAim?'#b9e5ff':inventory.selected===5?'#a9d8a1':'#ffb078';ctx.beginPath();ctx.arc(player.x+Math.cos(player.dir)*trajectoryLength,player.y+Math.sin(player.dir)*trajectoryLength,weaponAim?3:5,0,Math.PI*2);ctx.fill();ctx.restore();}
     for(var dmi=driftMarks.length-1;dmi>=0;dmi--){var dm=driftMarks[dmi],age=Date.now()-dm.createdAt;if(age>=5000){driftMarks.splice(dmi,1);continue;}if(!inView(dm.x,dm.y,35))continue;ctx.save();ctx.globalAlpha=Math.max(0,1-age/5000)*.62;ctx.translate(dm.x,dm.y);ctx.rotate(dm.dir||0);ctx.strokeStyle='#252525';ctx.lineWidth=4;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(-7,-12);ctx.lineTo(7,-12);ctx.moveTo(-7,12);ctx.lineTo(7,12);ctx.stroke();ctx.restore();}
 
     if (inView(SPAWN_X, SPAWN_Y, SPAWN_SAFE_RADIUS + 20)) {
@@ -2645,7 +2645,7 @@
       var rSkin = getSkin(rp.skin || 'default');
       var rFaceLevel=Number(rp.smokeFaceLevel)||0;var rFaceTint=rFaceLevel>6?'#754078':rFaceLevel>3.5?'#d85b62':null;
       var rBob = rp.moving ? Math.sin(Date.now()/100)*1.5 : 0;
-      if(rp.mounted){ctx.save();ctx.translate(rp.x,rp.y);if(rp.mounted==='bike'&&rp.bikeStunt){ctx.rotate(-0.48);ctx.translate(0,-5);}ctx.font=rp.mounted==='bike'?'34px sans-serif':'38px sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(rp.mounted==='bike'?'🏍️':'🚗',0,0);ctx.restore();}
+      if(rp.mounted){ctx.save();ctx.translate(rp.x,rp.y);if(rp.mounted==='bike'&&rp.bikeStunt){ctx.rotate(0.52);ctx.translate(-9,-5);}else if(rp.mounted==='car'&&rp.driftActive){ctx.rotate(0.12);}ctx.font=rp.mounted==='bike'?'34px sans-serif':'38px sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(rp.mounted==='bike'?'🏍️':'🚗',0,0);ctx.restore();}
       else {drawHumanSprite(rp.x,rp.y,rp.dir||0,rSkin,1,!!rp.moving,rFaceTint,!!rp.smoking,rp.danceUntil>Date.now()?rp.dance:0);if(rp.selected===1)drawPistolInHand(rp.x,rp.y,rp.dir||0);if(rp.smoking)drawCigaretteInHand(rp.x,rp.y);}
       if(rp.meleeAt&&Date.now()-rp.meleeAt<MELEE_DURATION*1000){var ma=rp.meleeDir||rp.dir||0;ctx.strokeStyle='rgba(255,255,200,.75)';ctx.lineWidth=5;ctx.beginPath();ctx.arc(rp.x,rp.y,38,ma-Math.PI*.55,ma+Math.PI*.55);ctx.stroke();}
       ctx.fillStyle = '#000'; ctx.fillRect(rp.x - 15, rp.y + rBob - 27, 30, 4);
@@ -2662,7 +2662,7 @@
     for(var sci=0;sci<smokeClouds.length;sci++){var sc=smokeClouds[sci],age=(Date.now()-sc.created)/1000,fade=Math.max(0,1-age/sc.life),pow=sc.strength||1;if(!inView(sc.x,sc.y,150))continue;ctx.save();ctx.globalAlpha=.24*fade;ctx.fillStyle='#d5dcda';for(var puff=0;puff<Math.ceil(pow*2);puff++){var drift=age*(9+puff*3),rad=(10+puff*4+age*5)*pow*.72;ctx.beginPath();ctx.arc(sc.x+Math.sin(age*1.7+puff)*12+drift*.25,sc.y-drift-puff*9,rad,0,Math.PI*2);ctx.fill();}ctx.restore();}
     drawAuraGlow();
     if (player.hp > 0) {
-      if(inventory.mounted){ctx.save();ctx.translate(player.x,player.y);if(inventory.mounted==='bike'&&player.bikeStunt){ctx.rotate(-0.48);ctx.translate(0,-5);}ctx.font=inventory.mounted==='bike'?'34px sans-serif':'38px sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(inventory.mounted==='bike'?'🏍️':'🚗',0,0);ctx.restore();}
+      if(inventory.mounted){ctx.save();ctx.translate(player.x,player.y);if(inventory.mounted==='bike'&&player.bikeStunt){ctx.rotate(0.52);ctx.translate(-9,-5);}else if(inventory.mounted==='car'&&player.driftActive){ctx.rotate(0.12);}ctx.font=inventory.mounted==='bike'?'34px sans-serif':'38px sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(inventory.mounted==='bike'?'🏍️':'🚗',0,0);ctx.restore();}
       var skin = getSkin(save.currentSkin);
       var bob = 0;
       var px = player.x, py = player.y;
@@ -2808,7 +2808,7 @@
     ctx.rotate(tilt);ctx.strokeStyle='#282421';ctx.lineWidth=5;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(-3,7);ctx.lineTo(-5+legL,15);ctx.moveTo(4,7);ctx.lineTo(6+legR,15);ctx.stroke();
     ctx.fillStyle=skin.accent;ctx.fillRect(-8+legL,13,7,4);ctx.fillRect(3+legR,13,7,4);
     ctx.fillStyle=skin.body;ctx.strokeStyle=skin.outline;ctx.lineWidth=1.8;roundRect(-8,-7,16,17,5);ctx.fill();ctx.stroke();
-    ctx.strokeStyle=skin.body;ctx.lineWidth=4;ctx.beginPath();ctx.moveTo(-7,-3);ctx.lineTo(-12,armL);if(smoking&&!active){ctx.moveTo(7,-3);ctx.lineTo(12,-5);ctx.lineTo(12,-12);}else{ctx.moveTo(7,-3);ctx.lineTo(12,armR);}ctx.stroke();
+    ctx.strokeStyle=skin.body;ctx.lineWidth=4;ctx.beginPath();ctx.moveTo(-7,-3);ctx.lineTo(-12,armL);if(smoking){ctx.moveTo(7,-3);ctx.lineTo(12,-5);ctx.lineTo(12,-12);}else{ctx.moveTo(7,-3);ctx.lineTo(12,armR);}ctx.stroke();
     ctx.fillStyle=faceColor||'#bd8968';ctx.beginPath();ctx.arc(0,-13,7,0,Math.PI*2);ctx.fill();ctx.strokeStyle=skin.outline;ctx.lineWidth=1.5;ctx.stroke();
     ctx.fillStyle=skin.accent;ctx.beginPath();ctx.arc(0,-16,7,Math.PI,Math.PI*2);ctx.fill();
     ctx.fillStyle='#2b211b';ctx.beginPath();ctx.arc(3,-13,1,0,Math.PI*2);ctx.fill();ctx.restore();
@@ -2881,7 +2881,7 @@
     else { joystick.dx = dx / maxDist; joystick.dy = dy / maxDist; }
   }
   function startDance(type){if(inventory.mounted){toast('Выйди из транспорта, чтобы танцевать',true);return;}player.dance=Math.max(1,Math.min(5,Math.floor(type)||1));player.danceUntil=Date.now()+6500;toast(['','🕺 Танец 1','💃 Танец 2','🪩 Танец 3','🤸 Танец 4','🎉 Танец 5'][player.dance]);}
-  function updateMobileVehicleAction(){var b=document.getElementById('mobileVehicleAction');if(!b)return;if(inventory.mounted==='bike'){b.style.display='flex';b.innerHTML=(player.bikeStunt?'🛞':'🏍️')+'<small>'+(player.bikeStunt?'Станты ВКЛ':'Станты')+'</small>';}else if(inventory.mounted==='car'){b.style.display='flex';b.innerHTML=(player.driftActive?'💨':'🚗')+'<small>'+(player.driftActive?'Дрифт ВКЛ':'Дрифт')+'</small>';}else b.style.display='none';}
+  var mobileVehicleActionState='';function updateMobileVehicleAction(){var b=document.getElementById('mobileVehicleAction');if(!b)return;var state=inventory.mounted==='bike'?(player.bikeStunt?'bike-on':'bike-off'):inventory.mounted==='car'?(player.driftActive?'car-on':'car-off'):'hidden';if(state===mobileVehicleActionState)return;mobileVehicleActionState=state;if(state==='bike-on'||state==='bike-off'){b.style.display='flex';b.innerHTML=(player.bikeStunt?'🛞':'🏍️')+'<small>'+(player.bikeStunt?'Станты ВКЛ':'Станты')+'</small>';}else if(state==='car-on'||state==='car-off'){b.style.display='flex';b.innerHTML=(player.driftActive?'💨':'🚗')+'<small>'+(player.driftActive?'Дрифт ВКЛ':'Дрифт')+'</small>';}else b.style.display='none';}
   var mobileAttack=document.getElementById('mobileAttack');
   mobileAttack.addEventListener('pointerdown',function(e){e.preventDefault();btnState.attack=true;});
   ['pointerup','pointercancel','pointerleave'].forEach(function(ev){mobileAttack.addEventListener(ev,function(){btnState.attack=false;});});
