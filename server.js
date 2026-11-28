@@ -1,4 +1,3 @@
-
 'use strict';
 
 const http = require('http');
@@ -74,6 +73,25 @@ const MELEE_COOLDOWN_MS = 450;
 const BULLET_COOLDOWN_MS = 180;
 const MELEE_RANGE = 92;
 const BULLET_MAX_RANGE = 760;
+
+// Синхронизация общего состояния комнаты.
+const WORLD_SYNC_MIN_INTERVAL_MS = 400;
+const WORLD_SYNC_MAX_BYTES = 90000;
+const WORLD_LIST_LIMITS = {
+  enemies: 180,
+  trees: 600,
+  bushes: 500,
+  chests: 160,
+  groundCoins: 300,
+  medkits: 120,
+  vehicles: 100,
+  playerWalls: 250,
+  playerBeds: 100,
+  thrownItems: 120,
+  firePatches: 100,
+  smokeClouds: 160
+};
+const WORLD_LIST_KEYS = Object.keys(WORLD_LIST_LIMITS);
 
 function isInsideSpawnSafeZone(x, y, extra = 0) {
   return Math.hypot(Number(x) - SPAWN_SAFE_X, Number(y) - SPAWN_SAFE_Y)
@@ -375,19 +393,65 @@ async function saveProfileFromClient(userId, body) {
 function detachFromRoom(socket) {
   if (!socket.roomId) return;
 
-  const room = rooms.get(socket.roomId);
+  const roomId = socket.roomId;
+  const room = rooms.get(roomId);
 
   if (room) {
     delete room.players[socket.id];
-    socket.to(socket.roomId).emit('playerLeft', socket.id);
+    socket.to(roomId).emit('playerLeft', socket.id);
+
+    // Если ведущий покинул комнату, назначаем следующего игрока.
+    if (room.hostId === socket.id) {
+      room.hostId = Object.keys(room.players)[0] || null;
+
+      if (room.hostId) {
+        io.to(roomId).emit('roomHostChanged', {
+          hostId: room.hostId
+        });
+      }
+    }
 
     if (Object.keys(room.players).length === 0) {
-      rooms.delete(socket.roomId);
+      rooms.delete(roomId);
     }
   }
 
-  socket.leave(socket.roomId);
+  socket.leave(roomId);
   socket.roomId = null;
+}
+
+function cleanWorldSnapshot(data) {
+  const clean = {};
+
+  for (const key of WORLD_LIST_KEYS) {
+    if (!Array.isArray(data[key])) continue;
+
+    // Ограничиваем число элементов, чтобы клиент не мог отправить
+    // бесконечно большой массив в комнату.
+    clean[key] = data[key].slice(0, WORLD_LIST_LIMITS[key]);
+  }
+
+  clean.dayPhase = Number.isFinite(Number(data.dayPhase))
+    ? Math.max(0, Math.min(1, Number(data.dayPhase)))
+    : 0;
+
+  clean.currentWeather = ['clear', 'rain', 'storm', 'fog'].includes(data.currentWeather)
+    ? data.currentWeather
+    : 'clear';
+
+  clean.weatherTimer = Math.max(
+    0,
+    Math.min(3600, Number(data.weatherTimer) || 0)
+  );
+
+  clean.weatherDuration = Math.max(
+    1,
+    Math.min(3600, Number(data.weatherDuration) || 40)
+  );
+
+  clean.worldTime = Date.now();
+
+  return clean;
 }
 
 const server = http.createServer(async (req, res) => {
@@ -804,7 +868,8 @@ const io = new Server(server, {
       : '*',
     methods: ['GET', 'POST']
   },
-  maxHttpBufferSize: 1e5
+  // Снимки мира могут быть больше обычных сообщений Socket.IO.
+  maxHttpBufferSize: 1e6
 });
 
 io.use(async (socket, next) => {
@@ -850,7 +915,13 @@ io.on('connection', socket => {
       let room = rooms.get(roomId);
 
       if (!room) {
-        room = { players: Object.create(null) };
+        room = {
+          players: Object.create(null),
+          hostId: null,
+          worldState: null,
+          worldRevision: 0,
+          lastWorldUpdateAt: 0
+        };
         rooms.set(roomId, room);
       }
 
@@ -893,18 +964,30 @@ io.on('connection', socket => {
         hp: 100,
         alive: true,
         moving: false,
+        smoking: false,
+        mounted: null,
+        selected: 0,
         lastMeleeAt: 0,
         lastBulletAt: 0
       };
 
+      if (!room.hostId) room.hostId = socket.id;
+
       socket.emit('roomState', {
-        players: room.players
+        players: room.players,
+        hostId: room.hostId,
+        worldState: room.worldState,
+        worldRevision: room.worldRevision
       });
 
       socket.to(roomId).emit(
         'playerJoined',
         room.players[socket.id]
       );
+
+      if (room.hostId === socket.id) {
+        socket.emit('roomHostChanged', { hostId: socket.id });
+      }
     } catch (error) {
       console.error('joinRoom error:', error);
 
@@ -914,9 +997,9 @@ io.on('connection', socket => {
     }
   });
 
-  socket.on('playerUpdate', async (data = {}) => {
+  socket.on('playerUpdate', data => {
     try {
-      if (!socket.roomId) return;
+      if (!socket.roomId || !data || typeof data !== 'object') return;
 
       const room = rooms.get(socket.roomId);
       const p = room && room.players[socket.id];
@@ -931,8 +1014,12 @@ io.on('connection', socket => {
       p.x = num(data.x, 0, 5000, p.x);
       p.y = num(data.y, 0, 5000, p.y);
       p.dir = num(data.dir, -Math.PI * 2, Math.PI * 2, p.dir);
-      // HP не принимается от клиента: здоровье изменяется только серверными событиями.
       p.moving = data.moving === true;
+      p.smoking = data.smoking === true;
+      p.mounted = data.mounted === 'bike' || data.mounted === 'car'
+        ? data.mounted
+        : null;
+      p.selected = num(data.selected, 0, 7, p.selected || 0);
 
       socket.to(socket.roomId).volatile.emit(
         'playerMoved',
@@ -943,9 +1030,51 @@ io.on('connection', socket => {
     }
   });
 
+  // Только ведущий комнаты может публиковать общий снимок мира.
+  socket.on('worldState', data => {
+    try {
+      if (!socket.roomId || !data || typeof data !== 'object') return;
+
+      const room = rooms.get(socket.roomId);
+      if (!room || room.hostId !== socket.id) return;
+
+      const now = Date.now();
+
+      if (now - room.lastWorldUpdateAt < WORLD_SYNC_MIN_INTERVAL_MS) {
+        return;
+      }
+
+      let encoded;
+
+      try {
+        encoded = JSON.stringify(data);
+      } catch (_) {
+        return;
+      }
+
+      if (!encoded || Buffer.byteLength(encoded, 'utf8') > WORLD_SYNC_MAX_BYTES) {
+        return;
+      }
+
+      const clean = cleanWorldSnapshot(data);
+
+      room.worldState = clean;
+      room.worldRevision = (room.worldRevision || 0) + 1;
+      room.lastWorldUpdateAt = now;
+
+      socket.to(socket.roomId).volatile.emit('worldState', {
+        ...clean,
+        revision: room.worldRevision
+      });
+    } catch (error) {
+      console.error('worldState error:', error);
+    }
+  });
+
   socket.on('playerDamage', data => {
     try {
       if (!socket.roomId || !data || typeof data !== 'object') return;
+
       const roomId = socket.roomId;
       const room = rooms.get(roomId);
       const attacker = room && room.players[socket.id];
@@ -955,7 +1084,6 @@ io.on('connection', socket => {
       if (!attacker || !target || attacker.id === target.id) return;
       if (!attacker.alive || attacker.hp <= 0 || !target.alive || target.hp <= 0) return;
 
-      // В безопасной зоне нельзя ни атаковать, ни получать урон.
       if (isInsideSpawnSafeZone(attacker.x, attacker.y, 24) ||
           isInsideSpawnSafeZone(target.x, target.y, 24)) return;
 
@@ -980,6 +1108,7 @@ io.on('connection', socket => {
 
         const impactX = Number(data.impactX);
         const impactY = Number(data.impactY);
+
         if (!Number.isFinite(impactX) || !Number.isFinite(impactY)) return;
         if (Math.hypot(impactX - target.x, impactY - target.y) > 42) return;
         if (Math.hypot(impactX - attacker.x, impactY - attacker.y) > BULLET_MAX_RANGE) return;
@@ -1054,7 +1183,7 @@ io.on('connection', socket => {
   });
 
   socket.on('chatMessage', data => {
-    if (!socket.roomId) return;
+    if (!socket.roomId || !data || typeof data !== 'object') return;
 
     const room = rooms.get(socket.roomId);
 
