@@ -631,6 +631,7 @@ const server = http.createServer(async (req, res) => {
       const body = await readBody(req);
       const catalog = {
         ammo: { price: 100, grant: { ammo: 40 } },
+        medkit: { price: 100, grant: { heal: 40 } },
         wood: { price: 100, grant: { wood: 15 } },
         pistol: { price: 650, grant: { pistol: true } },
         grenade: { price: 180, grant: { grenades: 2 } },
