@@ -1097,6 +1097,58 @@ io.on('connection', socket => {
 
   // Только ведущий комнаты может публиковать общий снимок мира.
   // Ретрансляция игровых действий внутри одного игрового пространства.
+  // Единоразовые действия с общими объектами мира.
+  socket.on('resourceRequest', data => {
+    try {
+      const room=socket.roomId&&rooms.get(socket.roomId), player=room&&room.players[socket.id];
+      const deny=()=>socket.emit('resourceDenied',{kind:String(data&&data.kind||''),index:Number(data&&data.index)});
+      if(!room||!player||!player.alive||!room.worldState||!data)return deny();
+      const kind=data.kind==='vehicle'?'vehicle':data.kind==='tree'?'tree':'';
+      const index=Number(data.index);
+      if(!kind||!Number.isInteger(index)||index<0)return deny();
+      const list=kind==='vehicle'?room.worldState.vehicles:room.worldState.trees;
+      const item=Array.isArray(list)&&list[index];
+      if(!item|| (kind==='vehicle'?item.found:item.cut))return deny();
+      const distance=Math.hypot(Number(item.x)-player.x,Number(item.y)-player.y);
+      if(distance>(kind==='vehicle'?68:62))return deny();
+      if(kind==='vehicle'){
+        item.found=true;
+        io.to(socket.roomId).emit('worldAction',{type:'vehicleFound',index,actorId:'server'});
+        socket.emit('resourceGranted',{kind,index,vehicleType:item.type});
+      }else{
+        item.cut=true;
+        io.to(socket.roomId).emit('worldAction',{type:'treeCut',index,actorId:'server'});
+        socket.emit('resourceGranted',{kind,index,wood:3});
+      }
+    }catch(error){console.error('resourceRequest error:',error);}
+  });
+
+  socket.on('chestRequest', data => {
+    try {
+      const room=socket.roomId&&rooms.get(socket.roomId), player=room&&room.players[socket.id];
+      const index=Number(data&&data.index), deny=()=>socket.emit('chestDenied',{index});
+      if(!room||!player||!player.alive||!room.worldState||!Number.isInteger(index)||index<0)return deny();
+      const chest=room.worldState.chests&&room.worldState.chests[index];
+      if(!chest||chest.opened||Math.hypot(Number(chest.x)-player.x,Number(chest.y)-player.y)>54)return deny();
+      chest.opened=true;chest.respawnAt=Date.now()+30000;
+      io.to(socket.roomId).emit('worldAction',{type:'chestOpened',index,respawnAt:chest.respawnAt,actorId:'server'});
+      socket.emit('chestGranted',{index,respawnAt:chest.respawnAt});
+    }catch(error){console.error('chestRequest error:',error);}
+  });
+
+  socket.on('houseRequest', data => {
+    try {
+      const room=socket.roomId&&rooms.get(socket.roomId), player=room&&room.players[socket.id];
+      const index=Number(data&&data.index), deny=()=>socket.emit('houseDenied',{index});
+      if(!room||!player||!player.alive||!room.worldState||!Number.isInteger(index)||index<0)return deny();
+      const house=room.worldState.buildings&&room.worldState.buildings[index];
+      if(!house||Number(house.searchedUntil)>Date.now()||Math.hypot(Number(house.x)-player.x,Number(house.y)-player.y)>190)return deny();
+      house.searchedUntil=Date.now()+120000;
+      io.to(socket.roomId).emit('worldAction',{type:'houseSearched',index,searchedUntil:house.searchedUntil,actorId:'server'});
+      socket.emit('houseGranted',{wood:5+Math.floor(Math.random()*9),ammo:Math.random()<.6?8+Math.floor(Math.random()*15):0,grenades:Math.random()<.35?1:0,molotovs:Math.random()<.25?1:0,pistol:Math.random()<.18});
+    }catch(error){console.error('houseRequest error:',error);}
+  });
+
   // Подбор монет и аптечек атомарно подтверждает сервер.
   socket.on('pickupRequest', data => {
     try {
