@@ -702,6 +702,7 @@
 
   var socket = null, mySocketId = null, currentRoomId = null, currentSpaceMode = '';
   var remotePlayers = {}, isCoopMode = false, lastSyncTime = 0, connecting = false;
+  var isWorldHost = false, lastWorldSnapshotAt = 0, worldRevision = 0;
   var chatOpen = false, chatMessages = [];
 
   var dayPhase = 0, currentWeather = 'clear';
@@ -1173,9 +1174,20 @@
     socket.on('profileUpdated', function(data){ if (data.profile) { applyServerProfile(data.profile); updateMenuInfo(); renderShop(); } toast(data.message || 'Профиль обновлён'); });
     socket.on('roomState', function(state) {
       if (state && state.spaceType === 'server') currentSpaceMode = 'server';
+      isWorldHost = !!(state && state.hostId === mySocketId);
+      worldRevision = Number(state && state.worldRevision) || 0;
+      if (state && state.worldState) applyWorldSnapshot(state.worldState);
       remotePlayers = {};
       for (var id in state.players) if (id !== mySocketId) { remotePlayers[id] = state.players[id]; remotePlayers[id].targetX = remotePlayers[id].x; remotePlayers[id].targetY = remotePlayers[id].y; remotePlayers[id].targetDir = remotePlayers[id].dir; remotePlayers[id].lastSeen = Date.now(); }
       updatePlayersList();
+    });
+    socket.on('roomHostChanged', function(data) {
+      isWorldHost = !!(data && data.hostId === mySocketId);
+      if (isWorldHost) { lastWorldSnapshotAt = 0; toast('Вы стали ведущим мира'); }
+    });
+    socket.on('worldState', function(data) {
+      if (!data || Number(data.revision) <= worldRevision) return;
+      applyWorldSnapshot(data);
     });
     socket.on('playerJoined', function(p) {
       p.lastSeen = Date.now(); p.targetX = p.x; p.targetY = p.y; p.targetDir = p.dir; remotePlayers[p.id] = p;
@@ -1243,6 +1255,40 @@
       toast('Подключаемся к общему серверу');
     });
   }
+  function makeWorldSnapshot() {
+    return {
+      enemies: enemies, trees: trees, bushes: bushes, chests: chests,
+      groundCoins: groundCoins, medkits: medkits, vehicles: vehicles,
+      playerWalls: playerWalls, playerBeds: playerBeds, thrownItems: thrownItems,
+      firePatches: firePatches, smokeClouds: smokeClouds,
+      buildings: buildings, enemyBullets: enemyBullets,
+      dayPhase: dayPhase, currentWeather: currentWeather,
+      weatherTimer: weatherTimer, weatherDuration: weatherDuration
+    };
+  }
+  function applyWorldSnapshot(data) {
+    if (!data || typeof data !== 'object') return;
+    if (Array.isArray(data.enemies)) enemies = data.enemies;
+    if (Array.isArray(data.trees)) trees = data.trees;
+    if (Array.isArray(data.bushes)) bushes = data.bushes;
+    if (Array.isArray(data.chests)) chests = data.chests;
+    if (Array.isArray(data.groundCoins)) groundCoins = data.groundCoins;
+    if (Array.isArray(data.medkits)) medkits = data.medkits;
+    if (Array.isArray(data.vehicles)) vehicles = data.vehicles;
+    if (Array.isArray(data.playerWalls)) playerWalls = data.playerWalls;
+    if (Array.isArray(data.playerBeds)) playerBeds = data.playerBeds;
+    if (Array.isArray(data.thrownItems)) thrownItems = data.thrownItems;
+    if (Array.isArray(data.firePatches)) firePatches = data.firePatches;
+    if (Array.isArray(data.smokeClouds)) smokeClouds = data.smokeClouds;
+    if (Array.isArray(data.buildings)) buildings = data.buildings;
+    if (Array.isArray(data.enemyBullets)) enemyBullets = data.enemyBullets;
+    if (Number.isFinite(Number(data.dayPhase))) dayPhase = Number(data.dayPhase);
+    if (['clear','rain','storm','fog'].indexOf(data.currentWeather) !== -1) currentWeather = data.currentWeather;
+    if (Number.isFinite(Number(data.weatherTimer))) weatherTimer = Number(data.weatherTimer);
+    if (Number.isFinite(Number(data.weatherDuration))) weatherDuration = Number(data.weatherDuration);
+    if (Number.isFinite(Number(data.revision))) worldRevision = Math.max(worldRevision, Number(data.revision));
+  }
+
   function createRoom() {
     currentSpaceMode = 'room';
     connectSocket(function() {
@@ -1261,14 +1307,14 @@
   function leaveRoom() {
     if (socket && currentRoomId) socket.emit('leaveRoom');
     if (socket) { socket.disconnect(); socket = null; }
-    remotePlayers = {}; currentRoomId = null; mySocketId = null; isCoopMode = false; currentSpaceMode = '';
+    remotePlayers = {}; currentRoomId = null; mySocketId = null; isCoopMode = false; currentSpaceMode = ''; isWorldHost = false; worldRevision = 0;
     chatMessages = []; chatPanel.classList.remove('active'); chatOpen = false;
     chatFeed.innerHTML = '';
     adminOverlay.classList.remove('active'); adminOverlayOpen = false;
   }
   function disconnectSocket() {
     if (socket) { socket.disconnect(); socket = null; }
-    remotePlayers = {}; currentRoomId = null; mySocketId = null; currentSpaceMode = '';
+    remotePlayers = {}; currentRoomId = null; mySocketId = null; currentSpaceMode = ''; isWorldHost = false; worldRevision = 0;
   }
   function generateRoomCode() {
     var chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789', code = '';
@@ -1999,9 +2045,14 @@
       socket.emit('playerUpdate', {
         x: player.x, y: player.y, dir: player.visualDir,
         hp: player.hp, moving: player.isMoving,
-        smoking: inventory.selected === 2 || !!smokePressStarted
+        smoking: inventory.selected === 2 || !!smokePressStarted,
+        mounted: inventory.mounted || null, selected: inventory.selected
       });
       lastSyncTime = now;
+    }
+    if (isCoopMode && socket && socket.connected && isWorldHost && now - lastWorldSnapshotAt >= 500) {
+      socket.emit('worldState', makeWorldSnapshot());
+      lastWorldSnapshotAt = now;
     }
 
     var tx = Math.max(0, Math.min(WORLD_W - W, player.x - W/2));
