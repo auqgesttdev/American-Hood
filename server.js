@@ -1150,6 +1150,7 @@ io.on('connection', socket => {
       p.x = num(data.x, 0, 10000, p.x);
       p.y = num(data.y, 0, 10000, p.y);
       p.hp = num(data.hp, 0, 100, p.hp);
+      p.armor = num(data.armor, 0, 100, p.armor || 0);
       p.alive = p.hp > 0;
       p.dir = num(data.dir, -Math.PI * 2, Math.PI * 2, p.dir);
       p.moving = data.moving === true;
