@@ -1286,8 +1286,9 @@
       var best=-1,dist=45;for(var mi=0;mi<medkits.length;mi++){var md=Math.hypot(medkits[mi].x-Number(data.x),medkits[mi].y-Number(data.y));if(md<dist){dist=md;best=mi;}}
       if(best>=0){medkits[best].active=false;medkits[best].respawnAt=Number(data.respawnAt)||Date.now()+MEDKIT_RESPAWN;}
     } else if (data.type === 'enemyState' && Number.isInteger(i) && enemies[i] && data.enemy) {
-      var en=enemies[i], st=data.enemy;
+      var en=enemies[i], st=data.enemy, previousHp=Number(en.hp)||0;
       if(Number.isFinite(Number(st.hp))) en.hp=Math.max(0,Math.min(en.maxHp||500,Number(st.hp)));
+      if(previousHp>0&&en.hp<=0&&(!isCoopMode||isWorldHost)) handleEnemyDeath(en);
       if(Number.isFinite(Number(st.x))) en.x=Number(st.x);
       if(Number.isFinite(Number(st.y))) en.y=Number(st.y);
       if(typeof st.state==='string') en.state=st.state;
