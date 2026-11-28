@@ -1149,6 +1149,34 @@ io.on('connection', socket => {
     }catch(error){console.error('houseRequest error:',error);}
   });
 
+  // Ящики внутри домов: сервер выдаёт награду только одному игроку.
+  socket.on('crateRequest', data => {
+    try {
+      const room=socket.roomId&&rooms.get(socket.roomId), player=room&&room.players[socket.id];
+      const buildingIndex=Number(data&&data.buildingIndex), crateIndex=Number(data&&data.crateIndex);
+      const deny=()=>socket.emit('crateDenied',{buildingIndex,crateIndex});
+      if(!room||!player||!player.alive||!room.worldState||!Number.isInteger(buildingIndex)||!Number.isInteger(crateIndex)||buildingIndex<0||crateIndex<0)return deny();
+      const building=room.worldState.buildings&&room.worldState.buildings[buildingIndex];
+      const crate=building&&Array.isArray(building.lootCrates)&&building.lootCrates[crateIndex];
+      if(!crate||!Number.isFinite(Number(crate.x))||!Number.isFinite(Number(crate.y)))return deny();
+      const now=Date.now();
+      if(crate.looted&&Number(crate.respawnAt)>now)return deny();
+      if(Math.hypot(Number(crate.x)-player.x,Number(crate.y)-player.y)>54)return deny();
+      crate.looted=true;crate.respawnAt=now+90000;
+      const loot={
+        wood:Math.random()<.7?2+Math.floor(Math.random()*7):0,
+        ammo:Math.random()<.72?6+Math.floor(Math.random()*19):0,
+        coins:Math.random()<.65?8+Math.floor(Math.random()*33):0,
+        heal:Math.random()<.24?20:0,
+        grenades:Math.random()<.12?1:0,
+        molotovs:Math.random()<.12?1:0,
+        pistol:Math.random()<.08
+      };
+      io.to(socket.roomId).emit('worldAction',{type:'houseCrateLooted',buildingIndex,crateIndex,respawnAt:crate.respawnAt,actorId:'server'});
+      socket.emit('crateGranted',{buildingIndex,crateIndex,respawnAt:crate.respawnAt,loot});
+    }catch(error){console.error('crateRequest error:',error);}
+  });
+
   // Подбор монет и аптечек атомарно подтверждает сервер.
   socket.on('pickupRequest', data => {
     try {
@@ -1196,7 +1224,7 @@ io.on('connection', socket => {
       const room = rooms.get(socket.roomId);
       if (!room || !room.players[socket.id]) return;
       const allowed = new Set(['treeCut','vehicleFound','chestOpened','houseSearched',
-        'wallPlaced','bedPlaced','thrownItem','coinCollected','medkitCollected','enemyState','smokeCloud','playerBullet','playerMelee']);
+        'wallPlaced','bedPlaced','thrownItem','coinCollected','medkitCollected','enemyState','smokeCloud','playerBullet','playerMelee','houseCrateLooted']);
       if (!allowed.has(data.type)) return;
       const encoded = JSON.stringify(data);
       if (!encoded || Buffer.byteLength(encoded, 'utf8') > 8000) return;
