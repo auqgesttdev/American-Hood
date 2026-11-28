@@ -2042,7 +2042,6 @@
                 e.lastSeenX = player.x; e.lastSeenY = player.y;
                 addParticles(e.x, e.y, '#e74c3c', 6, 130);
                 if (wasAlive && e.hp <= 0) handleEnemyDeath(e);
-            sendEnemyState(e);
                 sendEnemyState(e);
                 var kx = Math.cos(ang)*24, ky = Math.sin(ang)*24;
                 if (!e.isBoss) {
@@ -2195,6 +2194,7 @@
             e.lastSeenX = player.x; e.lastSeenY = player.y;
             addParticles(e.x, e.y, '#e74c3c', 8, 150);
             if (wasAlive && e.hp <= 0) handleEnemyDeath(e);
+            sendEnemyState(e);
             remove = true; break;
           }
         }
