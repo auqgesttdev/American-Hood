@@ -1256,6 +1256,10 @@
       toast('Подключаемся к общему серверу');
     });
   }
+  function sendEnemyState(enemy) {
+    if (!enemy) return;
+    sendWorldAction('enemyState',{index:enemies.indexOf(enemy),enemy:{hp:enemy.hp,x:enemy.x,y:enemy.y,state:enemy.state,lastSeenX:enemy.lastSeenX,lastSeenY:enemy.lastSeenY,respawnAt:enemy.respawnAt||0}});
+  }
   function sendWorldAction(type, details) {
     if (isCoopMode && socket && socket.connected) socket.emit('worldAction', Object.assign({ type:type }, details || {}));
   }
@@ -1274,6 +1278,15 @@
     } else if (data.type === 'medkitCollected') {
       var best=-1,dist=45;for(var mi=0;mi<medkits.length;mi++){var md=Math.hypot(medkits[mi].x-Number(data.x),medkits[mi].y-Number(data.y));if(md<dist){dist=md;best=mi;}}
       if(best>=0){medkits[best].active=false;medkits[best].respawnAt=Number(data.respawnAt)||Date.now()+MEDKIT_RESPAWN;}
+    } else if (data.type === 'enemyState' && Number.isInteger(i) && enemies[i] && data.enemy) {
+      var en=enemies[i], st=data.enemy;
+      if(Number.isFinite(Number(st.hp))) en.hp=Math.max(0,Math.min(en.maxHp||500,Number(st.hp)));
+      if(Number.isFinite(Number(st.x))) en.x=Number(st.x);
+      if(Number.isFinite(Number(st.y))) en.y=Number(st.y);
+      if(typeof st.state==='string') en.state=st.state;
+      if(Number.isFinite(Number(st.lastSeenX))) en.lastSeenX=Number(st.lastSeenX);
+      if(Number.isFinite(Number(st.lastSeenY))) en.lastSeenY=Number(st.lastSeenY);
+      en.respawnAt=Number(st.respawnAt)||0;
     }
   }
 
@@ -2029,6 +2042,8 @@
                 e.lastSeenX = player.x; e.lastSeenY = player.y;
                 addParticles(e.x, e.y, '#e74c3c', 6, 130);
                 if (wasAlive && e.hp <= 0) handleEnemyDeath(e);
+            sendEnemyState(e);
+                sendEnemyState(e);
                 var kx = Math.cos(ang)*24, ky = Math.sin(ang)*24;
                 if (!e.isBoss) {
                   if (!collidesWithBuilding(e.x + kx, e.y, e.r)) e.x += kx;
