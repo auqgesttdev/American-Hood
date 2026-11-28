@@ -1200,7 +1200,7 @@
       else if(data.kind==='vehicle'){inventory.lastFoundVehicle=data.vehicleType;if(data.vehicleType==='bike')inventory.bike++;else inventory.car++;toast(data.vehicleType==='bike'?'🏍️ Мотоцикл добавлен':'🚗 Машина добавлена');}
       refreshInventoryUI();
     });
-    socket.on('chestGranted', function(data) {if(!data)return;delete pendingCoopObjects['chest:'+data.index];var chest=chests[Number(data.index)];if(chest)openChest(chest,true);});
+    socket.on('chestGranted', function(data) {if(!data)return;delete pendingCoopObjects['chest:'+data.index];var chest=chests[Number(data.index)];if(chest)openChest(chest,true,data.respawnAt);});
     socket.on('houseGranted', function(data) {if(!data)return;delete pendingCoopObjects['house:'+data.index];inventory.wood+=Number(data.wood)||0;player.ammo+=Number(data.ammo)||0;inventory.grenades+=Number(data.grenades)||0;inventory.molotovs+=Number(data.molotovs)||0;if(data.pistol){inventory.pistol=true;player.hasRifle=true;}refreshInventoryUI();toast('🔎 Обыск завершён: +'+(Number(data.wood)||0)+' дерева'+(data.ammo?' · +'+data.ammo+' патронов':'')+' · дом обновится позже');});
     socket.on('pickupGranted', function(data) {
       if(data&&data.key)delete pendingCoopPickups[data.key];
@@ -1932,9 +1932,9 @@
       }
     }
   }
-  function openChest(c, confirmed) {
+  function openChest(c, confirmed, serverRespawnAt) {
     if(isCoopMode&&!confirmed){requestCoopChest(chests.indexOf(c));return;}
-    c.opened = true; c.respawnAt = Date.now() + RESPAWN_TIME;
+    c.opened = true; c.respawnAt = Number(serverRespawnAt) || (Date.now() + RESPAWN_TIME);
     if(!isCoopMode)sendWorldAction('chestOpened',{index:chests.indexOf(c),respawnAt:c.respawnAt});
     playChest(); addParticles(c.x, c.y, c.rare ? '#d88cff' : '#ffd700', c.rare ? 26 : 15, c.rare ? 220 : 160);
     var ammo = 6 + Math.floor(Math.random() * 8); player.ammo += ammo;
