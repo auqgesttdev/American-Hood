@@ -1190,6 +1190,13 @@
       applyWorldSnapshot(data);
     });
     socket.on('worldAction', function(data) { applyWorldAction(data); });
+    socket.on('pickupDenied', function(data) { /* cooldown key remains briefly to prevent request spam */ });
+    socket.on('pickupGranted', function(data) {
+      if(data&&data.key)delete pendingCoopPickups[data.key];
+      if(!data)return;
+      if(data.type==='coin'){save.coins+=Math.max(0,Number(data.value)||0);markDirty();addFloatText(player.x,player.y-22,'+'+data.value,'#ffd700');playCoin();}
+      else if(data.type==='medkit'){player.hp=Math.max(0,Math.min(player.maxHp,Number(data.hp)||0));addFloatText(player.x,player.y-22,'+'+(Number(data.heal)||0)+' HP','#2ecc71');playHeal();}
+    });
     socket.on('playerJoined', function(p) {
       p.lastSeen = Date.now(); p.targetX = p.x; p.targetY = p.y; p.targetDir = p.dir; remotePlayers[p.id] = p;
       toast(p.nickname + ' присоединился'); addSystemChat('👋 ' + (p.nickname || 'Игрок') + ' зашёл в комнату'); updatePlayersList();
@@ -1290,6 +1297,15 @@
     }
   }
 
+  var pendingCoopPickups = Object.create(null);
+  function requestCoopPickup(type,x,y) {
+    if (!isCoopMode || !socket || !socket.connected) return false;
+    var key=type+':'+Math.round(x)+':'+Math.round(y), now=Date.now();
+    if(pendingCoopPickups[key] && now-pendingCoopPickups[key]<600)return true;
+    pendingCoopPickups[key]=now;
+    socket.emit('pickupRequest',{type:type,x:x,y:y,key:key});
+    return true;
+  }
   function makeWorldSnapshot() {
     return {
       enemies: enemies, trees: trees, bushes: bushes, chests: chests,
@@ -1842,6 +1858,7 @@
     }
   }
   function handleEnemyDeath(e) {
+    if (isCoopMode && !isWorldHost) { e.hp = 0; return; }
     if (isCoopMode && socket && socket.connected) socket.emit('playerKill', { target: e.isBoss ? 'босса' : (e.nickname || 'бота') });
     if (e.isBoss) {
       e.respawnAt = Date.now() + BOSS_RESPAWN_TIME;
@@ -2121,17 +2138,22 @@
       }
     }
 
-    for(var eb=enemyBullets.length-1;eb>=0;eb--){
-      var shot=enemyBullets[eb];shot.x+=shot.dx*shot.speed*dt;shot.y+=shot.dy*shot.speed*dt;shot.life-=dt;
-      if(shot.life<=0){enemyBullets.splice(eb,1);continue;}
-      if(player.hp>0&&Math.hypot(shot.x-player.x,shot.y-player.y)<player.r+shot.r&&!isInSpawnSafeZone(player.x,player.y)){
-        if(!adminState.godMode){player.hp-=shot.damage;lastDamageCause='пистолета бота';player.damageFlash=.2;playDamage();}
-        enemyBullets.splice(eb,1);
+    if (!isCoopMode || isWorldHost) {
+      for(var eb=enemyBullets.length-1;eb>=0;eb--){var shot=enemyBullets[eb];shot.x+=shot.dx*shot.speed*dt;shot.y+=shot.dy*shot.speed*dt;shot.life-=dt;
+        if(shot.life<=0){enemyBullets.splice(eb,1);continue;}
+        var hitTarget=false;
+        if(player.hp>0&&Math.hypot(shot.x-player.x,shot.y-player.y)<player.r+shot.r&&!isInSpawnSafeZone(player.x,player.y)){
+          if(!adminState.godMode){player.hp-=shot.damage;lastDamageCause='пистолета бота';player.damageFlash=.2;playDamage();}
+          hitTarget=true;
+        } else if(isCoopMode) {
+          for(var erid in remotePlayers){var erp=remotePlayers[erid];if(erp.hp>0&&Math.hypot(shot.x-erp.x,shot.y-erp.y)<18&&!isInSpawnSafeZone(erp.x,erp.y)){socket.emit('npcDamage',{targetId:erid,damage:shot.damage,cause:'пистолета бота'});hitTarget=true;break;}}
+        }
+        if(hitTarget)enemyBullets.splice(eb,1);
       }
+      for(var ti=thrownItems.length-1;ti>=0;ti--){var th=thrownItems[ti];th.x+=th.dx*th.speed*dt;th.y+=th.dy*th.speed*dt;th.fuse-=dt;th.life-=dt;
+        if(th.fuse<=0){var radius=th.type==='grenade'?112:88;for(var te=0;te<enemies.length;te++){var en=enemies[te],dd=Math.hypot(en.x-th.x,en.y-th.y);if(en.hp>0&&dd<radius){var was=en.hp>0;en.hp-=th.type==='grenade'?100:24;en.state='aggro';en.lastSeenX=player.x;en.lastSeenY=player.y;addParticles(en.x,en.y,th.type==='grenade'?'#ff9b35':'#ff5b22',12,180);if(was&&en.hp<=0)handleEnemyDeath(en);sendEnemyState(en);}}if(th.type==='molotov')firePatches.push({x:th.x,y:th.y,life:6});else addParticles(th.x,th.y,'#ff9b35',28,260);thrownItems.splice(ti,1);}}
+      for(var fi=firePatches.length-1;fi>=0;fi--){var fp=firePatches[fi];fp.life-=dt;if(fp.life<=0){firePatches.splice(fi,1);continue;}for(var fe=0;fe<enemies.length;fe++){var foe=enemies[fe];if(foe.hp>0&&Math.hypot(foe.x-fp.x,foe.y-fp.y)<65){foe.hp-=dt*12;if(foe.hp<=0)handleEnemyDeath(foe);sendEnemyState(foe);}}}
     }
-    for(var ti=thrownItems.length-1;ti>=0;ti--){var th=thrownItems[ti];th.x+=th.dx*th.speed*dt;th.y+=th.dy*th.speed*dt;th.fuse-=dt;th.life-=dt;
-      if(th.fuse<=0){var radius=th.type==='grenade'?112:88;for(var te=0;te<enemies.length;te++){var en=enemies[te],dd=Math.hypot(en.x-th.x,en.y-th.y);if(en.hp>0&&dd<radius){var was=en.hp>0;en.hp-=th.type==='grenade'?100:24;en.state='aggro';en.lastSeenX=player.x;en.lastSeenY=player.y;addParticles(en.x,en.y,th.type==='grenade'?'#ff9b35':'#ff5b22',12,180);if(was&&en.hp<=0)handleEnemyDeath(en);}}if(th.type==='molotov')firePatches.push({x:th.x,y:th.y,life:6});else addParticles(th.x,th.y,'#ff9b35',28,260);thrownItems.splice(ti,1);}}
-    for(var fi=firePatches.length-1;fi>=0;fi--){var fp=firePatches[fi];fp.life-=dt;if(fp.life<=0){firePatches.splice(fi,1);continue;}for(var fe=0;fe<enemies.length;fe++){var foe=enemies[fe];if(foe.hp>0&&Math.hypot(foe.x-fp.x,foe.y-fp.y)<65){foe.hp-=dt*12;if(foe.hp<=0)handleEnemyDeath(foe);}}}
     for (var i = bullets.length - 1; i >= 0; i--) {
       var b = bullets[i];
       b.x += b.dx * b.speed * dt; b.y += b.dy * b.speed * dt; b.life -= dt;
@@ -2180,11 +2202,8 @@
         d = Math.hypot(c.x - player.x, c.y - player.y);
       }
       if (d < player.r + 14 && alive) {
-        save.coins += c.value; markDirty();
-        addFloatText(c.x, c.y - 20, '+' + c.value, '#ffd700');
-        addParticles(c.x, c.y, '#ffd700', 4, 100); playCoin();
-        sendWorldAction('coinCollected',{x:c.x,y:c.y,value:c.value});
-        groundCoins.splice(i, 1);
+        if (isCoopMode) requestCoopPickup('coin',c.x,c.y);
+        else { save.coins += c.value; markDirty(); addFloatText(c.x,c.y-20,'+'+c.value,'#ffd700'); addParticles(c.x,c.y,'#ffd700',4,100); playCoin(); groundCoins.splice(i,1); }
       }
     }
 
@@ -2197,11 +2216,8 @@
       if (!alive) continue;
       var d = Math.hypot(m.x - player.x, m.y - player.y);
       if (d < player.r + 20 && player.hp < player.maxHp) {
-        var heal = Math.min(40, player.maxHp - player.hp); player.hp += heal;
-        addFloatText(m.x, m.y - 20, '+' + heal + ' HP', '#2ecc71');
-        addParticles(m.x, m.y, '#2ecc71', 8, 130); playHeal();
-        m.active = false; m.respawnAt = Date.now() + MEDKIT_RESPAWN;
-        sendWorldAction('medkitCollected',{x:m.x,y:m.y,respawnAt:m.respawnAt});
+        if (isCoopMode) requestCoopPickup('medkit',m.x,m.y);
+        else { var heal=Math.min(40,player.maxHp-player.hp);player.hp+=heal;addFloatText(m.x,m.y-20,'+'+heal+' HP','#2ecc71');addParticles(m.x,m.y,'#2ecc71',8,130);playHeal();m.active=false;m.respawnAt=Date.now()+MEDKIT_RESPAWN; }
       }
     }
 
