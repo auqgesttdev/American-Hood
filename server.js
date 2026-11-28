@@ -1145,7 +1145,7 @@ io.on('connection', socket => {
       if(!house||Number(house.searchedUntil)>Date.now()||Math.hypot(Number(house.x)-player.x,Number(house.y)-player.y)>190)return deny();
       house.searchedUntil=Date.now()+120000;
       io.to(socket.roomId).emit('worldAction',{type:'houseSearched',index,searchedUntil:house.searchedUntil,actorId:'server'});
-      socket.emit('houseGranted',{wood:5+Math.floor(Math.random()*9),ammo:Math.random()<.6?8+Math.floor(Math.random()*15):0,grenades:Math.random()<.35?1:0,molotovs:Math.random()<.25?1:0,pistol:Math.random()<.18});
+      socket.emit('houseGranted',{index,wood:5+Math.floor(Math.random()*9),ammo:Math.random()<.6?8+Math.floor(Math.random()*15):0,grenades:Math.random()<.35?1:0,molotovs:Math.random()<.25?1:0,pistol:Math.random()<.18});
     }catch(error){console.error('houseRequest error:',error);}
   });
 
