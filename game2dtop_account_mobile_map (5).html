@@ -158,6 +158,8 @@
 #mobileActions{display:none;position:absolute;right:10px;bottom:88px;z-index:8;gap:7px;pointer-events:none;flex-wrap:wrap;width:142px;justify-content:flex-end}
 #mobileActions button{pointer-events:auto;width:62px;height:58px;border-radius:50%;border:2px solid #fff9;background:rgba(35,65,35,.88);color:#fff;font-weight:bold;font-size:17px;touch-action:none;box-shadow:0 2px 8px #0008}
 #mobileActions small{font-size:9px}
+  #emoteMenu{display:none;position:absolute;right:12px;bottom:250px;z-index:45;flex-direction:column;gap:6px;padding:8px;background:rgba(9,18,12,.96);border:1px solid #d5c18b;border-radius:12px;box-shadow:0 6px 20px #000b}
+  #emoteMenu button{min-width:132px;padding:10px 12px;border:1px solid #81936f;border-radius:9px;background:#304b31;color:#fff;font-weight:bold;text-align:left;touch-action:manipulation}
 @media (pointer:coarse),(max-width:800px){#mobileActions{display:flex}#inventoryBar{bottom:max(8px,env(safe-area-inset-bottom));gap:3px;padding:4px}.inv-slot{width:clamp(48px,16vw,58px);height:56px}.toast{bottom:155px;font-size:13px;padding:9px 14px}#chatFeed{bottom:78px;width:42vw;max-height:90px}}
 </style>
 
@@ -232,8 +234,12 @@
   <div id="mobileActions" aria-label="Игровые действия">
     <button type="button" id="mobileAttack" aria-label="Атаковать">⚔<small>Атака</small></button>
     <button type="button" id="mobileBuild" aria-label="Построить стену">🧱<small>Стена</small></button>
-    <button type="button" id="mobileBed" aria-label="Поставить кровать">🛏️<small>Кровать</small></button>
+    <button type="button" id="mobileEmotes" aria-label="Эмоции">🙂<small>Эмоции</small></button>
+    <button type="button" id="mobileVehicleAction" aria-label="Действие транспорта" style="display:none">🏍️<small>Станты</small></button>
     <button type="button" id="mobileShop" aria-label="Открыть магазин">🛒<small>Магазин</small></button>
+  </div>
+  <div id="emoteMenu" aria-label="Выбор эмоции">
+    <button type="button" data-emote="1">🕺 Танец 1</button><button type="button" data-emote="2">💃 Танец 2</button><button type="button" data-emote="3">🪩 Танец 3</button><button type="button" data-emote="4">🤸 Танец 4</button><button type="button" data-emote="5">🎉 Танец 5</button>
   </div>
   <button type="button" id="smokeHoldButton" aria-label="Зажать для затяжки">💨<small>Зажми · затяжка</small></button>
   <button type="button" id="miniMapToggle" aria-label="Открыть карту"><canvas id="miniMapCanvas" width="180" height="180"></canvas><span>КАРТА</span></button>
@@ -283,10 +289,8 @@
         <button class="btn btn-small" data-action="givePistol" style="min-width:auto;padding:8px 12px;margin:0;">🔫 Пистолет</button>
         <button class="btn btn-small" data-action="giveVehicles" style="min-width:auto;padding:8px 12px;margin:0;">🏍️🚗 Транспорт</button>
         <button class="btn btn-small" data-action="giveWood" style="min-width:auto;padding:8px 12px;margin:0;">🪵 +30 дерева</button>
-        <button class="btn btn-small" data-action="giveBed" style="min-width:auto;padding:8px 12px;margin:0;">🛏️ Кровать</button>
         <button class="btn btn-small" data-action="giveThrowables" style="min-width:auto;padding:8px 12px;margin:0;">💣 Гранаты + Молотов</button>
         <button class="btn btn-small" data-action="unlockCharacters" style="min-width:auto;padding:8px 12px;margin:0;">🧑‍🤝‍🧑 Разблокировать персонажей</button>
-        <button class="btn btn-small" data-action="resourceEvent" style="min-width:auto;padding:8px 12px;margin:0;">🎁 Ресурсный ивент</button>
         <button class="btn btn-small" data-action="addCoins" style="min-width:auto; padding:8px 12px; margin:0;">🪙 +1000</button>
         <button class="btn btn-small" data-action="teleport" style="min-width:auto; padding:8px 12px; margin:0;">📍 В центр</button>
         <button class="btn btn-small" data-action="unlockAuras" style="min-width:auto; padding:8px 12px; margin:0;">🔓 Все ауры</button>
@@ -402,7 +406,7 @@
     </div>
   </div>
 
-  <div id="controlsScreen" class="screen"><div class="screen-header"><button class="btn btn-small btn-back" id="controlsBack">← Назад</button></div><div class="title">🎮 Управление</div><div style="max-width:480px;width:100%;background:#0006;padding:18px;border-radius:14px;line-height:1.8"><b>Телефон</b><br>Левая половина экрана — виртуальный джойстик для движения.<br>⚔ — удерживай для атаки; 🧱 — построить стену (нужно 3 дерева).<br>Подбор деревьев, транспорта, монет и предметов происходит автоматически при приближении.<br>Слоты снизу — выбор предмета; выбери 💨, затем зажми появившуюся кнопку затяжки: чем дольше держишь, тем больше пара; нажми слот транспорта, чтобы сесть или переключиться между машиной и мотоциклом; V — выйти.<br><br><b>Компьютер</b><br>WASD / стрелки — движение; мышь — направление атаки; пробел — атака.<br>1–7 — выбор слотов; B — построить стену; N — поставить полученную кровать; R — отдохнуть у кровати; 6 — граната; 7 — Молотов; V — выйти из транспорта.<br>Подбор предметов, деревьев и лута из домашних ящиков автоматический. Три магазина отмечены на карте оранжевыми значками: подойди и нажми E (на телефоне — кнопку магазина).<br><br><b>Предметы и транспорт</b><br>Подойдите к дереву, чтобы получить 3 дерева. За 3 дерева можно построить стену. Машина и мотоцикл находятся в одном слоте транспорта: если есть оба, повторное нажатие переключает тип; V — выйти. Кровать выдается администратором, N или кнопка 🛏 ставит её; кнопка 🔎/F обыскивает дома, лут обновляется через один игровой день; 6/7 выбирают метательное оружие; атака бросает его. N ставит её, R рядом восстанавливает здоровье. Длительность удержания регулирует объём пара. Пять затяжек подряд наносят 10 урона; серия сбрасывается после перерыва. Админ: ⚡ удваивает скорость, 🧹 удаляет поставленные стены и кровати.</div></div>
+  <div id="controlsScreen" class="screen"><div class="screen-header"><button class="btn btn-small btn-back" id="controlsBack">← Назад</button></div><div class="title">🎮 Управление</div><div style="max-width:480px;width:100%;background:#0006;padding:18px;border-radius:14px;line-height:1.8"><b>Телефон</b><br>Левая половина экрана — виртуальный джойстик для движения.<br>⚔ — удерживай для атаки; 🧱 — построить стену (нужно 3 дерева).<br>Подбор деревьев, транспорта, монет и предметов происходит автоматически при приближении.<br>Слоты снизу — выбор предмета; выбери 💨, затем зажми появившуюся кнопку затяжки: чем дольше держишь, тем больше пара; нажми слот транспорта, чтобы сесть или переключиться между машиной и мотоциклом; V — выйти.<br><br><b>Компьютер</b><br>WASD / стрелки — движение; мышь — направление атаки; пробел — атака.<br>1–7 — выбор слотов; B — построить стену; N — поставить полученную кровать; R — отдохнуть у кровати; 6 — граната; 7 — Молотов; V — выйти из транспорта.<br>Подбор предметов, деревьев и лута из домашних ящиков автоматический. Три магазина отмечены на карте оранжевыми значками: подойди и нажми E (на телефоне — кнопку магазина).<br><br><b>Предметы и транспорт</b><br>Подойдите к дереву, чтобы получить 3 дерева. За 3 дерева можно построить стену. Машина и мотоцикл находятся в одном слоте транспорта: если есть оба, повторное нажатие переключает тип; V — выйти. кнопка 🔎/F обыскивает дома, лут обновляется через один игровой день; 6/7 выбирают метательное оружие; атака бросает его. Длительность удержания регулирует объём пара. Пять затяжек подряд наносят 10 урона; серия сбрасывается после перерыва. Админ: ⚡ удваивает скорость, 🧹 удаляет поставленные стены.</div></div>
 
   <div id="creatorScreen" class="screen">
     <div class="screen-header">
@@ -742,9 +746,9 @@
   var enemies = [], trees = [], bushes = [], chests = [], bullets = [];
   var grasses = [], flowers = [], rocks = [], buildings = [];
   var groundCoins = [], medkits = [], floatTexts = [], particles = [];
-  var vehicles = [], playerWalls = [], enemyBullets = [], playerBeds = [];
+  var vehicles = [], playerWalls = [], enemyBullets = [], driftMarks = [];
   var shops = [{id:'west',name:'Западный магазин',x:2100,y:2500},{id:'east',name:'Восточный магазин',x:7900,y:2500},{id:'south',name:'Южный магазин',x:5000,y:8200}];
-  var inventory = { pistol:false, bike:0, car:0, wood:0, bed:false, grenades:0, molotovs:0, cigarette:true, selected:0, mounted:null, actionCooldown:0, interactCooldown:0, smokeCooldown:0, smokeStreak:0, lastSmokeAt:0, lastFoundVehicle:'car' };
+  var inventory = { pistol:false, bike:0, car:0, wood:0, grenades:0, molotovs:0, cigarette:true, selected:0, mounted:null, actionCooldown:0, interactCooldown:0, smokeCooldown:0, smokeStreak:0, lastSmokeAt:0, lastFoundVehicle:'car' };
   var thrownItems = [], firePatches = [], smokeHeldVisual = 0, smokeFaceLevel = 0, smokeFaceTimer = 0;
   var smokeClouds = [];
 
@@ -978,7 +982,8 @@
       html += '<div class="admin-player-row">';
       html += '<div class="admin-player-name">👤 ' + escapeHtml(rp.nickname || 'Игрок') + '</div>';
       html += '<div style="display:flex; gap:4px; flex-wrap:wrap;">';
-      html += '<button class="btn btn-small" data-player-action="teleport" data-player-id="' + id + '" style="padding:6px 10px; font-size:12px; min-width:auto; margin:0; background:#2980b9; box-shadow:0 3px 0 #1a5070;">📍 ТП</button>';
+      html += '<button class="btn btn-small" data-player-action="teleport" data-player-id="' + id + '" style="padding:6px 10px; font-size:12px; min-width:auto; margin:0; background:#2980b9; box-shadow:0 3px 0 #1a5070;">📍 К игроку</button>';
+      html += '<button class="btn btn-small" data-player-action="teleportToMe" data-player-id="' + id + '" style="padding:6px 10px; font-size:12px; min-width:auto; margin:0; background:#27ae60; box-shadow:0 3px 0 #1a6a3a;">⬅ К админу</button>';
       html += '<button class="btn btn-small" data-player-action="coins" data-player-id="' + id + '" style="padding:6px 10px; font-size:12px; min-width:auto; margin:0; background:#e67e22; box-shadow:0 3px 0 #a05a10;">🪙 +100</button>';
       html += '<button class="btn btn-small" data-player-action="kick" data-player-id="' + id + '" style="padding:6px 10px; font-size:12px; min-width:auto; margin:0; background:#f39c12; box-shadow:0 3px 0 #b06f00;">👢 Кик</button>';
       html += '<button class="btn btn-small" data-player-action="ban" data-player-id="' + id + '" style="padding:6px 10px; font-size:12px; min-width:auto; margin:0; background:#c0392b; box-shadow:0 3px 0 #6a1a10;">🚫 Бан</button>';
@@ -1004,10 +1009,8 @@
       player.hasRifle = true; player.ammo += 100; toast('Ружьё и 100 патронов');
     } else if (action === 'giveAmmo') {
       player.ammo += 100; toast('+100 патронов');
-    } else if (action === 'giveBed') { inventory.bed=true; refreshInventoryUI(); toast('🛏️ Кровать получена. Нажми N или кнопку кровати, чтобы поставить её');
     } else if (action === 'giveThrowables') { inventory.grenades+=5;inventory.molotovs+=5;refreshInventoryUI();toast('💣 Выдано: 5 гранат и 5 коктейлей Молотова');
     } else if (action === 'unlockCharacters') { save.unlockedSkins=SKINS.map(function(sk){return sk.id;});markDirty();renderShop();toast('🧑‍🤝‍🧑 Все персонажи разблокированы');
-    } else if (action === 'resourceEvent') { inventory.wood+=50;player.ammo+=100;inventory.grenades+=3;inventory.molotovs+=3;refreshInventoryUI();toast('🎁 Ресурсный ивент: вам выданы +50 дерева, +100 патронов, +3 гранаты и +3 Молотова');
     } else if (action === 'givePistol') { inventory.pistol=true; player.hasRifle=true; player.ammo+=50; refreshInventoryUI(); toast('Пистолет выдан');
     } else if (action === 'giveVehicles') { inventory.bike++; inventory.car++; refreshInventoryUI(); toast('Мотоцикл и машина выданы');
     } else if (action === 'giveWood') { inventory.wood += 30; refreshInventoryUI(); toast('+30 дерева');
@@ -1015,7 +1018,7 @@
     } else if (action === 'freeBuild') { adminState.freeBuild=!adminState.freeBuild;toast(adminState.freeBuild?'🧱 Строитель без затрат включён':'🧱 Обычная стоимость строительства');
     } else if (action === 'refillAmmo') { player.ammo=999;toast('🔋 Боезапас пополнен до 999');
     } else if (action === 'clearEnemies') { if(isCoopMode&&!isWorldHost){toast('Очистить NPC может только ведущий мира',true);return;}var removed=0;for(var cei=0;cei<enemies.length;cei++){if(enemies[cei].hp>0){enemies[cei].hp=0;handleEnemyDeath(enemies[cei]);sendEnemyState(enemies[cei]);removed++;}}toast('🧹 Устранено NPC: '+removed);
-    } else if (action === 'clearBuilds') { playerWalls.length = 0; playerBeds.length = 0; toast('🧹 Ваши стены и кровати убраны');
+    } else if (action === 'clearBuilds') { playerWalls.length = 0; toast('🧹 Ваши стены убраны');
     } else if (action === 'addCoins') {
       if (isCoopMode && socket && socket.connected) { socket.emit('adminAction', { action:'giveCoins', targetId:mySocketId, amount:1000 }); }
       else { apiRequest('/api/admin/grant-self', 'POST', { amount:1000 }).then(function(r){ applyServerProfile(r.profile); updateMenuInfo(); toast('+1000 монет'); }).catch(function(e){ toast(e.message, true); }); }
@@ -1058,7 +1061,7 @@
       camera.y = Math.max(0, Math.min(WORLD_H-H, player.y-H/2));
       toast('Телепорт к ' + (target.nickname || 'игроку')); return;
     }
-    if(action==='teleportToMe'||action==='givePistol'||action==='giveVehicles'||action==='giveWood'){toast('Это действие пока не поддерживается сервером',true);return;}
+    if(action==='givePistol'||action==='giveVehicles'||action==='giveWood'){toast('Это действие пока не поддерживается сервером',true);return;}
     socket.emit('adminAction', { action: action === 'coins' ? 'giveCoins' : action, targetId: targetId, amount: 100 });
   }
 
@@ -1247,6 +1250,8 @@
       rp.skin = data.skin; rp.moving = data.moving; rp.dir=data.dir; rp.smoking=!!data.smoking; rp.smokeFaceLevel=Math.max(0,Math.min(8,Number(data.smokeFaceLevel)||0));
       rp.mounted = data.mounted === 'bike' || data.mounted === 'car' ? data.mounted : null;
       rp.selected = Number(data.selected) || 0;
+      rp.dance = Number(data.dance)||0; rp.danceUntil=Number(data.danceUntil)||0;
+      rp.bikeStunt=!!data.bikeStunt; rp.driftActive=!!data.driftActive;
       rp.lastSeen = Date.now();
     });
     socket.on('chatMessage', function(msg) {
@@ -1315,7 +1320,7 @@
     else if (data.type === 'houseSearched' && Number.isInteger(i) && buildings[i]) buildings[i].searchedUntil = Number(data.searchedUntil) || Date.now()+DAY_CYCLE_DURATION*1000;
     else if (data.type === 'wallPlaced' && data.item && Number.isFinite(Number(data.item.x)) && Number.isFinite(Number(data.item.y))) playerWalls.push(data.item);
     else if (data.type === 'wallDamaged' && Number.isInteger(i) && playerWalls[i]) { if(data.destroyed||Number(data.hp)<=0)playerWalls.splice(i,1);else playerWalls[i].hp=Math.max(0,Number(data.hp)||0); }
-    else if (data.type === 'bedPlaced' && data.item && Number.isFinite(Number(data.item.x)) && Number.isFinite(Number(data.item.y))) playerBeds.push(data.item);
+    else if (data.type === 'driftMark' && data.item && Number.isFinite(Number(data.item.x)) && Number.isFinite(Number(data.item.y))) { driftMarks.push({x:Number(data.item.x),y:Number(data.item.y),dir:Number(data.item.dir)||0,createdAt:Date.now()});if(driftMarks.length>90)driftMarks.shift(); }
     else if (data.type === 'thrownItem' && data.item && Number.isFinite(Number(data.item.x)) && Number.isFinite(Number(data.item.y))) thrownItems.push(data.item);
     else if (data.type === 'smokeCloud' && data.item && Number.isFinite(Number(data.item.x)) && Number.isFinite(Number(data.item.y))) smokeClouds.push(data.item);
     else if (data.type === 'playerBullet' && data.item && Number.isFinite(Number(data.item.x)) && Number.isFinite(Number(data.item.y))) remoteBullets.push(Object.assign({},data.item,{life:Number(data.item.life)||1.5}));
@@ -1356,7 +1361,7 @@
     return {
       enemies: enemies, trees: trees, bushes: bushes, chests: chests,
       groundCoins: groundCoins, medkits: medkits, vehicles: vehicles,
-      playerWalls: playerWalls, playerBeds: playerBeds, thrownItems: thrownItems,
+      playerWalls: playerWalls, thrownItems: thrownItems, driftMarks: driftMarks,
       firePatches: firePatches, smokeClouds: smokeClouds,
       buildings: buildings, enemyBullets: enemyBullets,
       dayPhase: dayPhase, currentWeather: currentWeather,
@@ -1373,7 +1378,7 @@
     if (Array.isArray(data.medkits)) medkits = data.medkits;
     if (Array.isArray(data.vehicles)) vehicles = data.vehicles;
     if (Array.isArray(data.playerWalls)) playerWalls = data.playerWalls;
-    if (Array.isArray(data.playerBeds)) playerBeds = data.playerBeds;
+
     if (Array.isArray(data.thrownItems)) thrownItems = data.thrownItems;
     if (Array.isArray(data.firePatches)) firePatches = data.firePatches;
     if (Array.isArray(data.smokeClouds)) smokeClouds = data.smokeClouds;
@@ -1848,16 +1853,6 @@
     if(!adminState.freeBuild)inventory.wood-=3;
     playerWalls.push(found);sendWorldAction('wallPlaced',{item:found});refreshInventoryUI();toast('🧱 Стена поставлена');
   }
-  function placeBed(){
-    if(!inventory.bed){toast('Кровать не получена — возьми её в админ-панели',true);return;}
-    if(playerBeds.length>=3){toast('Можно поставить не больше трёх кроватей',true);return;}
-    var bx=player.x+Math.cos(player.dir)*48,by=player.y+Math.sin(player.dir)*48, placed=false;
-    // Если перед игроком стена или дом, ищем ближайшую свободную точку вокруг него.
-    for(var a=0;a<16;a++){var ang=a*Math.PI/8,dist=48+(a%2)*18,tx=player.x+Math.cos(ang)*dist,ty=player.y+Math.sin(ang)*dist;
-      if(!collidesWithBuilding(tx,ty,12)&&Math.hypot(tx-SPAWN_X,ty-SPAWN_Y)>SPAWN_SAFE_RADIUS+10){bx=tx;by=ty;placed=true;break;}}
-    if(!placed){toast('Рядом нет места для кровати',true);return;}
-    var newBed={x:bx,y:by};playerBeds.push(newBed);sendWorldAction('bedPlaced',{item:newBed});inventory.bed=false;refreshInventoryUI();toast('🛏️ Кровать поставлена. Подойди и нажми R, чтобы отдохнуть');
-  }
   function throwSelectedItem(){
     var type=inventory.selected===5?'grenade':inventory.selected===6?'molotov':null;if(!type)return false;
     if(type==='grenade'&&inventory.grenades<=0||type==='molotov'&&inventory.molotovs<=0){toast('Боеприпасы закончились',true);return true;}
@@ -1873,14 +1868,14 @@
     if(smokeFaceTimer>0){smokeFaceTimer-=dt;if(smokeFaceTimer<=0)smokeFaceLevel=0;}
     for(var si=smokeClouds.length-1;si>=0;si--)if(Date.now()-smokeClouds[si].created>smokeClouds[si].life*1000)smokeClouds.splice(si,1);
     if(inventory.interactCooldown<=0 && player.hp>0) interactWorld(true);
-    var bedBtn=document.getElementById('mobileBed');if(bedBtn)bedBtn.style.display=inventory.bed?'flex':'none';
     if(keys['b']&&inventory.actionCooldown<=0){placeBuildWall();inventory.actionCooldown=.35;}
-    if(keys['n']&&inventory.actionCooldown<=0){placeBed();inventory.actionCooldown=.45;}
     if(keys['v']&&inventory.actionCooldown<=0){if(inventory.mounted){inventory.mounted=null;toast('Вы вышли из транспорта');}else if(inventory.bike+inventory.car>0){inventory.mounted=inventory.lastFoundVehicle==='bike'&&inventory.bike>0?'bike':(inventory.car>0?'car':'bike');toast('Вы сели: '+(inventory.mounted==='bike'?'мотоцикл':'машина'));}inventory.actionCooldown=.35;}
-    if(keys['r']&&inventory.actionCooldown<=0){var bed=nearestObject(playerBeds,58,function(o){return true;});if(bed){player.hp=player.maxHp;player.damageFlash=0;toast('🛏️ Вы отдохнули: здоровье восстановлено');}else toast('Сначала поставь кровать клавишей N',true);inventory.actionCooldown=1;}
     if(inventory.mounted==='bike')player.speed=390;
     else if(inventory.mounted==='car')player.speed=460;
     else player.speed=165;
+    updateMobileVehicleAction();
+    if(inventory.mounted==='car'&&player.driftActive&&player.isMoving&&now-(player.lastDriftMarkAt||0)>105){player.lastDriftMarkAt=now;var mark={x:player.x-Math.cos(player.dir)*17,y:player.y-Math.sin(player.dir)*17,dir:player.dir,createdAt:now};driftMarks.push(mark);if(driftMarks.length>90)driftMarks.shift();sendWorldAction('driftMark',{item:mark});}
+    for(var dci=driftMarks.length-1;dci>=0;dci--)if(now-driftMarks[dci].createdAt>=5000)driftMarks.splice(dci,1);
     if(adminState.speedBoost)player.speed*=2;
     for(var wi=playerWalls.length-1;wi>=0;wi--){
       var w=playerWalls[wi];
@@ -1891,7 +1886,7 @@
     player.x = WORLD_W/2; player.y = WORLD_H/2;
     player.hp = player.maxHp;
     player.hasRifle = false; player.ammo = 0;
-    inventory.pistol=false; inventory.bike=save.ownedVehicles.indexOf('bike')!==-1?1:0; inventory.car=save.ownedVehicles.indexOf('car')!==-1?1:0; inventory.wood=0; inventory.bed=false;inventory.grenades=0;inventory.molotovs=0;thrownItems=[];firePatches=[]; playerBeds=[]; inventory.cigarette=true; inventory.smokeStreak=0; inventory.lastSmokeAt=0; inventory.lastFoundVehicle='car'; inventory.selected=0; smokeClouds=[]; inventory.mounted=null; enemyBullets=[]; refreshInventoryUI();
+    inventory.pistol=false; inventory.bike=save.ownedVehicles.indexOf('bike')!==-1?1:0; inventory.car=save.ownedVehicles.indexOf('car')!==-1?1:0; inventory.wood=0;inventory.grenades=0;inventory.molotovs=0;thrownItems=[];firePatches=[];driftMarks=[]; inventory.cigarette=true; inventory.smokeStreak=0; inventory.lastSmokeAt=0; inventory.lastFoundVehicle='car'; inventory.selected=0; smokeClouds=[]; inventory.mounted=null; enemyBullets=[]; refreshInventoryUI();
     player.dir = 0; player.visualDir = 0;
     player.attackCooldown = 0; player.interactCooldown = 0;
     player.meleeAnim = 0; player.muzzleFlash = 0; player.damageFlash = 0;
@@ -2196,7 +2191,9 @@
         hp: player.hp, moving: player.isMoving,
         smoking: inventory.selected === 2 || !!smokePressStarted,
         smokeFaceLevel: Math.max(smokeHeldVisual,smokeFaceLevel),
-        mounted: inventory.mounted || null, selected: inventory.selected
+        mounted: inventory.mounted || null, selected: inventory.selected,
+        dance: player.danceUntil>Date.now()?player.dance||0:0, danceUntil: player.danceUntil||0,
+        bikeStunt: !!player.bikeStunt, driftActive: !!player.driftActive
       });
       lastSyncTime = now;
     }
@@ -2466,7 +2463,7 @@
     if(currentWeather==='snow'||currentWeather==='sand'){ctx.save();for(var wxp=0;wxp<Math.min(90,Math.floor(W*H/8500));wxp++){var drift=(Date.now()/(currentWeather==='snow'?35:15)+wxp*73)%(W+40),wy=(wxp*97+Date.now()/(currentWeather==='snow'?55:28))%(H+20);ctx.globalAlpha=currentWeather==='snow'?.65:.28;ctx.fillStyle=currentWeather==='snow'?'#f4fbff':'#e5c58a';ctx.beginPath();ctx.arc(drift-20,wy,currentWeather==='snow'?1.5:2,0,Math.PI*2);ctx.fill();}ctx.restore();}
     ctx.save(); ctx.translate(-camera.x, -camera.y);
     if(player.hp>0&&!inventory.mounted&&(inventory.selected===5||inventory.selected===6)){var trajectoryLength=(inventory.selected===5?300:165);ctx.save();ctx.strokeStyle=inventory.selected===5?'rgba(180,235,170,.8)':'rgba(255,175,105,.85)';ctx.lineWidth=3;ctx.setLineDash([8,7]);ctx.beginPath();ctx.moveTo(player.x+Math.cos(player.dir)*22,player.y+Math.sin(player.dir)*22);ctx.lineTo(player.x+Math.cos(player.dir)*trajectoryLength,player.y+Math.sin(player.dir)*trajectoryLength);ctx.stroke();ctx.setLineDash([]);ctx.fillStyle=inventory.selected===5?'#a9d8a1':'#ffb078';ctx.beginPath();ctx.arc(player.x+Math.cos(player.dir)*trajectoryLength,player.y+Math.sin(player.dir)*trajectoryLength,5,0,Math.PI*2);ctx.fill();ctx.restore();}
-    for(var pbi=0;pbi<playerBeds.length;pbi++){var pbed=playerBeds[pbi];if(!inView(pbed.x,pbed.y,35))continue;ctx.save();ctx.translate(pbed.x,pbed.y);ctx.fillStyle='#6b3f25';ctx.fillRect(-18,-11,36,22);ctx.fillStyle='#e9e3d2';ctx.fillRect(-15,-8,30,16);ctx.fillStyle='#b9d9f0';ctx.fillRect(-14,-7,10,7);ctx.font='22px sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText('🛏️',0,0);ctx.restore();}
+    for(var dmi=driftMarks.length-1;dmi>=0;dmi--){var dm=driftMarks[dmi],age=Date.now()-dm.createdAt;if(age>=5000){driftMarks.splice(dmi,1);continue;}if(!inView(dm.x,dm.y,35))continue;ctx.save();ctx.globalAlpha=Math.max(0,1-age/5000)*.62;ctx.translate(dm.x,dm.y);ctx.rotate(dm.dir||0);ctx.strokeStyle='#252525';ctx.lineWidth=4;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(-7,-12);ctx.lineTo(7,-12);ctx.moveTo(-7,12);ctx.lineTo(7,12);ctx.stroke();ctx.restore();}
 
     if (inView(SPAWN_X, SPAWN_Y, SPAWN_SAFE_RADIUS + 20)) {
       ctx.fillStyle = 'rgba(46, 204, 113, 0.12)';
@@ -2648,8 +2645,8 @@
       var rSkin = getSkin(rp.skin || 'default');
       var rFaceLevel=Number(rp.smokeFaceLevel)||0;var rFaceTint=rFaceLevel>6?'#754078':rFaceLevel>3.5?'#d85b62':null;
       var rBob = rp.moving ? Math.sin(Date.now()/100)*1.5 : 0;
-      if(rp.mounted){ctx.save();ctx.translate(rp.x,rp.y);ctx.font=rp.mounted==='bike'?'34px sans-serif':'38px sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(rp.mounted==='bike'?'🏍️':'🚗',0,0);ctx.restore();}
-      else {drawHumanSprite(rp.x,rp.y,rp.dir||0,rSkin,1,!!rp.moving,rFaceTint,!!rp.smoking);if(rp.selected===1)drawPistolInHand(rp.x,rp.y,rp.dir||0);if(rp.smoking)drawCigaretteInHand(rp.x,rp.y);}
+      if(rp.mounted){ctx.save();ctx.translate(rp.x,rp.y);if(rp.mounted==='bike'&&rp.bikeStunt){ctx.rotate(-0.48);ctx.translate(0,-5);}ctx.font=rp.mounted==='bike'?'34px sans-serif':'38px sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(rp.mounted==='bike'?'🏍️':'🚗',0,0);ctx.restore();}
+      else {drawHumanSprite(rp.x,rp.y,rp.dir||0,rSkin,1,!!rp.moving,rFaceTint,!!rp.smoking,rp.danceUntil>Date.now()?rp.dance:0);if(rp.selected===1)drawPistolInHand(rp.x,rp.y,rp.dir||0);if(rp.smoking)drawCigaretteInHand(rp.x,rp.y);}
       if(rp.meleeAt&&Date.now()-rp.meleeAt<MELEE_DURATION*1000){var ma=rp.meleeDir||rp.dir||0;ctx.strokeStyle='rgba(255,255,200,.75)';ctx.lineWidth=5;ctx.beginPath();ctx.arc(rp.x,rp.y,38,ma-Math.PI*.55,ma+Math.PI*.55);ctx.stroke();}
       ctx.fillStyle = '#000'; ctx.fillRect(rp.x - 15, rp.y + rBob - 27, 30, 4);
       ctx.fillStyle = '#2ecc71';
@@ -2665,7 +2662,7 @@
     for(var sci=0;sci<smokeClouds.length;sci++){var sc=smokeClouds[sci],age=(Date.now()-sc.created)/1000,fade=Math.max(0,1-age/sc.life),pow=sc.strength||1;if(!inView(sc.x,sc.y,150))continue;ctx.save();ctx.globalAlpha=.24*fade;ctx.fillStyle='#d5dcda';for(var puff=0;puff<Math.ceil(pow*2);puff++){var drift=age*(9+puff*3),rad=(10+puff*4+age*5)*pow*.72;ctx.beginPath();ctx.arc(sc.x+Math.sin(age*1.7+puff)*12+drift*.25,sc.y-drift-puff*9,rad,0,Math.PI*2);ctx.fill();}ctx.restore();}
     drawAuraGlow();
     if (player.hp > 0) {
-      if(inventory.mounted){ctx.save();ctx.translate(player.x,player.y);ctx.font=inventory.mounted==='bike'?'34px sans-serif':'38px sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(inventory.mounted==='bike'?'🏍️':'🚗',0,0);ctx.restore();}
+      if(inventory.mounted){ctx.save();ctx.translate(player.x,player.y);if(inventory.mounted==='bike'&&player.bikeStunt){ctx.rotate(-0.48);ctx.translate(0,-5);}ctx.font=inventory.mounted==='bike'?'34px sans-serif':'38px sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(inventory.mounted==='bike'?'🏍️':'🚗',0,0);ctx.restore();}
       var skin = getSkin(save.currentSkin);
       var bob = 0;
       var px = player.x, py = player.y;
@@ -2680,7 +2677,7 @@
       }
       var humanSkin=skin;if(player.damageFlash>0)humanSkin={body:'#ff6b4a',outline:skin.outline,accent:skin.accent};
       var faceLevel=Math.max(smokeHeldVisual,smokeFaceLevel);var faceTint=faceLevel>6?'#754078':faceLevel>3.5?'#d85b62':null;
-      if(!inventory.mounted) drawHumanSprite(px,py,player.visualDir,humanSkin,1,!!player.isMoving,faceTint,inventory.selected===2);
+      if(!inventory.mounted) drawHumanSprite(px,py,player.visualDir,humanSkin,1,!!player.isMoving,faceTint,inventory.selected===2,player.danceUntil>Date.now()?player.dance:0);
       if(inventory.selected===1&&inventory.pistol&&!inventory.mounted)drawPistolInHand(px,py,player.visualDir);
       if(inventory.selected===2 && !inventory.mounted) drawCigaretteInHand(px,py);
       ctx.fillStyle = '#000'; ctx.fillRect(px - player.r, py - player.r - 12, player.r*2, 4);
@@ -2803,17 +2800,15 @@
 
   function drawPistolInHand(x,y,dir){ctx.save();ctx.translate(x+8,y-4);ctx.rotate(Number(dir)||0);ctx.lineJoin='round';ctx.fillStyle='rgba(0,0,0,.35)';ctx.fillRect(-1,-1,22,9);ctx.fillStyle='#252a2d';ctx.strokeStyle='#090d10';ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(-2,-4);ctx.lineTo(14,-4);ctx.lineTo(19,-2);ctx.lineTo(19,1);ctx.lineTo(8,1);ctx.lineTo(6,8);ctx.lineTo(1,8);ctx.lineTo(0,1);ctx.lineTo(-2,1);ctx.closePath();ctx.fill();ctx.stroke();ctx.fillStyle='#59636a';ctx.fillRect(1,-3,10,2);ctx.fillStyle='#171b1e';ctx.fillRect(15,-3,6,3);ctx.fillStyle='#8b633d';ctx.fillRect(1,2,4,5);ctx.strokeStyle='#c3cbd0';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(4,-4);ctx.lineTo(4,-6);ctx.lineTo(10,-6);ctx.stroke();ctx.restore();}
 
-  function drawHumanSprite(x,y,dir,skin,scale,moving,faceColor,smoking){
-    scale=scale||1;var bob=0;
-    // Персонаж всегда стоит вертикально относительно экрана; направление движения не вращает тело.
-    ctx.save();ctx.translate(x,y);ctx.scale(scale,scale);
-    // Ноги анимируются вперёд-назад, а направление спрайта всегда согласовано с движением
-    var stride=moving?Math.sin(Date.now()/85)*3.2:0;
-    ctx.strokeStyle='#282421';ctx.lineWidth=5;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(-3,7);ctx.lineTo(-5-stride,15);ctx.moveTo(4,7);ctx.lineTo(6+stride,15);ctx.stroke();
-    ctx.fillStyle=skin.accent;ctx.fillRect(-8-stride,13,7,4);ctx.fillRect(3+stride,13,7,4);
-    // torso, arms, neck and human head
+  function drawHumanSprite(x,y,dir,skin,scale,moving,faceColor,smoking,danceType){
+    scale=scale||1;var phase=Date.now()/150,active=danceType>=1&&danceType<=5,bob=active?Math.sin(phase*(danceType===3?1.8:1.2))*3:0;
+    ctx.save();ctx.translate(x,y+bob);ctx.scale(scale,scale);
+    var stride=moving?Math.sin(Date.now()/85)*3.2:0,armL=5,armR=5,legL=-stride,legR=stride,tilt=0;
+    if(active){var wave=Math.sin(phase);if(danceType===1){armL=-13-wave*3;armR=-13+wave*3;legL=wave*5;legR=-wave*5;}else if(danceType===2){armL=-15;armR=10+wave*7;legL=-wave*7;legR=wave*7;tilt=wave*.12;}else if(danceType===3){armL=-8-wave*9;armR=-8+wave*9;legL=Math.sin(phase*2)*8;legR=-Math.sin(phase*2)*8;}else if(danceType===4){armL=12+wave*5;armR=12-wave*5;legL=wave*9;legR=-wave*9;tilt=Math.sin(phase*2)*.18;}else{armL=-16;armR=-16;legL=Math.sin(phase*2)*10;legR=-Math.sin(phase*2+Math.PI)*10;tilt=Math.sin(phase)*.1;}}
+    ctx.rotate(tilt);ctx.strokeStyle='#282421';ctx.lineWidth=5;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(-3,7);ctx.lineTo(-5+legL,15);ctx.moveTo(4,7);ctx.lineTo(6+legR,15);ctx.stroke();
+    ctx.fillStyle=skin.accent;ctx.fillRect(-8+legL,13,7,4);ctx.fillRect(3+legR,13,7,4);
     ctx.fillStyle=skin.body;ctx.strokeStyle=skin.outline;ctx.lineWidth=1.8;roundRect(-8,-7,16,17,5);ctx.fill();ctx.stroke();
-    ctx.strokeStyle=skin.body;ctx.lineWidth=4;ctx.beginPath();ctx.moveTo(-7,-3);ctx.lineTo(-12,5);if(smoking){ctx.moveTo(7,-3);ctx.lineTo(12,-5);ctx.lineTo(12,-12);}else{ctx.moveTo(7,-3);ctx.lineTo(12,5);}ctx.stroke();
+    ctx.strokeStyle=skin.body;ctx.lineWidth=4;ctx.beginPath();ctx.moveTo(-7,-3);ctx.lineTo(-12,armL);if(smoking&&!active){ctx.moveTo(7,-3);ctx.lineTo(12,-5);ctx.lineTo(12,-12);}else{ctx.moveTo(7,-3);ctx.lineTo(12,armR);}ctx.stroke();
     ctx.fillStyle=faceColor||'#bd8968';ctx.beginPath();ctx.arc(0,-13,7,0,Math.PI*2);ctx.fill();ctx.strokeStyle=skin.outline;ctx.lineWidth=1.5;ctx.stroke();
     ctx.fillStyle=skin.accent;ctx.beginPath();ctx.arc(0,-16,7,Math.PI,Math.PI*2);ctx.fill();
     ctx.fillStyle='#2b211b';ctx.beginPath();ctx.arc(3,-13,1,0,Math.PI*2);ctx.fill();ctx.restore();
@@ -2885,11 +2880,17 @@
     if (dist < 8) { joystick.dx = 0; joystick.dy = 0; }
     else { joystick.dx = dx / maxDist; joystick.dy = dy / maxDist; }
   }
+  function startDance(type){if(inventory.mounted){toast('Выйди из транспорта, чтобы танцевать',true);return;}player.dance=Math.max(1,Math.min(5,Math.floor(type)||1));player.danceUntil=Date.now()+6500;toast(['','🕺 Танец 1','💃 Танец 2','🪩 Танец 3','🤸 Танец 4','🎉 Танец 5'][player.dance]);}
+  function updateMobileVehicleAction(){var b=document.getElementById('mobileVehicleAction');if(!b)return;if(inventory.mounted==='bike'){b.style.display='flex';b.innerHTML=(player.bikeStunt?'🛞':'🏍️')+'<small>'+(player.bikeStunt?'Станты ВКЛ':'Станты')+'</small>';}else if(inventory.mounted==='car'){b.style.display='flex';b.innerHTML=(player.driftActive?'💨':'🚗')+'<small>'+(player.driftActive?'Дрифт ВКЛ':'Дрифт')+'</small>';}else b.style.display='none';}
   var mobileAttack=document.getElementById('mobileAttack');
   mobileAttack.addEventListener('pointerdown',function(e){e.preventDefault();btnState.attack=true;});
   ['pointerup','pointercancel','pointerleave'].forEach(function(ev){mobileAttack.addEventListener(ev,function(){btnState.attack=false;});});
   document.getElementById('mobileBuild').addEventListener('pointerdown',function(e){e.preventDefault();placeBuildWall();});
-  document.getElementById('mobileBed').addEventListener('pointerdown',function(e){e.preventDefault();placeBed();});
+  var emoteMenu=document.getElementById('emoteMenu');
+  document.getElementById('mobileEmotes').addEventListener('pointerdown',function(e){e.preventDefault();emoteMenu.style.display=emoteMenu.style.display==='flex'?'none':'flex';});
+  emoteMenu.querySelectorAll('[data-emote]').forEach(function(btn){btn.addEventListener('pointerdown',function(e){e.preventDefault();startDance(Number(btn.getAttribute('data-emote')));emoteMenu.style.display='none';});});
+  var mobileVehicleAction=document.getElementById('mobileVehicleAction');
+  mobileVehicleAction.addEventListener('pointerdown',function(e){e.preventDefault();if(inventory.mounted==='bike'){player.bikeStunt=!player.bikeStunt;toast(player.bikeStunt?'🏍️ Станты включены':'🏍️ Обычная езда');}else if(inventory.mounted==='car'){player.driftActive=!player.driftActive;toast(player.driftActive?'🚗 Дрифт включён':'🚗 Дрифт выключен');}});
   var smokeBtn=document.getElementById('smokeHoldButton');
   smokeBtn.addEventListener('pointerdown',function(e){e.preventDefault();smokeBtn.setPointerCapture&&smokeBtn.setPointerCapture(e.pointerId);startSmokeHold();});
   ['pointerup','pointercancel','lostpointercapture'].forEach(function(ev){smokeBtn.addEventListener(ev,function(){endSmokeHold();});});
