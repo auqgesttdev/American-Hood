@@ -46,6 +46,7 @@ async function initDatabase() {
       coin_sync_window BIGINT NOT NULL DEFAULT 0,
       coin_sync_amount BIGINT NOT NULL DEFAULT 0,
       settings TEXT NOT NULL DEFAULT '{"sound":true,"music":false,"showCoords":false}',
+      owned_vehicles TEXT NOT NULL DEFAULT '[]',
       created_at BIGINT NOT NULL
     );
     CREATE TABLE IF NOT EXISTS bans (
@@ -54,6 +55,7 @@ async function initDatabase() {
       created_at BIGINT NOT NULL
     );
   `);
+  await pool.query("ALTER TABLE users ADD COLUMN IF NOT EXISTS owned_vehicles TEXT NOT NULL DEFAULT '[]'");
   console.log('Neon PostgreSQL database is ready');
 }
 
@@ -67,8 +69,8 @@ const MAX_ROOM_PLAYERS = 4;
 const userSockets = new Map();
 const loginAttempts = new Map();
 
-const SPAWN_SAFE_X = 2500;
-const SPAWN_SAFE_Y = 2500;
+const SPAWN_SAFE_X = 5000;
+const SPAWN_SAFE_Y = 5000;
 const SPAWN_SAFE_RADIUS = 230;
 const MELEE_DAMAGE = 25;
 const BULLET_DAMAGE = 30;
@@ -164,6 +166,7 @@ function publicProfile(row) {
     unlockedAuras: safeJson(row.unlocked_auras, ['none']),
     currentAura: row.current_aura,
     totalKills: Number(row.total_kills),
+    ownedVehicles: safeJson(row.owned_vehicles, []),
     settings: safeJson(row.settings, {
       sound: true,
       music: false,
@@ -621,6 +624,51 @@ const server = http.createServer(async (req, res) => {
       });
     }
 
+
+    if (req.method === 'POST' && url.pathname === '/api/market/purchase') {
+      const user = await authUser(req);
+      if (!user) return sendJson(res, 401, { error: 'Требуется вход' });
+      const body = await readBody(req);
+      const catalog = {
+        ammo: { price: 100, grant: { ammo: 40 } },
+        wood: { price: 100, grant: { wood: 15 } },
+        pistol: { price: 650, grant: { pistol: true } },
+        grenade: { price: 180, grant: { grenades: 2 } },
+        molotov: { price: 150, grant: { molotovs: 2 } },
+        bike: { price: 2500, vehicle: 'bike', grant: {} },
+        car: { price: 5000, vehicle: 'car', grant: {} }
+      };
+      const itemId = String(body.item || '');
+      const item = catalog[itemId];
+      if (!item) return sendJson(res, 400, { error: 'Такого товара нет' });
+      const client = await pool.connect();
+      try {
+        await client.query('BEGIN');
+        const locked = await client.query('SELECT * FROM users WHERE id=$1 FOR UPDATE', [user.id]);
+        const row = locked.rows[0];
+        if (!row) {
+          await client.query('ROLLBACK');
+          return sendJson(res, 404, { error: 'Аккаунт не найден' });
+        }
+        const ownedVehicles = safeJson(row.owned_vehicles, []);
+        if (item.vehicle && ownedVehicles.includes(item.vehicle)) {
+          await client.query('ROLLBACK');
+          return sendJson(res, 409, { error: 'Этот транспорт уже куплен и навсегда закреплён за аккаунтом' });
+        }
+        if (Number(row.coins) < item.price) {
+          await client.query('ROLLBACK');
+          return sendJson(res, 400, { error: 'Недостаточно монет' });
+        }
+        const nextVehicles = item.vehicle ? [...new Set([...ownedVehicles, item.vehicle])] : ownedVehicles;
+        await client.query('UPDATE users SET coins=coins-$1, owned_vehicles=$2 WHERE id=$3', [item.price, JSON.stringify(nextVehicles), user.id]);
+        await client.query('COMMIT');
+        return sendJson(res, 200, { profile: publicProfile(await findUserById(user.id)), item: itemId, grant: item.grant, vehicle: item.vehicle || null });
+      } catch (error) {
+        await client.query('ROLLBACK').catch(() => {});
+        throw error;
+      } finally { client.release(); }
+    }
+
     if (req.method === 'POST' && url.pathname === '/api/profile/sync') {
       const user = await authUser(req);
 
@@ -1074,8 +1122,8 @@ io.on('connection', socket => {
           ? Math.max(min, Math.min(max, Number(v)))
           : fallback;
 
-      p.x = num(data.x, 0, 5000, p.x);
-      p.y = num(data.y, 0, 5000, p.y);
+      p.x = num(data.x, 0, 10000, p.x);
+      p.y = num(data.y, 0, 10000, p.y);
       p.hp = num(data.hp, 0, 100, p.hp);
       p.alive = p.hp > 0;
       p.dir = num(data.dir, -Math.PI * 2, Math.PI * 2, p.dir);
@@ -1103,7 +1151,7 @@ io.on('connection', socket => {
       const room=socket.roomId&&rooms.get(socket.roomId), player=room&&room.players[socket.id];
       const deny=()=>socket.emit('resourceDenied',{kind:String(data&&data.kind||''),index:Number(data&&data.index)});
       if(!room||!player||!player.alive||!room.worldState||!data)return deny();
-      const kind=data.kind==='vehicle'?'vehicle':data.kind==='tree'?'tree':'';
+      const kind=data.kind==='tree'?'tree':'';
       const index=Number(data.index);
       if(!kind||!Number.isInteger(index)||index<0)return deny();
       const list=kind==='vehicle'?room.worldState.vehicles:room.worldState.trees;
