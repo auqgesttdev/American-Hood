@@ -89,6 +89,7 @@ const WORLD_LIST_LIMITS = {
   chests: 160,
   groundCoins: 300,
   medkits: 120,
+  armors: 80,
   vehicles: 100,
   playerWalls: 250,
   driftMarks: 90,
@@ -632,6 +633,7 @@ const server = http.createServer(async (req, res) => {
       const catalog = {
         ammo: { price: 100, grant: { ammo: 40 } },
         medkit: { price: 100, grant: { heal: 40 } },
+        armor: { price: 250, grant: { armor: 100 } },
         wood: { price: 100, grant: { wood: 15 } },
         pistol: { price: 650, grant: { pistol: true } },
         grenade: { price: 180, grant: { grenades: 2 } },
@@ -1052,6 +1054,7 @@ io.on('connection', socket => {
         y: SPAWN_SAFE_Y,
         dir: 0,
         hp: 100,
+        armor: 0,
         alive: true,
         moving: false,
         smoking: false,
@@ -1114,7 +1117,7 @@ io.on('connection', socket => {
       socket.roomId = PUBLIC_SERVER_ROOM_ID;
       room.players[socket.id] = {
         id: socket.id, userId: uid, nickname: profile.nickname, skin: profile.currentSkin,
-        x: SPAWN_SAFE_X, y: SPAWN_SAFE_Y, dir: 0, hp: 100, alive: true,
+        x: SPAWN_SAFE_X, y: SPAWN_SAFE_Y, dir: 0, hp: 100, armor: 0, alive: true,
         moving: false, smoking: false, mounted: null, selected: 0,
         dance: 0, danceUntil: 0, bikeStunt: false, driftActive: false,
         lastMeleeAt: 0, lastBulletAt: 0
@@ -1275,14 +1278,14 @@ io.on('connection', socket => {
       const now = Date.now();
       if (now - (player.lastPickupAt || 0) < 120) return deny();
       player.lastPickupAt = now;
-      const type = data.type === 'medkit' ? 'medkit' : data.type === 'coin' ? 'coin' : '';
+      const type = data.type === 'medkit' ? 'medkit' : data.type === 'coin' ? 'coin' : data.type === 'armor' ? 'armor' : '';
       if (!type) return deny();
-      const list = type === 'coin' ? room.worldState.groundCoins : room.worldState.medkits;
+      const list = type === 'coin' ? room.worldState.groundCoins : type === 'armor' ? room.worldState.armors : room.worldState.medkits;
       if (!Array.isArray(list)) return deny();
-      let best = -1, bestDistance = type === 'coin' ? 42 : 46;
+      let best = -1, bestDistance = type === 'coin' ? 42 : 48;
       for (let i=0;i<list.length;i++) {
         const item=list[i];
-        if (!item || (type==='medkit' && item.active===false)) continue;
+        if (!item || ((type==='medkit'||type==='armor') && item.active===false)) continue;
         const d=Math.hypot(Number(item.x)-player.x,Number(item.y)-player.y);
         if (d<bestDistance) { bestDistance=d; best=i; }
       }
@@ -1293,6 +1296,12 @@ io.on('connection', socket => {
         list.splice(best,1);
         io.to(socket.roomId).emit('worldAction',{type:'coinCollected',x:Number(item.x),y:Number(item.y),actorId:'server'});
         socket.emit('pickupGranted',{type:'coin',value,key});
+      } else if(type==='armor') {
+        if((player.armor||0)>=100)return deny();
+        player.armor=100;item.active=false;item.respawnAt=now+60000;
+        io.to(socket.roomId).emit('worldAction',{type:'armorCollected',x:Number(item.x),y:Number(item.y),respawnAt:item.respawnAt,actorId:'server'});
+        socket.emit('pickupGranted',{type:'armor',armor:player.armor,amount:100,key});
+        broadcastPlayer(socket.roomId,player);
       } else {
         if (player.hp>=100) return deny();
         const heal=Math.min(40,100-player.hp);
@@ -1388,10 +1397,12 @@ io.on('connection', socket => {
       const target = room.players[targetId];
       if (!target || !target.alive || target.hp <= 0) return;
       const damage = boundedInt(data.damage, 1, 60, 10);
-      target.hp = Math.max(0, target.hp - damage);
+      const absorbed=Math.min(Math.max(0,Number(target.armor)||0),damage);
+      target.armor=Math.max(0,(Number(target.armor)||0)-absorbed);
+      target.hp = Math.max(0, target.hp - (damage-absorbed));
       target.alive = target.hp > 0;
       const cause = cleanCause(data.cause || 'бота');
-      io.to(target.id).emit('playerDamaged', { targetId: target.id, hp: target.hp, killerNickname: cause, cause });
+      io.to(target.id).emit('playerDamaged', { targetId: target.id, hp: target.hp, armor:target.armor||0, killerNickname: cause, cause });
       broadcastPlayer(socket.roomId, target);
       if (!target.alive) sendKillFeed(socket.roomId, '☠ ' + target.nickname + ' погиб (' + cause + ')');
     } catch (error) { console.error('npcDamage error:', error); }
@@ -1447,7 +1458,9 @@ io.on('connection', socket => {
         cause = 'выстрел игрока';
       }
 
-      target.hp = Math.max(0, target.hp - damage);
+      const absorbed=Math.min(Math.max(0,Number(target.armor)||0),damage);
+      target.armor=Math.max(0,(Number(target.armor)||0)-absorbed);
+      target.hp = Math.max(0, target.hp - (damage-absorbed));
       let knockback = null;
       if (kind === 'melee') {
         const push = target.mounted === 'car' ? 8 : target.mounted === 'bike' ? 13 : 22;
@@ -1472,6 +1485,7 @@ io.on('connection', socket => {
       io.to(target.id).emit('playerDamaged', {
         targetId: target.id,
         hp: target.hp,
+        armor: target.armor||0,
         killerNickname: attacker.nickname,
         cause,
         knockback
