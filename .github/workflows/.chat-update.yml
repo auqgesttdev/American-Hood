@@ -1,1 +1,119 @@
 
+name: Chat HTML Update
+
+on:
+  issue_comment:
+    types: [created]
+
+permissions:
+  contents: write
+  issues: read
+
+concurrency:
+  group: html-update-${{ github.event.issue.number }}
+  cancel-in-progress: false
+
+jobs:
+  update-html:
+    if: >-
+      github.event.issue.pull_request == null &&
+      github.event.issue.title == 'HTML Update Channel' &&
+      github.event.comment.user.login == 'auqgesttdev'
+
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Collect and update HTML
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const issueNumber = context.issue.number;
+            const owner = context.repo.owner;
+            const repo = context.repo.repo;
+
+            const comments = await github.paginate(
+              github.rest.issues.listComments,
+              { owner, repo, issue_number: issueNumber, per_page: 100 }
+            );
+
+            const current = context.payload.comment.body;
+            const match = current.match(
+              /^HTML-UPDATE ([a-z0-9-]+) PART ([0-9]+)\/([0-9]+)\n([\s\S]*)$/
+            );
+
+            if (!match) {
+              core.info('Not an HTML update chunk.');
+              return;
+            }
+
+            const [, updateId, partText, totalText] = match;
+            const total = Number(totalText);
+
+            if (!Number.isInteger(total) || total < 1 || total > 10) {
+              throw new Error('Invalid number of parts.');
+            }
+
+            const parts = new Map();
+
+            for (const comment of comments) {
+              if (comment.user?.login !== 'auqgesttdev') continue;
+
+              const m = comment.body.match(
+                /^HTML-UPDATE ([a-z0-9-]+) PART ([0-9]+)\/([0-9]+)\n([\s\S]*)$/
+              );
+
+              if (!m || m[1] !== updateId || Number(m[3]) !== total) continue;
+
+              const index = Number(m[2]);
+              if (index >= 1 && index <= total) {
+                parts.set(index, m[4]);
+              }
+            }
+
+            if (parts.size !== total) {
+              core.info(`Received ${parts.size} of ${total} parts. Waiting.`);
+              return;
+            }
+
+            let html = '';
+            for (let i = 1; i <= total; i++) {
+              if (!parts.has(i)) throw new Error(`Missing part ${i}`);
+              html += parts.get(i);
+            }
+
+            if (html.length < 10000 || html.length > 300000) {
+              throw new Error('HTML size is outside allowed limits.');
+            }
+
+            if (!/<!doctype html|<html[\s>]/i.test(html)) {
+              throw new Error('The submitted content does not look like HTML.');
+            }
+
+            const path = 'game2dtop_account_mobile_map (5).html';
+
+            const existing = await github.rest.repos.getContent({
+              owner, repo, path, ref: 'main'
+            });
+
+            if (Array.isArray(existing.data) || !existing.data.sha) {
+              throw new Error('Could not verify the existing HTML file.');
+            }
+
+            await github.rest.repos.createOrUpdateFileContents({
+              owner,
+              repo,
+              path,
+              message: 'Update game HTML',
+              branch: 'main',
+              sha: existing.data.sha,
+              content: Buffer.from(html, 'utf8').toString('base64')
+            });
+
+            await github.rest.issues.createComment({
+              owner,
+              repo,
+              issue_number: issueNumber,
+              body: 'HTML успешно обновлён в main.'
+            });
+
+            core.info('HTML update committed.');
