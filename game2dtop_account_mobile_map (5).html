@@ -90,6 +90,14 @@
   .auth-input { width:100%; padding:13px 15px; margin:7px 0; border-radius:9px; border:1px solid #62824a; background:rgba(0,0,0,.35); color:#fff; font-size:16px; outline:none; }
   .auth-input:focus { border-color:#ffd700; }
   #authMessage { min-height:22px; color:#ffb3a7; text-align:center; font-size:13px; margin-top:8px; }
+  #fieldShopOverlay{display:none;position:absolute;inset:0;z-index:75;background:rgba(0,0,0,.82);align-items:center;justify-content:center;padding:12px}
+  #fieldShopOverlay.active{display:flex}
+  .field-shop-modal{width:min(100%,480px);max-height:88dvh;overflow-y:auto;background:linear-gradient(145deg,#263d2b,#101c14);border:2px solid #d6b85d;border-radius:17px;padding:15px;box-shadow:0 12px 40px #000b}
+  .field-shop-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px;color:#ffe08a;font-weight:bold;font-size:19px}
+  .field-shop-row{display:flex;align-items:center;gap:9px;padding:10px;margin:7px 0;background:#0006;border:1px solid #ffffff20;border-radius:11px}
+  .field-shop-row .desc{flex:1;min-width:0;font-size:13px;line-height:1.35}.field-shop-row .desc b{display:block;font-size:15px;color:#fff}
+  .field-shop-row .price{color:#ffe08a;font-size:12px;margin-top:3px}.field-shop-row button{min-width:92px;padding:9px 10px;font-size:12px;margin:0}
+  #mobileShop{display:none}
 
   /* ЧАТ - панель отправки (открывается по кнопке) */
   #chatPanel { position:absolute; top:120px; left:50%; transform:translateX(-50%);
@@ -225,6 +233,7 @@
     <button type="button" id="mobileAttack" aria-label="Атаковать">⚔<small>Атака</small></button>
     <button type="button" id="mobileBuild" aria-label="Построить стену">🧱<small>Стена</small></button>
     <button type="button" id="mobileBed" aria-label="Поставить кровать">🛏️<small>Кровать</small></button>
+    <button type="button" id="mobileShop" aria-label="Открыть магазин">🛒<small>Магазин</small></button>
   </div>
   <button type="button" id="smokeHoldButton" aria-label="Зажать для затяжки">💨<small>Зажми · затяжка</small></button>
   <button type="button" id="miniMapToggle" aria-label="Открыть карту"><canvas id="miniMapCanvas" width="180" height="180"></canvas><span>КАРТА</span></button>
@@ -239,6 +248,8 @@
       <button id="chatSend">→</button>
     </div>
   </div>
+
+  <div id="fieldShopOverlay" aria-label="Магазин на карте"><div class="field-shop-modal"><div class="field-shop-head"><span id="fieldShopTitle">🛒 Магазин</span><button type="button" class="btn btn-small btn-back" id="fieldShopClose" style="min-width:auto;margin:0">✕</button></div><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;color:#ffe08a"><span>Ваш баланс</span><b id="fieldShopCoins">0 🪙</b></div><div id="fieldShopList"></div><div style="font-size:11px;color:#b9c9b8;text-align:center;margin-top:8px">Транспорт после покупки навсегда закрепляется за аккаунтом</div></div></div>
 
   <div id="adminOverlay">
     <div class="admin-modal">
@@ -391,7 +402,7 @@
     </div>
   </div>
 
-  <div id="controlsScreen" class="screen"><div class="screen-header"><button class="btn btn-small btn-back" id="controlsBack">← Назад</button></div><div class="title">🎮 Управление</div><div style="max-width:480px;width:100%;background:#0006;padding:18px;border-radius:14px;line-height:1.8"><b>Телефон</b><br>Левая половина экрана — виртуальный джойстик для движения.<br>⚔ — удерживай для атаки; 🧱 — построить стену (нужно 3 дерева).<br>Подбор деревьев, транспорта, монет и предметов происходит автоматически при приближении.<br>Слоты снизу — выбор предмета; выбери 💨, затем зажми появившуюся кнопку затяжки: чем дольше держишь, тем больше пара; нажми слот транспорта, чтобы сесть или переключиться между машиной и мотоциклом; V — выйти.<br><br><b>Компьютер</b><br>WASD / стрелки — движение; мышь — направление атаки; пробел — атака.<br>1–7 — выбор слотов; B — построить стену; N — поставить полученную кровать; R — отдохнуть у кровати; 6 — граната; 7 — Молотов; V — выйти из транспорта.<br>Подбор предметов, деревьев и лута из домашних ящиков автоматический — клавиша E больше не нужна.<br><br><b>Предметы и транспорт</b><br>Подойдите к дереву, чтобы получить 3 дерева. За 3 дерева можно построить стену. Машина и мотоцикл находятся в одном слоте транспорта: если есть оба, повторное нажатие переключает тип; V — выйти. Кровать выдается администратором, N или кнопка 🛏 ставит её; кнопка 🔎/F обыскивает дома, лут обновляется через один игровой день; 6/7 выбирают метательное оружие; атака бросает его. N ставит её, R рядом восстанавливает здоровье. Длительность удержания регулирует объём пара. Пять затяжек подряд наносят 10 урона; серия сбрасывается после перерыва. Админ: ⚡ удваивает скорость, 🧹 удаляет поставленные стены и кровати.</div></div>
+  <div id="controlsScreen" class="screen"><div class="screen-header"><button class="btn btn-small btn-back" id="controlsBack">← Назад</button></div><div class="title">🎮 Управление</div><div style="max-width:480px;width:100%;background:#0006;padding:18px;border-radius:14px;line-height:1.8"><b>Телефон</b><br>Левая половина экрана — виртуальный джойстик для движения.<br>⚔ — удерживай для атаки; 🧱 — построить стену (нужно 3 дерева).<br>Подбор деревьев, транспорта, монет и предметов происходит автоматически при приближении.<br>Слоты снизу — выбор предмета; выбери 💨, затем зажми появившуюся кнопку затяжки: чем дольше держишь, тем больше пара; нажми слот транспорта, чтобы сесть или переключиться между машиной и мотоциклом; V — выйти.<br><br><b>Компьютер</b><br>WASD / стрелки — движение; мышь — направление атаки; пробел — атака.<br>1–7 — выбор слотов; B — построить стену; N — поставить полученную кровать; R — отдохнуть у кровати; 6 — граната; 7 — Молотов; V — выйти из транспорта.<br>Подбор предметов, деревьев и лута из домашних ящиков автоматический. Три магазина отмечены на карте оранжевыми значками: подойди и нажми E (на телефоне — кнопку магазина).<br><br><b>Предметы и транспорт</b><br>Подойдите к дереву, чтобы получить 3 дерева. За 3 дерева можно построить стену. Машина и мотоцикл находятся в одном слоте транспорта: если есть оба, повторное нажатие переключает тип; V — выйти. Кровать выдается администратором, N или кнопка 🛏 ставит её; кнопка 🔎/F обыскивает дома, лут обновляется через один игровой день; 6/7 выбирают метательное оружие; атака бросает его. N ставит её, R рядом восстанавливает здоровье. Длительность удержания регулирует объём пара. Пять затяжек подряд наносят 10 урона; серия сбрасывается после перерыва. Админ: ⚡ удваивает скорость, 🧹 удаляет поставленные стены и кровати.</div></div>
 
   <div id="creatorScreen" class="screen">
     <div class="screen-header">
@@ -438,6 +449,8 @@
     save.unlockedAuras = Array.isArray(profile.unlockedAuras) ? profile.unlockedAuras : ['none'];
     save.currentAura = profile.currentAura || 'none';
     save.totalKills = Math.max(0, Number(profile.totalKills) || 0);
+    save.ownedVehicles = Array.isArray(profile.ownedVehicles) ? profile.ownedVehicles.filter(function(v){return v==='bike'||v==='car';}) : [];
+    if (gameInProgress) { inventory.bike = save.ownedVehicles.indexOf('bike')!==-1?1:0; inventory.car = save.ownedVehicles.indexOf('car')!==-1?1:0; }
     save.settings = profile.settings || { sound:true, music:false, showCoords:false };
     saveDirty = false;
     writeSave();
@@ -616,7 +629,7 @@
 
   // ============ СОХРАНЕНИЕ ============
   var DEFAULT_SAVE = {
-    nickname:'Player', coins:0,
+    nickname:'Player', coins:0, ownedVehicles:[],
     unlockedSkins:['default'], currentSkin:'default',
     unlockedAuras:['none'], currentAura:'none',
     totalKills:0,
@@ -681,7 +694,7 @@
   function isOwner() { return !!(authUser && authUser.isAdmin); }
 
   // ============ КОНСТАНТЫ ============
-  var WORLD_W = 5000, WORLD_H = 5000;
+  var WORLD_W = 10000, WORLD_H = 10000;
   var SPAWN_X = WORLD_W / 2, SPAWN_Y = WORLD_H / 2, SPAWN_SAFE_RADIUS = 230;
   var RESPAWN_TIME = 30000, MEDKIT_RESPAWN = 45000;
   var BOSS_RESPAWN_TIME = 60000;
@@ -730,6 +743,7 @@
   var grasses = [], flowers = [], rocks = [], buildings = [];
   var groundCoins = [], medkits = [], floatTexts = [], particles = [];
   var vehicles = [], playerWalls = [], enemyBullets = [], playerBeds = [];
+  var shops = [{id:'west',name:'Западный магазин',x:2100,y:2500},{id:'east',name:'Восточный магазин',x:7900,y:2500},{id:'south',name:'Южный магазин',x:5000,y:8200}];
   var inventory = { pistol:false, bike:0, car:0, wood:0, bed:false, grenades:0, molotovs:0, cigarette:true, selected:0, mounted:null, actionCooldown:0, interactCooldown:0, smokeCooldown:0, smokeStreak:0, lastSmokeAt:0, lastFoundVehicle:'car' };
   var thrownItems = [], firePatches = [], smokeHeldVisual = 0, smokeFaceLevel = 0, smokeFaceTimer = 0;
   var smokeClouds = [];
@@ -1202,7 +1216,6 @@
     socket.on('resourceGranted', function(data) {
       if(!data)return;delete pendingCoopObjects[data.kind+':'+data.index];
       if(data.kind==='tree'){inventory.wood+=Number(data.wood)||3;addFloatText(player.x,player.y-24,'+3 🪵','#d8b27a');toast('🪵 Получено 3 дерева');}
-      else if(data.kind==='vehicle'){inventory.lastFoundVehicle=data.vehicleType;if(data.vehicleType==='bike')inventory.bike++;else inventory.car++;toast(data.vehicleType==='bike'?'🏍️ Мотоцикл добавлен':'🚗 Машина добавлена');}
       refreshInventoryUI();
     });
     socket.on('chestGranted', function(data) {if(!data)return;delete pendingCoopObjects['chest:'+data.index];var chest=chests[Number(data.index)];if(chest)openChest(chest,true,data.respawnAt);});
@@ -1231,6 +1244,8 @@
       rp.targetX = data.x; rp.targetY = data.y; rp.targetDir = data.dir;
       rp.hp = data.hp; rp.nickname = data.nickname;
       rp.skin = data.skin; rp.moving = data.moving; rp.dir=data.dir; rp.smoking=!!data.smoking;
+      rp.mounted = data.mounted === 'bike' || data.mounted === 'car' ? data.mounted : null;
+      rp.selected = Number(data.selected) || 0;
       rp.lastSeen = Date.now();
     });
     socket.on('chatMessage', function(msg) {
@@ -1514,16 +1529,16 @@
   function generateWorld() {
     var seed = isCoopMode && currentRoomId ? hashString(currentRoomId) : Date.now();
     var rand = mulberry32(seed);
-    // УВЕЛИЧЕННЫЕ КОЛИЧЕСТВА ДЛЯ КАРТЫ 5000x5000
-    var nBuildings = 34 + Math.floor(rand() * 14);
-    var nTrees = 360 + Math.floor(rand() * 160);
-    var nBushes = 230 + Math.floor(rand() * 100);
-    var nGrasses = 1800 + Math.floor(rand() * 500);
-    var nFlowers = 550 + Math.floor(rand() * 250);
-    var nRocks = 70 + Math.floor(rand() * 50);
-    var nChests = 14 + Math.floor(rand() * 8);
-    var nMedkits = 14 + Math.floor(rand() * 8);
-    var nEnemies = 35 + Math.floor(rand() * 18);
+    // Плотность объектов увеличена для карты 10000x10000 без перегруза мобильных устройств.
+    var nBuildings = 62 + Math.floor(rand() * 14);
+    var nTrees = 520 + Math.floor(rand() * 70);
+    var nBushes = 390 + Math.floor(rand() * 90);
+    var nGrasses = 3600 + Math.floor(rand() * 700);
+    var nFlowers = 1050 + Math.floor(rand() * 250);
+    var nRocks = 150 + Math.floor(rand() * 50);
+    var nChests = 28 + Math.floor(rand() * 8);
+    var nMedkits = 28 + Math.floor(rand() * 8);
+    var nEnemies = 72 + Math.floor(rand() * 20);
 
     var nickPool = ENEMY_NICKS.slice();
     for (var i = nickPool.length - 1; i > 0; i--) {
@@ -1538,6 +1553,7 @@
       var bx = 100 + rand() * (WORLD_W - bw - 200);
       var by = 100 + rand() * (WORLD_H - bh - 200);
       if (Math.hypot(bx + bw/2 - WORLD_W/2, by + bh/2 - WORLD_H/2) < 400) continue;
+      var nearStore=false;for(var si=0;si<shops.length;si++)if(Math.hypot(bx+bw/2-shops[si].x,by+bh/2-shops[si].y)<310){nearStore=true;break;}if(nearStore)continue;
       var ok = true;
       for (var i = 0; i < buildings.length; i++) {
         var b = buildings[i];
@@ -1644,14 +1660,8 @@
           state:'idle',attackCooldown:0,lastSeenX:gx,lastSeenY:gy,respawnAt:0,bobPhase:rand()*6,guardChest:ci});
       }
     }
-    // Транспорт разбросан по карте; найденный транспорт попадает в инвентарь
+    // Транспорт не появляется на земле: только покупка в магазинах.
     vehicles = [];
-    var vehicleN = 9 + Math.floor(rand()*6);
-    for (var vi=0; vi<vehicleN; vi++) {
-      var vx=rand()*WORLD_W, vy=rand()*WORLD_H;
-      if (!inAnyBuilding(vx,vy,55) && !isInSpawnSafeZone(vx,vy) && Math.hypot(vx-WORLD_W/2,vy-WORLD_H/2)>260)
-        vehicles.push({x:vx,y:vy,type:rand()<0.62?'bike':'car',found:false});
-    }
     playerWalls = [];
   }
   function hashString(str) {
@@ -1764,10 +1774,18 @@
   function applyHouseCrateLoot(loot){if(!loot)return;var msg=[];var wood=Number(loot.wood)||0,ammo=Number(loot.ammo)||0,coins=Number(loot.coins)||0,heal=Number(loot.heal)||0;inventory.wood+=wood;player.ammo+=ammo;inventory.grenades+=Number(loot.grenades)||0;inventory.molotovs+=Number(loot.molotovs)||0;if(coins){save.coins+=coins;markDirty();}if(heal&&player.hp>0)player.hp=Math.min(player.maxHp,player.hp+heal);if(loot.pistol){inventory.pistol=true;player.hasRifle=true;}if(wood)msg.push('+'+wood+' дерева');if(ammo)msg.push('+'+ammo+' патронов');if(coins)msg.push('+'+coins+' монет');if(heal)msg.push('+'+heal+' HP');if(loot.grenades)msg.push('+1 граната');if(loot.molotovs)msg.push('+1 Молотов');if(loot.pistol)msg.push('пистолет');refreshInventoryUI();toast('📦 Ящик: '+(msg.join(', ')||'ничего ценного'));}
   function lootHouseCrate(target){if(!target||!target.crate)return;target.crate.looted=true;target.crate.respawnAt=Date.now()+90000;if(isCoopMode)sendWorldAction('houseCrateLooted',{buildingIndex:target.buildingIndex,crateIndex:target.crateIndex,respawnAt:target.crate.respawnAt});applyHouseCrateLoot(rollHouseCrateLoot());}
   function requestCoopCrate(target){if(!target)return false;return requestCoopObject('crateRequest','crate:'+target.buildingIndex+':'+target.crateIndex,{buildingIndex:target.buildingIndex,crateIndex:target.crateIndex});}
+  function nearestMarketShop(maxDist){var best=null,bd=maxDist||110;for(var si=0;si<shops.length;si++){var sh=shops[si],d=Math.hypot(sh.x-player.x,sh.y-player.y);if(d<bd){bd=d;best=sh;}}return best;}
+  function renderFieldShop(){var list=document.getElementById('fieldShopList');if(!list)return;document.getElementById('fieldShopCoins').textContent=save.coins+' 🪙';var items=[['ammo','🔫','Патроны · 40 шт.','Для пистолета',100],['wood','🪵','Дерево · 15 шт.','Материалы для стен',100],['pistol','🔫','Пистолет','Оружие для боя',650],['grenade','💣','Гранаты · 2 шт.','Метательное оружие',180],['molotov','🔥','Коктейли Молотова · 2 шт.','Метательное оружие',150],['bike','🏍️','Мотоцикл','Навсегда за аккаунтом',2500],['car','🚗','Машина','Навсегда за аккаунтом',5000]];list.innerHTML=items.map(function(it){var owned=(it[0]==='bike'||it[0]==='car')&&save.ownedVehicles.indexOf(it[0])!==-1;return '<div class="field-shop-row"><span style="font-size:26px">'+it[1]+'</span><div class="desc"><b>'+it[2]+'</b>'+it[3]+'<div class="price">'+it[4]+' монет</div></div><button class="btn btn-buy" data-market-item="'+it[0]+'" '+(owned?'disabled':'')+'>'+(owned?'Куплено':'Купить')+'</button></div>';}).join('');}
+  function openFieldShop(shop){if(!shop)return;document.getElementById('fieldShopTitle').textContent='🛒 '+shop.name;renderFieldShop();document.getElementById('fieldShopOverlay').classList.add('active');}
+  function closeFieldShop(){document.getElementById('fieldShopOverlay').classList.remove('active');}
+  async function purchaseMarketItem(itemId){document.querySelectorAll('[data-market-item]').forEach(function(b){b.disabled=true;});try{var result=await apiRequest('/api/market/purchase','POST',{item:itemId});if(result.profile)applyServerProfile(result.profile);var g=result.grant||{};if(g.ammo)player.ammo+=Number(g.ammo);if(g.wood)inventory.wood+=Number(g.wood);if(g.pistol){inventory.pistol=true;player.hasRifle=true;}if(g.grenades)inventory.grenades+=Number(g.grenades);if(g.molotovs)inventory.molotovs+=Number(g.molotovs);if(result.vehicle){if(itemId==='bike'){inventory.bike=1;inventory.lastFoundVehicle='bike';}if(itemId==='car'){inventory.car=1;inventory.lastFoundVehicle='car';}if(save.ownedVehicles.indexOf(itemId)<0)save.ownedVehicles.push(itemId);}writeSave();refreshInventoryUI();updateMenuInfo();renderFieldShop();toast(result.vehicle?(itemId==='bike'?'🏍️ Мотоцикл теперь навсегда ваш!':'🚗 Машина теперь навсегда ваша!'):'Покупка успешна!');}catch(e){toast(e.message||'Не удалось купить товар',true);}finally{renderFieldShop();}}
+  document.getElementById('fieldShopClose').addEventListener('click',closeFieldShop);
+  document.getElementById('fieldShopOverlay').addEventListener('click',function(e){if(e.target===this)closeFieldShop();var b=e.target.closest('[data-market-item]');if(b&&!b.disabled)purchaseMarketItem(b.getAttribute('data-market-item'));});
+  document.getElementById('mobileShop').addEventListener('pointerdown',function(e){e.preventDefault();var sh=nearestMarketShop(125);if(sh)openFieldShop(sh);});
+
   function interactWorld(autoOnly){
+    var nearShop=nearestMarketShop(125),shopButton=document.getElementById('mobileShop');if(shopButton)shopButton.style.display=nearShop?'flex':'none';
     if(inventory.interactCooldown>0)return false;
-    var v=nearestObject(vehicles,58,o=>!o.found);
-    if(v){var vi=vehicles.indexOf(v);if(isCoopMode){requestCoopResource('vehicle',vi);inventory.interactCooldown=.45;return true;}v.found=true;inventory.lastFoundVehicle=v.type;if(v.type==='bike')inventory.bike++;else inventory.car++;toast(v.type==='bike'?'🏍️ Мотоцикл добавлен в общий слот транспорта':'🚗 Машина добавлена в общий слот транспорта');refreshInventoryUI();inventory.interactCooldown=.45;return true;}
     var tree=nearestObject(trees, player.r+treeDistance(),o=>!o.cut);
     if(tree){var ti=trees.indexOf(tree);if(isCoopMode){requestCoopResource('tree',ti);inventory.interactCooldown=.65;return true;}tree.cut=true;inventory.wood+=3;addFloatText(tree.x,tree.y-25,'+3 🪵','#d8b27a');addParticles(tree.x,tree.y,'#8b5a2b',8,90);toast('🪵 Получено 3 дерева');refreshInventoryUI();inventory.interactCooldown=.65;return true;}
     var crateTarget=nearestHouseCrate(42);
@@ -1843,7 +1861,7 @@
     player.x = WORLD_W/2; player.y = WORLD_H/2;
     player.hp = player.maxHp;
     player.hasRifle = false; player.ammo = 0;
-    inventory.pistol=false; inventory.bike=0; inventory.car=0; inventory.wood=0; inventory.bed=false;inventory.grenades=0;inventory.molotovs=0;thrownItems=[];firePatches=[]; playerBeds=[]; inventory.cigarette=true; inventory.smokeStreak=0; inventory.lastSmokeAt=0; inventory.lastFoundVehicle='car'; inventory.selected=0; smokeClouds=[]; inventory.mounted=null; enemyBullets=[]; refreshInventoryUI();
+    inventory.pistol=false; inventory.bike=save.ownedVehicles.indexOf('bike')!==-1?1:0; inventory.car=save.ownedVehicles.indexOf('car')!==-1?1:0; inventory.wood=0; inventory.bed=false;inventory.grenades=0;inventory.molotovs=0;thrownItems=[];firePatches=[]; playerBeds=[]; inventory.cigarette=true; inventory.smokeStreak=0; inventory.lastSmokeAt=0; inventory.lastFoundVehicle='car'; inventory.selected=0; smokeClouds=[]; inventory.mounted=null; enemyBullets=[]; refreshInventoryUI();
     player.dir = 0; player.visualDir = 0;
     player.attackCooldown = 0; player.interactCooldown = 0;
     player.meleeAnim = 0; player.muzzleFlash = 0; player.damageFlash = 0;
@@ -2468,6 +2486,7 @@
       ctx.fillStyle = '#3d8526';
       ctx.beginPath(); ctx.arc(t.x - t.r*0.3, t.y - t.r*0.3, t.r*0.65, 0, Math.PI*2); ctx.fill();
     }
+    for(var si=0;si<shops.length;si++){var sh=shops[si];if(!inView(sh.x,sh.y,90))continue;ctx.save();ctx.translate(sh.x,sh.y);ctx.fillStyle='rgba(0,0,0,.35)';ctx.fillRect(-48,24,96,12);ctx.fillStyle='#77502d';ctx.fillRect(-44,-28,88,55);ctx.fillStyle='#c28a43';ctx.fillRect(-38,-22,76,43);ctx.fillStyle='#4b2b18';ctx.fillRect(-13,-3,26,24);ctx.fillStyle='#f3d16b';ctx.fillRect(-32,-17,18,15);ctx.fillRect(14,-17,18,15);ctx.fillStyle='#8c2f25';ctx.beginPath();ctx.moveTo(-54,-28);ctx.lineTo(0,-57);ctx.lineTo(54,-28);ctx.closePath();ctx.fill();ctx.strokeStyle='#f7d77c';ctx.lineWidth=3;ctx.stroke();ctx.fillStyle='#fff0b0';ctx.font='bold 13px sans-serif';ctx.textAlign='center';ctx.fillText('МАГАЗИН',0,-65);ctx.restore();}
     for (var i = 0; i < buildings.length; i++) {
       var b = buildings[i];
       if (b.x + b.w < camera.x - 20 || b.x > camera.x + W + 20) continue;
@@ -2720,6 +2739,7 @@
     if(full){mctx.fillStyle='#64745a';for(var bi=0;bi<buildings.length;bi++){var b=buildings[bi];mctx.fillRect(b.x*sx,b.y*sy,Math.max(2,b.w*sx),Math.max(2,b.h*sy));}}
     // Безопасная зона
     mctx.strokeStyle='#63e69b';mctx.lineWidth=full?3:1.5;mctx.beginPath();mctx.arc(SPAWN_X*sx,SPAWN_Y*sy,SPAWN_SAFE_RADIUS*sx,0,Math.PI*2);mctx.stroke();
+    for(var si=0;si<shops.length;si++){var sh=shops[si];mctx.fillStyle='#ff9f35';mctx.strokeStyle='#fff0a0';mctx.lineWidth=full?2:1;mctx.beginPath();mctx.arc(sh.x*sx,sh.y*sy,full?9:4,0,Math.PI*2);mctx.fill();mctx.stroke();if(full){mctx.fillStyle='#fff0a0';mctx.font='bold 13px Arial';mctx.fillText('МАГАЗИН',sh.x*sx+11,sh.y*sy-7);}}
     for(var ci=0;ci<chests.length;ci++){var c=chests[ci];if(c.opened)continue;mctx.fillStyle=c.rare?'#e58aff':'#ffd34e';mctx.beginPath();mctx.arc(c.x*sx,c.y*sy,full?5:2.5,0,Math.PI*2);mctx.fill();}
     for(var ei=0;ei<enemies.length;ei++){var en=enemies[ei];if(!en.isBoss||en.hp<=0)continue;mctx.fillStyle='#ff4949';mctx.beginPath();mctx.arc(en.x*sx,en.y*sy,full?7:3.5,0,Math.PI*2);mctx.fill();if(full){mctx.fillStyle='#fff';mctx.font='12px Arial';mctx.fillText('БОСС',en.x*sx+8,en.y*sy-7);}}
     if(isCoopMode){for(var id in remotePlayers){var rp=remotePlayers[id];if(rp.x==null||rp.hp<=0)continue;mctx.fillStyle='#45c7ff';mctx.beginPath();mctx.arc(rp.x*sx,rp.y*sy,full?6:3,0,Math.PI*2);mctx.fill();if(full&&rp.nickname){mctx.fillStyle='#d9f5ff';mctx.font='12px Arial';mctx.fillText(String(rp.nickname).slice(0,16),rp.x*sx+8,rp.y*sy+4);}}}
@@ -2850,6 +2870,8 @@
   window.addEventListener('keydown', function(e) {
     if (document.activeElement === chatInput) return;
     if(/^Digit[1-7]$/.test(e.code)){selectInventorySlot(Number(e.code.slice(5))-1);e.preventDefault();}
+    if(e.key.toLowerCase()==='e'&&currentScreen==='game'){var market=nearestMarketShop(125);if(market){openFieldShop(market);e.preventDefault();}}
+    if(e.key==='Escape')closeFieldShop();
     ensureAudio(); keys[e.key.toLowerCase()] = true;
   });
   window.addEventListener('keyup', function(e) { keys[e.key.toLowerCase()] = false; });
