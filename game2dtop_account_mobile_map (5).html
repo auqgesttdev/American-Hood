@@ -750,7 +750,7 @@
   var vehicles = [], playerWalls = [], enemyBullets = [], driftMarks = [];
   var lakes = [], fishBobbers = [], lastFishingAt = 0;
   var fishingGame = null, fishingControls = {left:false,right:false};
-  var shops = [{id:'west',name:'Западный магазин',x:2100,y:2500},{id:'east',name:'Восточный магазин',x:7900,y:2500},{id:'south',name:'Южный магазин',x:5000,y:8200}];
+  var shops = [{id:'west',name:'Западный магазин',icon:'🏪',x:2100,y:2500},{id:'east',name:'Восточный магазин',icon:'🛍️',x:7900,y:2500},{id:'south',name:'Южный магазин',icon:'🏬',x:5000,y:8200}];
   var inventory = { pistol:false, bike:0, car:0, bicycle:0, wood:0, grenades:0, molotovs:0, cigarette:true, selected:0, mounted:null, actionCooldown:0, interactCooldown:0, smokeCooldown:0, smokeStreak:0, lastSmokeAt:0, lastFoundVehicle:'car' };
   var thrownItems = [], firePatches = [], smokeHeldVisual = 0, smokeFaceLevel = 0, smokeFaceTimer = 0;
   var smokeClouds = [];
@@ -2135,11 +2135,11 @@
       if (remote.lastSeen && now - remote.lastSeen > STALE_TIMEOUT) { delete remotePlayers[sid]; continue; }
       if (remote.targetX !== undefined) {
         if (remote.x === undefined) remote.x = remote.targetX;
-        else remote.x += (remote.targetX - remote.x) * Math.min(1, dt * 14);
+        else remote.x += (remote.targetX - remote.x) * Math.min(1, dt * 9);
       }
       if (remote.targetY !== undefined) {
         if (remote.y === undefined) remote.y = remote.targetY;
-        else remote.y += (remote.targetY - remote.y) * Math.min(1, dt * 14);
+        else remote.y += (remote.targetY - remote.y) * Math.min(1, dt * 9);
       }
       if (remote.targetDir !== undefined) remote.dir = lerpAngle(remote.dir || 0, remote.targetDir, Math.min(1, dt * 14));
     }
@@ -2574,7 +2574,7 @@
       ctx.fillStyle = '#3d8526';
       ctx.beginPath(); ctx.arc(t.x - t.r*0.3, t.y - t.r*0.3, t.r*0.65, 0, Math.PI*2); ctx.fill();
     }
-    for(var si=0;si<shops.length;si++){var sh=shops[si];if(!inView(sh.x,sh.y,90))continue;ctx.save();ctx.translate(sh.x,sh.y);ctx.fillStyle='rgba(0,0,0,.4)';ctx.fillRect(-50,27,100,13);ctx.fillStyle='#5b351d';ctx.fillRect(-46,-29,92,58);ctx.fillStyle='#8a572e';ctx.fillRect(-42,-25,84,50);for(var sp=-18;sp<=18;sp+=9){ctx.strokeStyle=sp%2?'#704321':'#a66c3b';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(-41,sp);ctx.lineTo(41,sp);ctx.stroke();}ctx.fillStyle='#d5a45b';ctx.fillRect(-14,-4,28,29);ctx.fillStyle='#4b2b18';ctx.fillRect(-11,1,22,24);ctx.fillStyle='#f3d16b';ctx.fillRect(-33,-17,18,15);ctx.fillRect(15,-17,18,15);ctx.strokeStyle='#e7c18a';ctx.lineWidth=2;ctx.strokeRect(-33,-17,18,15);ctx.strokeRect(15,-17,18,15);ctx.fillStyle='#8c2f25';ctx.beginPath();ctx.moveTo(-56,-29);ctx.lineTo(0,-59);ctx.lineTo(56,-29);ctx.closePath();ctx.fill();ctx.strokeStyle='#f7d77c';ctx.lineWidth=3;ctx.stroke();ctx.strokeStyle='#d9ad69';ctx.lineWidth=2;for(var roof=-38;roof<=38;roof+=12){ctx.beginPath();ctx.moveTo(roof,-31);ctx.lineTo(roof*.55,-53);ctx.stroke();}ctx.fillStyle='#fff0b0';ctx.font='bold 13px sans-serif';ctx.textAlign='center';ctx.fillText('МАГАЗИН',0,-66);ctx.fillStyle='#5a351d';ctx.fillRect(-58,23,10,12);ctx.fillRect(48,23,10,12);ctx.restore();}
+    for(var si=0;si<shops.length;si++){var sh=shops[si];if(!inView(sh.x,sh.y,90))continue;ctx.save();ctx.translate(sh.x,sh.y);ctx.fillStyle='rgba(0,0,0,.4)';ctx.fillRect(-50,27,100,13);ctx.fillStyle='#5b351d';ctx.fillRect(-46,-29,92,58);ctx.fillStyle='#8a572e';ctx.fillRect(-42,-25,84,50);for(var sp=-18;sp<=18;sp+=9){ctx.strokeStyle=sp%2?'#704321':'#a66c3b';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(-41,sp);ctx.lineTo(41,sp);ctx.stroke();}ctx.fillStyle='#d5a45b';ctx.fillRect(-14,-4,28,29);ctx.fillStyle='#4b2b18';ctx.fillRect(-11,1,22,24);ctx.fillStyle='#f3d16b';ctx.fillRect(-33,-17,18,15);ctx.fillRect(15,-17,18,15);ctx.strokeStyle='#e7c18a';ctx.lineWidth=2;ctx.strokeRect(-33,-17,18,15);ctx.strokeRect(15,-17,18,15);ctx.fillStyle='#8c2f25';ctx.beginPath();ctx.moveTo(-56,-29);ctx.lineTo(0,-59);ctx.lineTo(56,-29);ctx.closePath();ctx.fill();ctx.strokeStyle='#f7d77c';ctx.lineWidth=3;ctx.stroke();ctx.strokeStyle='#d9ad69';ctx.lineWidth=2;for(var roof=-38;roof<=38;roof+=12){ctx.beginPath();ctx.moveTo(roof,-31);ctx.lineTo(roof*.55,-53);ctx.stroke();}ctx.fillStyle='#fff0b0';ctx.font='bold 13px sans-serif';ctx.textAlign='center';ctx.fillText(sh.icon||'🏪',0,-67);ctx.font='bold 11px sans-serif';ctx.fillText('МАГАЗИН',0,-84);ctx.fillStyle='#5a351d';ctx.fillRect(-58,23,10,12);ctx.fillRect(48,23,10,12);ctx.restore();}
     for (var i = 0; i < buildings.length; i++) {
       var b = buildings[i];
       if (b.x + b.w < camera.x - 20 || b.x > camera.x + W + 20) continue;
@@ -2835,7 +2835,7 @@
     if(full){mctx.fillStyle='#64745a';for(var bi=0;bi<buildings.length;bi++){var b=buildings[bi];mctx.fillRect(b.x*sx,b.y*sy,Math.max(2,b.w*sx),Math.max(2,b.h*sy));}}
     // Безопасная зона
     mctx.strokeStyle='#63e69b';mctx.lineWidth=full?3:1.5;mctx.beginPath();mctx.arc(SPAWN_X*sx,SPAWN_Y*sy,SPAWN_SAFE_RADIUS*sx,0,Math.PI*2);mctx.stroke();
-    for(var si=0;si<shops.length;si++){var sh=shops[si];mctx.fillStyle='#ff9f35';mctx.strokeStyle='#fff0a0';mctx.lineWidth=full?2:1;mctx.beginPath();mctx.arc(sh.x*sx,sh.y*sy,full?9:4,0,Math.PI*2);mctx.fill();mctx.stroke();if(full){mctx.fillStyle='#fff0a0';mctx.font='bold 13px Arial';mctx.fillText('МАГАЗИН',sh.x*sx+11,sh.y*sy-7);}}
+    for(var si=0;si<shops.length;si++){var sh=shops[si],mx=sh.x*sx,my=sh.y*sy;mctx.fillStyle='#ff9f35';mctx.strokeStyle='#fff0a0';mctx.lineWidth=full?2:1;mctx.beginPath();mctx.arc(mx,my,full?10:5,0,Math.PI*2);mctx.fill();mctx.stroke();mctx.font=full?'16px sans-serif':'10px sans-serif';mctx.textAlign='center';mctx.textBaseline='middle';mctx.fillText(sh.icon||'🏪',mx,my);if(full){mctx.fillStyle='#fff0a0';mctx.font='bold 13px Arial';mctx.textAlign='left';mctx.fillText(sh.name.toUpperCase(),mx+14,my-7);}}
     for(var ci=0;ci<chests.length;ci++){var c=chests[ci];if(c.opened)continue;mctx.fillStyle=c.rare?'#e58aff':'#ffd34e';mctx.beginPath();mctx.arc(c.x*sx,c.y*sy,full?5:2.5,0,Math.PI*2);mctx.fill();}
     for(var ei=0;ei<enemies.length;ei++){var en=enemies[ei];if(!en.isBoss||en.hp<=0)continue;mctx.fillStyle='#ff4949';mctx.beginPath();mctx.arc(en.x*sx,en.y*sy,full?7:3.5,0,Math.PI*2);mctx.fill();if(full){mctx.fillStyle='#fff';mctx.font='12px Arial';mctx.fillText('БОСС',en.x*sx+8,en.y*sy-7);}}
     if(isCoopMode){for(var id in remotePlayers){var rp=remotePlayers[id];if(rp.x==null||rp.hp<=0)continue;mctx.fillStyle='#45c7ff';mctx.beginPath();mctx.arc(rp.x*sx,rp.y*sy,full?6:3,0,Math.PI*2);mctx.fill();if(full&&rp.nickname){mctx.fillStyle='#d9f5ff';mctx.font='12px Arial';mctx.fillText(String(rp.nickname).slice(0,16),rp.x*sx+8,rp.y*sy+4);}}}
