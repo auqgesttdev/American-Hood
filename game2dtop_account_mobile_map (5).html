@@ -1976,7 +1976,7 @@
     var vl=document.getElementById('vehicleLabel');if(vl)vl.textContent=inventory.mounted==='car'?'Машина':inventory.mounted==='bicycle'?'Велосипед':inventory.mounted==='bike'?'Мотоцикл':'Транспорт';
     var ws=document.getElementById('wallSlotLabel');if(ws)ws.textContent='Стена · '+inventory.wood+'🪵';
     var gcnt=document.getElementById('grenadeCount'),mcnt=document.getElementById('molotovCount');if(gcnt)gcnt.textContent=inventory.grenades;if(mcnt)mcnt.textContent=inventory.molotovs;
-    refreshBagInventoryUI();var wallMode=inventory.selected===6&&currentScreen==='game';
+    refreshBagInventoryUI();var wallMode=inventory.selected===5&&currentScreen==='game';
     var wh=document.getElementById('wallHorizontalBtn'),wv=document.getElementById('wallVerticalBtn');if(wh)wh.style.display=wallMode?'flex':'none';if(wv)wv.style.display=wallMode?'flex':'none';
     if(wh)wh.classList.toggle('active',wallPlacementAngle===0);if(wv)wv.classList.toggle('active',wallPlacementAngle!==0);
   }
@@ -3011,7 +3011,7 @@
       if(!inventory.mounted){
         if(inventory.selected===1&&inventory.pistol)drawPistolInHand(px,py,player.visualDir);
         else if(inventory.selected!==4)drawBatInHand(px,py,player.visualDir);
-        if(inventory.selected===3)drawCigaretteInHand(px,py,player.visualDir);
+        if(inventory.selected===3)drawCigaretteInHand(px,py,player.visualDir);if(inventory.selected===4)drawPhoneInHand(px,py,player.visualDir);
       }
       ctx.fillStyle = '#000'; ctx.fillRect(px - player.r, py - player.r - 12, player.r*2, 4);
       ctx.fillStyle = '#2ecc71';
