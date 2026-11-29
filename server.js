@@ -45,6 +45,8 @@ async function initDatabase() {
       total_kills BIGINT NOT NULL DEFAULT 0,
       total_exp BIGINT NOT NULL DEFAULT 0,
       last_exp_award_at BIGINT NOT NULL DEFAULT 0,
+      exp_daily_window BIGINT NOT NULL DEFAULT 0,
+      exp_daily_amount BIGINT NOT NULL DEFAULT 0,
       coin_sync_window BIGINT NOT NULL DEFAULT 0,
       coin_sync_amount BIGINT NOT NULL DEFAULT 0,
       settings TEXT NOT NULL DEFAULT '{"sound":true,"music":false,"showCoords":false}',
@@ -60,6 +62,8 @@ async function initDatabase() {
   await pool.query("ALTER TABLE users ADD COLUMN IF NOT EXISTS owned_vehicles TEXT NOT NULL DEFAULT '[]'");
   await pool.query('ALTER TABLE users ADD COLUMN IF NOT EXISTS total_exp BIGINT NOT NULL DEFAULT 0');
   await pool.query('ALTER TABLE users ADD COLUMN IF NOT EXISTS last_exp_award_at BIGINT NOT NULL DEFAULT 0');
+  await pool.query('ALTER TABLE users ADD COLUMN IF NOT EXISTS exp_daily_window BIGINT NOT NULL DEFAULT 0');
+  await pool.query('ALTER TABLE users ADD COLUMN IF NOT EXISTS exp_daily_amount BIGINT NOT NULL DEFAULT 0');
   console.log('Neon PostgreSQL database is ready');
 }
 
@@ -193,9 +197,21 @@ function levelFromExperience(totalExp) {
 
 async function awardExperience(userId, amount, cooldownMs) {
   const now = Date.now();
+  const safeAmount = amount === 50 ? 50 : 20;
+  const dailyCap = 1000;
+  // Rate limit and rolling 24-hour cap are enforced atomically in PostgreSQL,
+  // so reconnecting, opening extra sockets or restarting Render cannot reset them.
   const result = await pool.query(
-    'UPDATE users SET total_exp=LEAST(total_exp + $1, 9007199254740991), last_exp_award_at=$2 WHERE id=$3 AND last_exp_award_at <= $4 RETURNING *',
-    [amount, now, userId, now - cooldownMs]
+    `UPDATE users SET
+       total_exp=LEAST(total_exp + $1, 9007199254740991),
+       last_exp_award_at=$2,
+       exp_daily_window=CASE WHEN exp_daily_window <= $2 - 86400000 THEN $2 ELSE exp_daily_window END,
+       exp_daily_amount=CASE WHEN exp_daily_window <= $2 - 86400000 THEN $1 ELSE exp_daily_amount + $1 END
+     WHERE id=$3
+       AND last_exp_award_at <= $4
+       AND (CASE WHEN exp_daily_window <= $2 - 86400000 THEN $1 ELSE exp_daily_amount + $1 END) <= $5
+     RETURNING *`,
+    [safeAmount, now, userId, now - cooldownMs, dailyCap]
   );
   return result.rows[0] || null;
 }
@@ -811,7 +827,7 @@ const server = http.createServer(async (req, res) => {
       const body = await readBody(req);
       const isBoss = body.kind === 'boss';
       const amount = isBoss ? 50 : 20;
-      const updated = await awardExperience(user.id, amount, isBoss ? 5000 : 800);
+      const updated = await awardExperience(user.id, amount, isBoss ? 30000 : 10000);
       const profile = publicProfile(updated || await findUserById(user.id));
       return sendJson(res, 200, { profile, accepted: !!updated, awardedExp: updated ? amount : 0 });
     }
@@ -1797,7 +1813,7 @@ io.on('connection', socket => {
       if (!room || room.hostId !== socket.id) return;
       const isBoss = !!(data && data.boss === true);
       const now = Date.now();
-      const cooldown = isBoss ? 5000 : 800;
+      const cooldown = isBoss ? 30000 : 10000;
       if (now - (room.lastEnemyRewardAt || 0) < cooldown) return;
       room.lastEnemyRewardAt = now;
       const amount = isBoss ? 50 : 20;
