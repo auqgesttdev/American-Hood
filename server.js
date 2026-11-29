@@ -1654,8 +1654,16 @@ io.on('connection', socket => {
       if (Number(sender.danceUntil) > Date.now() && ['thrownItem','smokeCloud','playerBullet','playerMelee'].includes(data.type)) return;
       let relayData = data;
       const allowed = new Set(['treeCut','vehicleFound','chestOpened','houseSearched',
-        'wallPlaced','thrownItem','coinCollected','medkitCollected','enemyState','smokeCloud','playerBullet','playerMelee','houseCrateLooted']);
+        'wallPlaced','thrownItem','coinCollected','medkitCollected','enemyState','enemyBlood','smokeCloud','playerBullet','playerMelee','houseCrateLooted']);
       if (!allowed.has(data.type)) return;
+      if (data.type === 'enemyBlood') {
+        if (room.hostId !== socket.id) return;
+        const x = Number(data.x), y = Number(data.y), now = Date.now();
+        if (!Number.isFinite(x) || !Number.isFinite(y) || x < 0 || x > 10000 || y < 0 || y > 10000) return;
+        if (now - Number(sender.lastEnemyBloodAt || 0) < 120) return;
+        sender.lastEnemyBloodAt = now;
+        relayData = { type: 'enemyBlood', x, y, boss: data.boss === true };
+      }
       if (data.type === 'enemyState' && Number.isInteger(Number(data.index)) && data.enemy && typeof data.enemy === 'object') {
         const enemyIndex = Number(data.index);
         const currentEnemy = room.worldState && Array.isArray(room.worldState.enemies) ? room.worldState.enemies[enemyIndex] : null;
