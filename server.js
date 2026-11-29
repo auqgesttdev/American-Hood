@@ -1473,6 +1473,7 @@ io.on('connection', socket => {
       if (!room || !room.players[socket.id]) return;
       const sender = room.players[socket.id];
       if (Number(sender.danceUntil) > Date.now() && ['thrownItem','smokeCloud','playerBullet','playerMelee'].includes(data.type)) return;
+      let relayData = data;
       const allowed = new Set(['treeCut','vehicleFound','chestOpened','houseSearched',
         'wallPlaced','thrownItem','coinCollected','medkitCollected','enemyState','smokeCloud','playerBullet','playerMelee','houseCrateLooted']);
       if (!allowed.has(data.type)) return;
@@ -1492,6 +1493,7 @@ io.on('connection', socket => {
           currentEnemy.hp = updated.hp;
           currentEnemy.respawnAt = updated.respawnAt;
           if (currentEnemy.hp <= 0) currentEnemy.state = 'idle';
+          relayData = { ...data, enemy: updated };
           if (!room.enemyStateOverrides) room.enemyStateOverrides = Object.create(null);
           room.enemyStateOverrides[enemyIndex] = { enemy: { hp: updated.hp, respawnAt: updated.respawnAt }, at: Date.now() };
         }
@@ -1506,7 +1508,7 @@ io.on('connection', socket => {
       }
       const encoded = JSON.stringify(data);
       if (!encoded || Buffer.byteLength(encoded, 'utf8') > 8000) return;
-      io.to(socket.roomId).emit('worldAction', { ...data, actorId: socket.id });
+      io.to(socket.roomId).emit('worldAction', { ...relayData, actorId: socket.id });
     } catch (error) {
       console.error('worldAction error:', error);
     }
