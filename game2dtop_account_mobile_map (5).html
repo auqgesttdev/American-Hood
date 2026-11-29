@@ -568,6 +568,9 @@
       <div style="display:flex; justify-content:space-between; align-items:center;background:rgba(0,0,0,0.4);padding:12px 16px;border-radius:10px;">
         <span>🌑 Тени объектов</span><div class="toggle on" id="toggleObjectShadows"></div>
       </div>
+      <div style="display:flex; justify-content:space-between; align-items:center;background:rgba(0,0,0,0.4);padding:12px 16px;border-radius:10px;">
+        <span>🩸 Эффекты крови</span><div class="toggle on" id="toggleBloodEffects"></div>
+      </div>
     </div>
   </div>
 
@@ -874,7 +877,7 @@
     unlockedSkins:['default'], currentSkin:'default', character:Object.assign({},CHARACTER_DEFAULTS),
     unlockedAuras:['none'], currentAura:'none',
     totalKills:0, totalExp:0, level:0,
-    settings: { sound: true, music: false, showCoords: false, notifications: true, hideChat: false, objectShadows: true }
+    settings: { sound: true, music: false, showCoords: false, notifications: true, hideChat: false, objectShadows: true, bloodEffects: true }
   };
   var save = JSON.parse(JSON.stringify(DEFAULT_SAVE));
   var saveDirty = false, lastWriteTime = 0;
@@ -921,7 +924,7 @@
       if (save.unlockedAuras.indexOf(p.currentAura) >= 0) save.currentAura = p.currentAura;
 
       if (p.settings && typeof p.settings === 'object') {
-        ['sound', 'music', 'showCoords', 'notifications', 'hideChat'].forEach(function(key) {
+        ['sound', 'music', 'showCoords', 'notifications', 'hideChat', 'bloodEffects'].forEach(function(key) {
           if (typeof p.settings[key] === 'boolean') save.settings[key] = p.settings[key];
         });
       }
@@ -987,7 +990,7 @@
 
   var enemies = [], trees = [], bushes = [], chests = [], bullets = [];
   var grasses = [], flowers = [], rocks = [], buildings = [];
-  var groundCoins = [], medkits = [], armors = [], floatTexts = [], particles = [];
+  var groundCoins = [], medkits = [], armors = [], floatTexts = [], particles = [], bloodPools = [];
   var vehicles = [], playerWalls = [], enemyBullets = [];
   var lakes = [], fishBobbers = [], lastFishingAt = 0;
   var fishingGame = null, fishingControls = {left:false,right:false};
@@ -1151,6 +1154,7 @@
     }
   }
   document.getElementById('toggleObjectShadows').onclick=function(){save.settings.objectShadows=save.settings.objectShadows===false;this.classList.toggle('on',save.settings.objectShadows);markDirty();writeSave();};
+  document.getElementById('toggleBloodEffects').onclick=function(){save.settings.bloodEffects=save.settings.bloodEffects===false;this.classList.toggle('on',save.settings.bloodEffects);markDirty();writeSave();};
   document.getElementById('toggleHideChat').onclick=function(){
     save.settings.hideChat=!save.settings.hideChat;
     this.classList.toggle('on',save.settings.hideChat);
@@ -1450,6 +1454,7 @@
   function openSettings(from) {
     settingsReturnScreen = from;
     document.getElementById('toggleObjectShadows').classList.toggle('on', save.settings.objectShadows !== false);
+    document.getElementById('toggleBloodEffects').classList.toggle('on', save.settings.bloodEffects !== false);
     document.getElementById('toggleSound').classList.toggle('on', save.settings.sound);
     document.getElementById('toggleMusic').classList.toggle('on', save.settings.music);
     document.getElementById('toggleCoords').classList.toggle('on', save.settings.showCoords);
@@ -1745,6 +1750,7 @@
     if (!data || data.actorId === mySocketId) return;
     var i = Number(data.index);
     if (data.type === 'treeCut' && Number.isInteger(i) && trees[i]) trees[i].cut = true;
+    else if (data.type === 'enemyBlood' && Number.isFinite(Number(data.x)) && Number.isFinite(Number(data.y))) addBloodPool(Number(data.x),Number(data.y),data.boss===true);
     else if (data.type === 'vehicleFound' && Number.isInteger(i) && vehicles[i]) vehicles[i].found = true;
     else if (data.type === 'chestOpened' && Number.isInteger(i) && chests[i]) { chests[i].opened = true; chests[i].respawnAt = Number(data.respawnAt) || Date.now()+RESPAWN_TIME; }
     else if (data.type === 'houseCrateLooted' && Number.isInteger(Number(data.buildingIndex)) && Number.isInteger(Number(data.crateIndex)) && buildings[Number(data.buildingIndex)] && buildings[Number(data.buildingIndex)].lootCrates && buildings[Number(data.buildingIndex)].lootCrates[Number(data.crateIndex)]) { var hc=buildings[Number(data.buildingIndex)].lootCrates[Number(data.crateIndex)];hc.looted=true;hc.respawnAt=Number(data.respawnAt)||Date.now()+90000; }
@@ -2399,7 +2405,7 @@
     player.attackCooldown = 0; player.interactCooldown = 0;
     player.meleeAnim = 0; player.muzzleFlash = 0; player.damageFlash = 0;
     player.bobPhase = 0; player.isMoving = false; player.deathTimer = 0;
-    bullets = []; groundCoins = []; floatTexts = []; particles = [];
+    bullets = []; groundCoins = []; floatTexts = []; particles = []; bloodPools = [];
     dayPhase = 0.06; currentWeather = 'clear';
     weatherTimer = 0; weatherDuration = 40; lightningFlash = 0;
     lastTimeLabel = getTimeOfDayLabel(); weatherWarningShown = false; timeWarningFor = ''; lastDamageCause = 'бот';
@@ -2460,6 +2466,11 @@
   function addFloatText(x, y, text, color) {
     floatTexts.push({ x:x, y:y, text:text, color:color, life:1.3, maxLife:1.3, vy:-55 });
   }
+  function addBloodPool(x,y,isBoss) {
+    x=Number(x);y=Number(y);if(!Number.isFinite(x)||!Number.isFinite(y))return;
+    bloodPools.push({x:x,y:y,boss:!!isBoss,createdAt:Date.now()});
+    if(bloodPools.length>40)bloodPools.shift();
+  }
   function addParticles(x, y, color, count, speed) {
     for (var i = 0; i < count; i++) {
       var a = Math.random() * Math.PI * 2;
@@ -2485,6 +2496,8 @@
   function handleEnemyDeath(e) {
     if (isCoopMode && !isWorldHost) { e.hp = 0; return; }
     awardEnemyExperience(!!e.isBoss);
+    addBloodPool(e.x,e.y,!!e.isBoss);
+    if(isCoopMode&&socket&&socket.connected&&isWorldHost)sendWorldAction('enemyBlood',{x:e.x,y:e.y,boss:!!e.isBoss});
     if (isCoopMode && socket && socket.connected) socket.emit('playerKill', { target: e.isBoss ? 'босса' : (e.nickname || 'бота') });
     if (e.isBoss) {
       e.respawnAt = Date.now() + BOSS_RESPAWN_TIME;
@@ -3014,6 +3027,7 @@
     if(currentWeather==='snow'||currentWeather==='sand'){ctx.save();for(var wxp=0;wxp<Math.min(90,Math.floor(W*H/8500));wxp++){var drift=(Date.now()/(currentWeather==='snow'?35:15)+wxp*73)%(W+40),wy=(wxp*97+Date.now()/(currentWeather==='snow'?55:28))%(H+20);ctx.globalAlpha=currentWeather==='snow'?.65:.28;ctx.fillStyle=currentWeather==='snow'?'#f4fbff':'#e5c58a';ctx.beginPath();ctx.arc(drift-20,wy,currentWeather==='snow'?1.5:2,0,Math.PI*2);ctx.fill();}ctx.restore();}
     ctx.save(); ctx.translate(-camera.x, -camera.y);
     for(var ldi=0;ldi<lakes.length;ldi++){var lake=lakes[ldi];if(!inView(lake.x,lake.y,Math.max(lake.rx,lake.ry)+20))continue;ctx.save();ctx.fillStyle='#267fa8';ctx.strokeStyle='#8bd9e8';ctx.lineWidth=12;ctx.beginPath();ctx.ellipse(lake.x,lake.y,lake.rx+7,lake.ry+7,0,0,Math.PI*2);ctx.fill();ctx.stroke();ctx.fillStyle='#2388b5';ctx.beginPath();ctx.ellipse(lake.x,lake.y,lake.rx,lake.ry,0,0,Math.PI*2);ctx.fill();ctx.strokeStyle='rgba(190,240,245,.45)';ctx.lineWidth=3;for(var wr=0;wr<3;wr++){ctx.beginPath();ctx.ellipse(lake.x,lake.y,lake.rx*(.35+wr*.18),lake.ry*(.35+wr*.18),0,0,Math.PI*2);ctx.stroke();}ctx.restore();}
+    for(var bpi=bloodPools.length-1;bpi>=0;bpi--){var bp=bloodPools[bpi],bage=Date.now()-bp.createdAt;if(bage>=5000){bloodPools.splice(bpi,1);continue;}if(save.settings.bloodEffects===false||!inView(bp.x,bp.y,bp.boss?30:22))continue;var bfade=Math.pow(Math.max(0,1-bage/5000),1.25),br=bp.boss?17:11;ctx.save();ctx.globalAlpha=.78*bfade;ctx.fillStyle='#650808';ctx.beginPath();ctx.ellipse(bp.x,bp.y+3,br*1.35,br*.72,-.12,0,Math.PI*2);ctx.fill();ctx.fillStyle='#a30b12';ctx.beginPath();ctx.ellipse(bp.x-2,bp.y,br,br*.58,.18,0,Math.PI*2);ctx.fill();ctx.fillStyle='#c51c25';ctx.beginPath();ctx.ellipse(bp.x+br*.48,bp.y+2,br*.42,br*.3,-.25,0,Math.PI*2);ctx.fill();ctx.restore();}
     for(var fbi=fishBobbers.length-1;fbi>=0;fbi--){var fb=fishBobbers[fbi],fage=Date.now()-fb.createdAt;if(fage>2600){fishBobbers.splice(fbi,1);continue;}ctx.save();ctx.strokeStyle='rgba(245,245,230,.8)';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(fb.x,fb.y);ctx.lineTo(fb.waterX,fb.waterY);ctx.stroke();ctx.fillStyle='#ff6257';ctx.beginPath();ctx.arc(fb.waterX,fb.waterY,5+Math.sin(fage/120)*1.5,0,Math.PI*2);ctx.fill();ctx.restore();}
     if(player.hp>0&&!inventory.mounted&&(inventory.selected===6||inventory.selected===7||inventory.selected===1&&inventory.pistol)){var weaponAim=inventory.selected===1,trajectoryLength=weaponAim?760:(inventory.selected===6?300:165);ctx.save();ctx.strokeStyle=weaponAim?'rgba(170,220,255,.82)':inventory.selected===6?'rgba(180,235,170,.8)':'rgba(255,175,105,.85)';ctx.lineWidth=weaponAim?2:3;ctx.setLineDash(weaponAim?[5,9]:[8,7]);ctx.beginPath();ctx.moveTo(player.x+Math.cos(player.dir)*22,player.y+Math.sin(player.dir)*22);ctx.lineTo(player.x+Math.cos(player.dir)*trajectoryLength,player.y+Math.sin(player.dir)*trajectoryLength);ctx.stroke();ctx.setLineDash([]);ctx.fillStyle=weaponAim?'#b9e5ff':inventory.selected===6?'#a9d8a1':'#ffb078';ctx.beginPath();ctx.arc(player.x+Math.cos(player.dir)*trajectoryLength,player.y+Math.sin(player.dir)*trajectoryLength,weaponAim?3:5,0,Math.PI*2);ctx.fill();ctx.restore();}
 
