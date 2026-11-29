@@ -484,6 +484,107 @@ function cleanWorldSnapshot(data) {
   return clean;
 }
 
+
+function mergeServerWorldState(room, clean) {
+  const previous = room.worldState;
+  const now = Date.now();
+
+  if (!Array.isArray(room.playerWalls)) {
+    room.playerWalls = Array.isArray(clean.playerWalls) ? clean.playerWalls : [];
+  }
+  // Стены ведутся сервером отдельно: снимок ведущего не должен возвращать
+  // уже повреждённые или уничтоженные стены.
+  clean.playerWalls = room.playerWalls;
+
+  if (!previous) return clean;
+
+  const preserveFlag = (next, old, flag, extraFields) => {
+    if (!Array.isArray(next) || !Array.isArray(old)) return;
+    for (let i = 0; i < Math.min(next.length, old.length); i++) {
+      if (!next[i] || !old[i] || old[i][flag] !== true) continue;
+      next[i][flag] = true;
+      if (extraFields) {
+        for (const field of extraFields) {
+          if (old[i][field] !== undefined) next[i][field] = old[i][field];
+        }
+      }
+    }
+  };
+
+  preserveFlag(clean.trees, previous.trees, 'cut');
+  preserveFlag(clean.vehicles, previous.vehicles, 'found');
+
+  if (Array.isArray(clean.chests) && Array.isArray(previous.chests)) {
+    for (let i = 0; i < Math.min(clean.chests.length, previous.chests.length); i++) {
+      const old = previous.chests[i], next = clean.chests[i];
+      if (old && next && old.opened === true && Number(old.respawnAt) > now) {
+        next.opened = true;
+        next.respawnAt = Number(old.respawnAt);
+      }
+    }
+  }
+
+  if (Array.isArray(clean.buildings) && Array.isArray(previous.buildings)) {
+    for (let i = 0; i < Math.min(clean.buildings.length, previous.buildings.length); i++) {
+      const old = previous.buildings[i], next = clean.buildings[i];
+      if (!old || !next) continue;
+      if (Number(old.searchedUntil) > now) {
+        next.searchedUntil = Math.max(Number(next.searchedUntil) || 0, Number(old.searchedUntil));
+      }
+      if (Array.isArray(old.lootCrates) && Array.isArray(next.lootCrates)) {
+        for (let j = 0; j < Math.min(old.lootCrates.length, next.lootCrates.length); j++) {
+          const oldCrate = old.lootCrates[j], nextCrate = next.lootCrates[j];
+          if (oldCrate && nextCrate && oldCrate.looted === true && Number(oldCrate.respawnAt) > now) {
+            nextCrate.looted = true;
+            nextCrate.respawnAt = Number(oldCrate.respawnAt);
+          }
+        }
+      }
+    }
+  }
+
+  for (const key of ['medkits', 'armors']) {
+    const next = clean[key], old = previous[key];
+    if (!Array.isArray(next) || !Array.isArray(old)) continue;
+    for (let i = 0; i < Math.min(next.length, old.length); i++) {
+      if (next[i] && old[i] && old[i].active === false && Number(old[i].respawnAt) > now) {
+        next[i].active = false;
+        next[i].respawnAt = Number(old[i].respawnAt);
+      }
+    }
+  }
+
+  // Подобранные монеты удаляются сервером. Короткий tombstone защищает
+  // от возврата монеты устаревшим снимком ведущего.
+  room.collectedCoinTombstones = (room.collectedCoinTombstones || [])
+    .filter(item => now - item.at < 70000);
+  if (Array.isArray(clean.groundCoins) && room.collectedCoinTombstones.length) {
+    clean.groundCoins = clean.groundCoins.filter(coin =>
+      !room.collectedCoinTombstones.some(item =>
+        Math.hypot(Number(coin.x) - item.x, Number(coin.y) - item.y) < 24
+      )
+    );
+  }
+
+  // Состояния NPC, полученные от атак других игроков, переживают один
+  // запоздавший snapshot ведущего.
+  const overrides = room.enemyStateOverrides || Object.create(null);
+  if (Array.isArray(clean.enemies)) {
+    for (const [indexText, entry] of Object.entries(overrides)) {
+      const index = Number(indexText);
+      if (now - entry.at > 3000) {
+        delete overrides[indexText];
+        continue;
+      }
+      const enemy = clean.enemies[index];
+      if (!enemy || !entry.enemy) continue;
+      Object.assign(enemy, entry.enemy);
+    }
+  }
+
+  return clean;
+}
+
 const server = http.createServer(async (req, res) => {
   if (req.method === 'OPTIONS') {
     res.writeHead(204, {
@@ -1309,6 +1410,9 @@ io.on('connection', socket => {
       if (type==='coin') {
         const value=Math.max(0,Math.min(100,Math.floor(Number(item.value)||0)));
         list.splice(best,1);
+        if (!Array.isArray(room.collectedCoinTombstones)) room.collectedCoinTombstones = [];
+        room.collectedCoinTombstones.push({ x:Number(item.x), y:Number(item.y), at:now });
+        if (room.collectedCoinTombstones.length > 500) room.collectedCoinTombstones.splice(0, room.collectedCoinTombstones.length - 500);
         io.to(socket.roomId).emit('worldAction',{type:'coinCollected',x:Number(item.x),y:Number(item.y),actorId:'server'});
         socket.emit('pickupGranted',{type:'coin',value,key});
       } else if(type==='armor') {
@@ -1370,6 +1474,24 @@ io.on('connection', socket => {
       const allowed = new Set(['treeCut','vehicleFound','chestOpened','houseSearched',
         'wallPlaced','thrownItem','coinCollected','medkitCollected','enemyState','smokeCloud','playerBullet','playerMelee','houseCrateLooted']);
       if (!allowed.has(data.type)) return;
+      if (data.type === 'enemyState' && Number.isInteger(Number(data.index)) && data.enemy && typeof data.enemy === 'object') {
+        const enemyIndex = Number(data.index);
+        const currentEnemy = room.worldState && Array.isArray(room.worldState.enemies) ? room.worldState.enemies[enemyIndex] : null;
+        if (currentEnemy) {
+          const updated = {
+            hp: boundedInt(data.enemy.hp, 0, 500, Number(currentEnemy.hp) || 0),
+            x: boundedInt(data.enemy.x, 0, 10000, Number(currentEnemy.x) || 0),
+            y: boundedInt(data.enemy.y, 0, 10000, Number(currentEnemy.y) || 0),
+            state: typeof data.enemy.state === 'string' ? data.enemy.state.slice(0, 16) : currentEnemy.state,
+            lastSeenX: boundedInt(data.enemy.lastSeenX, 0, 10000, Number(currentEnemy.lastSeenX) || 0),
+            lastSeenY: boundedInt(data.enemy.lastSeenY, 0, 10000, Number(currentEnemy.lastSeenY) || 0),
+            respawnAt: boundedInt(data.enemy.respawnAt, 0, Date.now() + 3600000, Number(currentEnemy.respawnAt) || 0)
+          };
+          Object.assign(currentEnemy, updated);
+          if (!room.enemyStateOverrides) room.enemyStateOverrides = Object.create(null);
+          room.enemyStateOverrides[enemyIndex] = { enemy: updated, at: Date.now() };
+        }
+      }
       if (data.type === 'wallPlaced' && data.item && Number.isFinite(Number(data.item.x)) && Number.isFinite(Number(data.item.y))) {
         if (!Array.isArray(room.playerWalls)) room.playerWalls = [];
         const wx = Number(data.item.x), wy = Number(data.item.y);
@@ -1401,7 +1523,7 @@ io.on('connection', socket => {
 
       // Сначала ограничиваем массивы до допустимых размеров, и только потом
       // сериализуем компактный снимок. Так не тратим CPU на лишние элементы.
-      const clean = cleanWorldSnapshot(data);
+      const clean = mergeServerWorldState(room, cleanWorldSnapshot(data));
       let encoded;
       try {
         encoded = JSON.stringify(clean);
@@ -1414,7 +1536,8 @@ io.on('connection', socket => {
       }
 
       room.worldState = clean;
-      room.playerWalls = Array.isArray(clean.playerWalls) ? clean.playerWalls : [];
+      room.playerWalls = Array.isArray(room.playerWalls) ? room.playerWalls : (Array.isArray(clean.playerWalls) ? clean.playerWalls : []);
+      clean.playerWalls = room.playerWalls;
       room.worldRevision = (room.worldRevision || 0) + 1;
       room.lastWorldUpdateAt = now;
 
