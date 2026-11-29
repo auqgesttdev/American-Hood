@@ -3459,8 +3459,12 @@
       ctx.ellipse(x,y+2*scale,10*scale,4.5*scale,0,0,Math.PI*2);ctx.fill();
     }
     // x/y здесь уже являются точкой опоры ног, а не центром коллизии.
-    ctx.translate(x,y);ctx.scale(scale,scale);ctx.rotate(angle-Math.PI/2);
+    ctx.translate(x,y);ctx.scale(scale,scale);
+    // Спрайт всегда стоит вертикально: меняется только ширина силуэта и сторона профиля.
     ctx.translate(0,-15);
+    var horizontalFacing=Math.cos(angle),sideAmount=Math.abs(horizontalFacing);
+    var profileWidth=1-sideAmount*0.34;
+    ctx.scale(horizontalFacing<0?-profileWidth:profileWidth,1);
     ctx.rotate(tilt);
     // Ноги двигаются попеременно, но корпус и точка опоры остаются на месте.
     ctx.strokeStyle='#282421';ctx.lineWidth=5;ctx.lineCap='round';ctx.beginPath();
