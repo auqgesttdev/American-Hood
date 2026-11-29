@@ -306,7 +306,19 @@
 #phoneAimField{height:220px;position:relative;overflow:hidden;border:4px solid #29483e;border-radius:14px;background:radial-gradient(circle,#426c58,#18372f);touch-action:manipulation}
 #phoneAimTarget{display:none;position:absolute;width:44px;height:44px;border:3px solid #fff;border-radius:50%;background:radial-gradient(circle,#ffef91 0 20%,#ef653f 22% 55%,#a62d24 58%);box-shadow:0 0 12px #fff8;transform:translate(-50%,-50%)}
 .phone-action{display:block;width:100%;margin-top:10px;font-size:14px}.phone-home-btn{width:100%;margin-top:12px;border:0;border-radius:12px;padding:10px;background:#607e72;color:#fff;font-weight:800}
-</style></head>
+</style><style id="character-customizer-styles">
+#menuScreen #customizeBtn{background:linear-gradient(135deg,#bd79bd,#70458b);box-shadow:0 5px 0 #49305e}
+#characterScreen{overflow-y:auto;justify-content:flex-start;padding:12px 14px 28px}.character-editor{width:min(100%,760px);display:flex;flex-direction:column;gap:12px}
+.character-top{display:flex;align-items:center;gap:14px;background:#0006;border:1px solid #ffffff22;border-radius:16px;padding:12px}
+#characterPreview{width:116px;height:132px;flex:none;background:linear-gradient(145deg,#263a2a,#111b15);border:1px solid #c6d18b66;border-radius:13px}
+.character-top-copy{text-align:left}.character-top-copy b{font-size:17px;color:#ffe5a0}.character-top-copy small{display:block;color:#c5d0c1;line-height:1.45;margin-top:5px}
+.character-group{background:#0006;border:1px solid #ffffff20;border-radius:14px;padding:12px;text-align:left}.character-group h3{margin:0 0 9px;color:#ffe5a0;font-size:15px}
+.character-options{display:grid;grid-template-columns:repeat(auto-fit,minmax(78px,1fr));gap:7px}.character-option{min-height:48px;border:1px solid #ffffff2b;border-radius:10px;background:linear-gradient(145deg,#344936,#1a291d);color:#fff;padding:6px 5px;font:600 12px sans-serif;display:flex;align-items:center;justify-content:center;gap:5px;flex-direction:column}
+.character-option.selected{border:2px solid #ffe17b;background:linear-gradient(145deg,#67582d,#2e402b);box-shadow:0 0 12px #f2ca4b33}.character-swatch{width:21px;height:21px;border-radius:50%;border:1px solid #ffffff88}
+.character-actions{display:flex;gap:9px;justify-content:center;flex-wrap:wrap}#characterSaveStatus{min-height:18px;color:#b8d7a2;font-size:12px;text-align:center}
+@media(max-width:420px){.character-top{gap:9px;padding:9px}#characterPreview{width:94px;height:116px}.character-options{grid-template-columns:repeat(4,minmax(0,1fr))}.character-option{min-height:46px;font-size:11px}}
+</style>
+</head>
 <body>
 <div id="gameContainer">
   <canvas id="game"></canvas>
@@ -437,12 +449,23 @@
     <div id="menuInfo" style="display:flex;gap:10px;flex-wrap:wrap;justify-content:center;margin-bottom:24px;align-items:center"></div>
     <button class="btn" id="playBtn">▶ Играть (одиночно)</button>
     <button class="btn btn-coop" id="coopBtn">👥 Кооператив</button>
+    <button class="btn" id="customizeBtn">🧑 Создать персонажа</button>
     <button class="btn" id="shopBtn">🛒 Магазин</button>
     <button class="btn btn-settings" id="settingsBtn">⚙️ Настройки</button>
     <button class="btn" id="controlsBtn">🎮 Управление</button>
     <button class="btn" id="creatorBtn">👤 Создатель</button>
   </div>
 
+  <div id="characterScreen" class="screen">
+    <div class="screen-header"><button class="btn btn-small btn-back" id="characterBack">← В меню</button></div>
+    <div class="title">🧑 Создание персонажа</div><div class="subtitle">Полная кастомизация · всё бесплатно</div>
+    <div class="character-editor">
+      <div class="character-top"><canvas id="characterPreview" width="232" height="264"></canvas><div class="character-top-copy"><b>Твой герой</b><small>Собери уникального персонажа. Внешность сохраняется в аккаунте и видна другим игрокам.</small></div></div>
+      <div id="characterOptions"></div>
+      <div class="character-actions"><button class="btn btn-small" id="characterReset">↺ Сбросить внешний вид</button><button class="btn btn-small btn-select" id="characterDone">✓ Готово</button></div>
+      <div id="characterSaveStatus">Все предметы и цвета доступны бесплатно</div>
+    </div>
+  </div>
   <div id="nicknameScreen" class="screen">
     <div class="title">Ваш никнейм</div>
     <div class="subtitle">Он будет виден над героем в игре</div>
@@ -595,6 +618,7 @@
     lastKnownServerCoins = save.coins;
     save.unlockedSkins = Array.isArray(profile.unlockedSkins) ? profile.unlockedSkins : ['default'];
     save.currentSkin = profile.currentSkin || 'default';
+    save.character = sanitizeCharacter(profile.settings && profile.settings.character || save.character);
     save.unlockedAuras = Array.isArray(profile.unlockedAuras) ? profile.unlockedAuras : ['none'];
     save.currentAura = profile.currentAura || 'none';
     save.totalKills = Math.max(0, Number(profile.totalKills) || 0);
@@ -613,7 +637,7 @@
     profileSyncInFlight = true;
     try {
       var earnedCoins = Math.max(0, save.coins - lastKnownServerCoins);
-      var result = await apiRequest('/api/profile/sync', 'POST', { earnedCoins: earnedCoins, totalKills: save.totalKills, settings: save.settings });
+      var result = await apiRequest('/api/profile/sync', 'POST', { earnedCoins: earnedCoins, totalKills: save.totalKills, settings: Object.assign({},save.settings,{character:save.character}) });
       if (result.profile) applyServerProfile(result.profile);
     } catch (e) {
       if (/Сессия истекла|Требуется вход/.test(e.message)) forceLogout(e.message);
@@ -767,6 +791,30 @@
     for (var i = 0; i < SKINS.length; i++) if (SKINS[i].id === id) return SKINS[i];
     return SKINS[0];
   }
+
+  var CHARACTER_DEFAULTS={skinColor:'#c58b62',hairStyle:'short',hairColor:'#39271f',eyeColor:'#2b211b',shirt:'#426b45',pants:'#35465b',hat:'none',accessory:'none'};
+  var CHARACTER_OPTIONS={
+    skinColor:[['Светлый','#f1c9a5'],['Персиковый','#e6b18a'],['Бежевый','#d6a078'],['Загар','#bd8058'],['Оливковый','#a96f4d'],['Карамель','#925b3e'],['Шоколад','#70452f'],['Тёмный','#4b3027'],['Розовый','#e8b3a5'],['Фантазия','#a9c5d8']],
+    hairStyle:[['Короткие','short'],['Ёжик','spiky'],['Длинные','long'],['Ирокез','mohawk'],['Кудри','curly'],['Лысина','bald'],['Хвост','ponytail'],['Каре','bob'],['Чёлка','fringe']],
+    hairColor:[['Чёрные','#211b1a'],['Тёмные','#39271f'],['Каштановые','#70452f'],['Рыжие','#b85b2a'],['Блондин','#e3c36c'],['Пепельные','#a7a9a8'],['Белые','#e7e5df'],['Красные','#bd3d45'],['Синие','#3977c8'],['Фиолетовые','#8852b8'],['Зелёные','#43834b']],
+    eyeColor:[['Карие','#553323'],['Голубые','#55b8e8'],['Зелёные','#54a96a'],['Серые','#aab4bd'],['Янтарные','#d99a36'],['Фиолетовые','#a56bc9'],['Красные','#d34b4b'],['Чёрные','#171717']],
+    shirt:[['Лесная','#426b45'],['Оливковая','#65733b'],['Красная','#a43d3d'],['Синяя','#356b9b'],['Чёрная','#292d32'],['Белая','#e5e5dc'],['Жёлтая','#c69b32'],['Фиолетовая','#704b91'],['Бирюзовая','#328d87'],['Оранжевая','#c66b32'],['Розовая','#bd7190'],['Камуфляж','#59644a']],
+    pants:[['Джинсы','#35465b'],['Чёрные','#282b30'],['Песочные','#b39a69'],['Зелёные','#43583a'],['Серые','#777d83'],['Коричневые','#67452f'],['Синие','#315b88'],['Белые','#d6d6d0'],['Бордовые','#713b48']],
+    hat:[['Без головного убора','none'],['Кепка','cap'],['Шапка','beanie'],['Ковбойская','cowboy'],['Каска','helmet'],['Корона','crown'],['Капюшон','hood'],['Берет','beret'],['Панама','panama']],
+    accessory:[['Без аксессуара','none'],['Очки','glasses'],['Тёмные очки','shades'],['Маска','mask'],['Шарф','scarf'],['Бандана','bandana'],['Наушники','headphones'],['Серьга','earring'],['Респиратор','respirator']]
+  };
+  function sanitizeCharacter(input){var out=Object.assign({},CHARACTER_DEFAULTS),src=input&&typeof input==='object'?input:{};Object.keys(CHARACTER_OPTIONS).forEach(function(k){var a=CHARACTER_OPTIONS[k].map(function(v){return v[1];});if(a.indexOf(src[k])>=0)out[k]=src[k];});return out;}
+  function getCharacterLook(input){var c=sanitizeCharacter(input);return {body:c.skinColor,outline:'#49362f',accent:c.shirt,pants:c.pants,hairColor:c.hairColor,hairStyle:c.hairStyle,eyeColor:c.eyeColor,hat:c.hat,accessory:c.accessory};}
+  var characterSaveTimer=null,characterSaveBusy=false;
+  function drawCharacterPreview(){var cv=document.getElementById('characterPreview');if(!cv)return;var pc=cv.getContext('2d'),old=ctx;pc.clearRect(0,0,cv.width,cv.height);ctx=pc;drawHumanSprite(116,142,0,getCharacterLook(save.character),3.1,false,null,false,0);ctx=old;}
+  function renderCharacterEditor(){var root=document.getElementById('characterOptions');if(!root)return;var labels={skinColor:'🎨 Цвет кожи',hairStyle:'💇 Причёска',hairColor:'🌈 Цвет волос',eyeColor:'👀 Цвет глаз',shirt:'👕 Верхняя одежда',pants:'👖 Брюки',hat:'🧢 Головные уборы',accessory:'🕶️ Аксессуары'},html='';
+    Object.keys(CHARACTER_OPTIONS).forEach(function(k){html+='<section class="character-group"><h3>'+labels[k]+'</h3><div class="character-options">';CHARACTER_OPTIONS[k].forEach(function(o){var color=/^#[0-9a-f]{6}$/i.test(o[1]),icon=color?'<span class="character-swatch" style="background:'+o[1]+'"></span>':(k==='hairStyle'?'💇':k==='hat'?(o[1]==='none'?'🚫':'🧢'):k==='accessory'?(o[1]==='none'?'🚫':'✨'):k==='eyeColor'?'👁️':k==='shirt'?'👕':k==='pants'?'👖':'');html+='<button type="button" class="character-option '+(save.character[k]===o[1]?'selected':'')+'" data-char-key="'+k+'" data-char-value="'+o[1]+'">'+icon+'<span>'+o[0]+'</span></button>';});html+='</div></section>';});root.innerHTML=html;drawCharacterPreview();}
+  async function persistCharacterNow(){if(characterSaveTimer){clearTimeout(characterSaveTimer);characterSaveTimer=null;}writeSave();if(!authToken||!authUser)return;if(characterSaveBusy){characterSaveTimer=setTimeout(persistCharacterNow,500);return;}characterSaveBusy=true;var st=document.getElementById('characterSaveStatus');if(st)st.textContent='Сохраняю в аккаунт…';try{var settings=Object.assign({},save.settings,{character:sanitizeCharacter(save.character)});var r=await apiRequest('/api/profile/sync','POST',{earnedCoins:0,totalKills:save.totalKills,settings:settings});if(r.profile&&r.profile.settings)save.character=sanitizeCharacter(r.profile.settings.character||save.character);writeSave();if(st)st.textContent='✓ Персонаж сохранён в аккаунте';}catch(e){if(st)st.textContent='Не удалось синхронизировать. Локальная копия сохранена.';console.warn('Character save failed',e);}finally{characterSaveBusy=false;}}
+  function scheduleCharacterSave(){save.character=sanitizeCharacter(save.character);markDirty();writeSave();renderCharacterEditor();if(characterSaveTimer)clearTimeout(characterSaveTimer);characterSaveTimer=setTimeout(persistCharacterNow,550);var st=document.getElementById('characterSaveStatus');if(st)st.textContent='Изменения сохранены · синхронизация…';}
+  function openCharacterEditor(){save.character=sanitizeCharacter(save.character);renderCharacterEditor();showScreen('character');}
+  document.getElementById('characterOptions').addEventListener('click',function(e){var b=e.target.closest('[data-char-key]');if(!b)return;var k=b.getAttribute('data-char-key'),v=b.getAttribute('data-char-value');if(!CHARACTER_OPTIONS[k]||!CHARACTER_OPTIONS[k].some(function(o){return o[1]===v;}))return;save.character[k]=v;scheduleCharacterSave();});
+  document.getElementById('characterReset').addEventListener('click',function(){save.character=Object.assign({},CHARACTER_DEFAULTS);scheduleCharacterSave();});
+
   var AURAS = [
     { id:'none',   name:'Без ауры',        price:0,   color:null,      color2:null },
     { id:'fire',   name:'🔥 Огненная',     price:150, color:'#ff6b1f', color2:'#ffcc33' },
@@ -783,7 +831,7 @@
   // ============ СОХРАНЕНИЕ ============
   var DEFAULT_SAVE = {
     nickname:'Player', coins:0, ownedVehicles:[],
-    unlockedSkins:['default'], currentSkin:'default',
+    unlockedSkins:['default'], currentSkin:'default', character:Object.assign({},CHARACTER_DEFAULTS),
     unlockedAuras:['none'], currentAura:'none',
     totalKills:0,
     settings: { sound: true, music: false, showCoords: false, notifications: true, hideChat: false }
@@ -806,6 +854,7 @@
       if (Number.isFinite(Number(p.totalKills))) {
         save.totalKills = Math.max(0, Math.floor(Number(p.totalKills)));
       }
+      save.character=sanitizeCharacter(p.character || (p.settings&&p.settings.character));
 
       if (Array.isArray(p.unlockedSkins)) {
         save.unlockedSkins = ['default'];
@@ -839,6 +888,7 @@
     }
     if (!save.nickname || !save.nickname.trim()) save.nickname = 'Player';
     if (!Array.isArray(save.unlockedSkins)) save.unlockedSkins = ['default'];
+    save.character=sanitizeCharacter(save.character);
     if (!Array.isArray(save.unlockedAuras)) save.unlockedAuras = ['none'];
     if (!save.currentAura) save.currentAura = 'none';
   }
@@ -905,6 +955,7 @@
 
   var screens = {
     menu: document.getElementById('menuScreen'),
+    character: document.getElementById('characterScreen'),
     nickname: document.getElementById('nicknameScreen'),
     coop: document.getElementById('coopScreen'),
     shop: document.getElementById('shopScreen'),
@@ -998,6 +1049,9 @@
   };
   document.getElementById('nicknameCancel').onclick = function() { showScreen('menu'); };
   document.getElementById('shopBack').onclick = function() { showScreen('menu'); };
+  document.getElementById('customizeBtn').onclick = openCharacterEditor;
+  document.getElementById('characterBack').onclick = function(){persistCharacterNow();showScreen('menu');};
+  document.getElementById('characterDone').onclick = function(){persistCharacterNow();showScreen('menu');};
   document.getElementById('settingsBack').onclick = function() { showScreen(settingsReturnScreen); };
   document.getElementById('creatorBack').onclick = function() { showScreen('menu'); };
   document.getElementById('coopBack').onclick = function() { leaveRoom(); showScreen('menu'); };
@@ -1275,6 +1329,7 @@
     if (!showAdminBtn) { adminOverlay.classList.remove('active'); adminOverlayOpen = false; }
     if (name === 'menu') updateMenuInfo();
     if (name === 'shop') renderShop();
+    if (name === 'character') renderCharacterEditor();
   }
   function resize() {
     var rect = canvas.getBoundingClientRect();
@@ -1421,7 +1476,7 @@
       if (rp.x === undefined) { rp.x = data.x; rp.y = data.y; rp.dir = data.dir; }
       rp.targetX = data.x; rp.targetY = data.y; rp.targetDir = data.dir;
       rp.hp = data.hp; rp.armor=Math.max(0,Math.min(100,Number(data.armor)||0)); rp.nickname = data.nickname;
-      rp.skin = data.skin; rp.moving = data.moving; rp.dir=data.dir; rp.smoking=!!data.smoking; rp.smokeFaceLevel=Math.max(0,Math.min(8,Number(data.smokeFaceLevel)||0));
+      rp.skin = data.skin; rp.character=sanitizeCharacter(data.character||rp.character); rp.moving = data.moving; rp.dir=data.dir; rp.smoking=!!data.smoking; rp.smokeFaceLevel=Math.max(0,Math.min(8,Number(data.smokeFaceLevel)||0));
       rp.mounted = data.mounted === 'bike' || data.mounted === 'bicycle' || data.mounted === 'car' ? data.mounted : null;
       rp.selected = Number(data.selected) || 0;
       rp.dance = Number(data.dance)||0; rp.danceUntil=Number(data.danceUntil)||0;
@@ -1606,9 +1661,6 @@
     var list = document.getElementById('shopList');
     list.innerHTML = '';
     document.getElementById('shopCoins').textContent = save.coins;
-    var sh = document.createElement('div'); sh.className = 'shop-section-header'; sh.textContent = '── Скины ──';
-    list.appendChild(sh);
-    for (var i = 0; i < SKINS.length; i++) list.appendChild(createShopItem(SKINS[i], 'skin'));
     var ah = document.createElement('div'); ah.className = 'shop-section-header'; ah.textContent = '── Ауры ──';
     list.appendChild(ah);
     for (var i = 0; i < AURAS.length; i++) list.appendChild(createShopItem(AURAS[i], 'aura'));
@@ -2446,7 +2498,8 @@
         smokeFaceLevel: Math.max(smokeHeldVisual,smokeFaceLevel),
         mounted: inventory.mounted || null, selected: inventory.selected,
         dance: player.danceUntil>Date.now()?player.dance||0:0, danceUntil: player.danceUntil||0,
-        bikeStunt: !!player.bikeStunt, bicycleStunt: !!player.bicycleStunt
+        bikeStunt: !!player.bikeStunt, bicycleStunt: !!player.bicycleStunt,
+        character: save.character
       });
       lastSyncTime = now;
     }
@@ -2910,7 +2963,7 @@
     for (var id in remotePlayers) {
       var rp = remotePlayers[id];
       if (rp.x === undefined || !inView(rp.x, rp.y, 60)) continue;
-      var rSkin = getSkin(rp.skin || 'default');
+      var rSkin = rp.character ? getCharacterLook(rp.character) : getSkin(rp.skin || 'default');
       var rFaceLevel=Number(rp.smokeFaceLevel)||0;var rFaceTint=rFaceLevel>6?'#754078':rFaceLevel>3.5?'#d85b62':null;
       var rBob = rp.moving ? Math.sin(Date.now()/100)*1.5 : 0;
       if(rp.mounted){ctx.save();ctx.translate(rp.x,rp.y);if(rp.mounted==='bike'&&rp.bikeStunt){ctx.rotate(0.52);ctx.translate(-9,-5);}else if(rp.mounted==='bicycle'&&rp.bicycleStunt){ctx.rotate(0.48);ctx.translate(-8,-3);}ctx.font=rp.mounted==='bicycle'?'27px sans-serif':rp.mounted==='bike'?'34px sans-serif':'38px sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(rp.mounted==='bicycle'?'🚲':rp.mounted==='bike'?'🏍️':'🚗',0,0);ctx.restore();}
@@ -2932,7 +2985,7 @@
     drawAuraGlow();
     if (player.hp > 0) {
       if(inventory.mounted){ctx.save();ctx.translate(player.x,player.y);if(inventory.mounted==='bike'&&player.bikeStunt){ctx.rotate(0.52);ctx.translate(-9,-5);}else if(inventory.mounted==='bicycle'&&player.bicycleStunt){ctx.rotate(0.48);ctx.translate(-8,-3);}ctx.font=inventory.mounted==='bicycle'?'27px sans-serif':inventory.mounted==='bike'?'34px sans-serif':'38px sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(inventory.mounted==='bicycle'?'🚲':inventory.mounted==='bike'?'🏍️':'🚗',0,0);ctx.restore();}
-      var skin = getSkin(save.currentSkin);
+      var skin = getCharacterLook(save.character);
       var bob = 0;
       var px = player.x, py = player.y;
       if (player.meleeAnim > 0) {
@@ -2944,7 +2997,7 @@
         ctx.beginPath(); ctx.arc(px, py, player.r + 24, sa, ca); ctx.stroke();
         ctx.lineCap = 'butt';
       }
-      var humanSkin=skin;if(player.damageFlash>0)humanSkin={body:'#ff6b4a',outline:skin.outline,accent:skin.accent};
+      var humanSkin=skin;if(player.damageFlash>0)humanSkin=Object.assign({},skin,{body:'#ff6b4a'});
       var faceLevel=Math.max(smokeHeldVisual,smokeFaceLevel);var faceTint=faceLevel>6?'#754078':faceLevel>3.5?'#d85b62':null;
       if(!inventory.mounted) drawHumanSprite(px,py,player.visualDir,humanSkin,1,!!player.isMoving,faceTint,inventory.selected===3,player.danceUntil>Date.now()?player.dance:0);
       if(!inventory.mounted){
@@ -3096,12 +3149,23 @@
     var stride=moving?Math.sin(Date.now()/85)*3.2:0,armL=5,armR=5,legL=-stride,legR=stride,tilt=0;
     if(active){var wave=Math.sin(phase);if(danceType===1){armL=-13-wave*3;armR=-13+wave*3;legL=wave*5;legR=-wave*5;}else if(danceType===2){armL=-15;armR=10+wave*7;legL=-wave*7;legR=wave*7;tilt=wave*.12;}else if(danceType===3){armL=-8-wave*9;armR=-8+wave*9;legL=Math.sin(phase*2)*8;legR=-Math.sin(phase*2)*8;}else if(danceType===4){armL=12+wave*5;armR=12-wave*5;legL=wave*9;legR=-wave*9;tilt=Math.sin(phase*2)*.18;}else if(danceType===5){armL=-16;armR=-16;legL=Math.sin(phase*2)*10;legR=-Math.sin(phase*2+Math.PI)*10;tilt=Math.sin(phase)*.1;}else{var pump=(Math.sin(phase*2.7)+1)/2;armL=7-pump*34;armR=7-pump*34;legL=Math.sin(phase*2)*3;legR=-Math.sin(phase*2)*3;tilt=Math.sin(phase*1.35)*.035;}}
     ctx.rotate(tilt);ctx.strokeStyle='#282421';ctx.lineWidth=5;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(-3,7);ctx.lineTo(-5+legL,15);ctx.moveTo(4,7);ctx.lineTo(6+legR,15);ctx.stroke();
-    ctx.fillStyle=skin.accent;ctx.fillRect(-8+legL,13,7,4);ctx.fillRect(3+legR,13,7,4);
-    ctx.fillStyle=skin.body;ctx.strokeStyle=skin.outline;ctx.lineWidth=1.8;roundRect(-8,-7,16,17,5);ctx.fill();ctx.stroke();
+    ctx.fillStyle='#252a2d';ctx.fillRect(-8+legL,13,7,4);ctx.fillRect(3+legR,13,7,4);ctx.fillStyle=skin.pants||'#35465b';ctx.fillRect(-7+legL,7,5,8);ctx.fillRect(2+legR,7,5,8);
+    ctx.fillStyle=skin.accent;ctx.strokeStyle=skin.outline;ctx.lineWidth=1.8;roundRect(-8,-7,16,17,5);ctx.fill();ctx.stroke();
     ctx.strokeStyle=skin.body;ctx.lineWidth=4;ctx.beginPath();ctx.moveTo(-7,-3);ctx.lineTo(-12,armL);if(smoking){ctx.moveTo(7,-3);ctx.lineTo(12,-5);ctx.lineTo(12,-12);}else{ctx.moveTo(7,-3);ctx.lineTo(12,armR);}ctx.stroke();
-    ctx.fillStyle=faceColor||'#bd8968';ctx.beginPath();ctx.arc(0,-13,7,0,Math.PI*2);ctx.fill();ctx.strokeStyle=skin.outline;ctx.lineWidth=1.5;ctx.stroke();
-    ctx.fillStyle=skin.accent;ctx.beginPath();ctx.arc(0,-16,7,Math.PI,Math.PI*2);ctx.fill();
-    ctx.fillStyle='#2b211b';ctx.beginPath();ctx.arc(3,-13,1,0,Math.PI*2);ctx.fill();ctx.restore();
+    ctx.fillStyle=faceColor||skin.body||'#bd8968';ctx.beginPath();ctx.arc(0,-13,7,0,Math.PI*2);ctx.fill();ctx.strokeStyle=skin.outline;ctx.lineWidth=1.5;ctx.stroke();
+    var hair=skin.hairColor||'#39271f',hs=skin.hairStyle||'short';ctx.fillStyle=hair;
+    if(hs==='spiky'){ctx.beginPath();ctx.moveTo(-7,-16);ctx.lineTo(-6,-23);ctx.lineTo(-2,-18);ctx.lineTo(1,-25);ctx.lineTo(3,-18);ctx.lineTo(7,-22);ctx.lineTo(7,-14);ctx.closePath();ctx.fill();}
+    else if(hs==='mohawk'){ctx.fillRect(-2,-25,4,10);ctx.fillRect(-4,-17,8,3);}
+    else if(hs==='long'||hs==='bob'||hs==='ponytail'||hs==='fringe'){ctx.beginPath();ctx.arc(0,-16,7,Math.PI,Math.PI*2);ctx.fill();if(hs==='long'||hs==='bob'){ctx.fillRect(-7,-17,3,hs==='long'?14:10);ctx.fillRect(4,-17,3,hs==='long'?14:10);}if(hs==='ponytail')ctx.fillRect(5,-16,4,12);if(hs==='fringe'){ctx.beginPath();ctx.moveTo(-6,-17);ctx.lineTo(5,-16);ctx.lineTo(2,-12);ctx.closePath();ctx.fill();}}
+    else if(hs==='curly'){for(var hc=-5;hc<=5;hc+=5){ctx.beginPath();ctx.arc(hc,-19,4,0,Math.PI*2);ctx.fill();}}
+    else if(hs!=='bald'){ctx.beginPath();ctx.arc(0,-16,7,Math.PI,Math.PI*2);ctx.fill();}
+    ctx.fillStyle=skin.eyeColor||'#2b211b';ctx.beginPath();ctx.arc(-3,-13,1,0,Math.PI*2);ctx.arc(3,-13,1,0,Math.PI*2);ctx.fill();
+    if(skin.accessory==='glasses'||skin.accessory==='shades'){ctx.strokeStyle=skin.accessory==='shades'?'#111820':'#252525';ctx.fillStyle=skin.accessory==='shades'?'#202a33':'rgba(190,225,240,.3)';ctx.lineWidth=1;[-3,3].forEach(function(ex){ctx.beginPath();ctx.arc(ex,-13,2.4,0,Math.PI*2);ctx.fill();ctx.stroke();});ctx.beginPath();ctx.moveTo(-1,-13);ctx.lineTo(1,-13);ctx.stroke();}
+    if(skin.accessory==='mask'||skin.accessory==='respirator'){ctx.fillStyle=skin.accessory==='mask'?'#526b72':'#a7b3b0';roundRect(-5,-11,10,5,2);ctx.fill();if(skin.accessory==='respirator'){ctx.fillStyle='#303c40';ctx.beginPath();ctx.arc(0,-8,2,0,Math.PI*2);ctx.fill();}}
+    if(skin.accessory==='bandana'){ctx.fillStyle='#a53b3b';ctx.fillRect(-7,-18,14,3);}if(skin.accessory==='earring'){ctx.fillStyle='#f2d16b';ctx.beginPath();ctx.arc(7,-10,1.5,0,Math.PI*2);ctx.fill();}
+    if(skin.accessory==='headphones'){ctx.strokeStyle='#24282b';ctx.lineWidth=2;ctx.beginPath();ctx.arc(0,-15,9,Math.PI,Math.PI*2);ctx.stroke();ctx.fillStyle='#7d858b';ctx.fillRect(-9,-16,3,6);ctx.fillRect(6,-16,3,6);}
+    if(skin.accessory==='scarf'){ctx.fillStyle='#a73f45';ctx.fillRect(-7,-6,14,4);ctx.fillRect(3,-3,3,9);}
+    var hats={cap:'🧢',beanie:'🧶',cowboy:'🤠',helmet:'⛑️',crown:'👑',hood:'🧥',beret:'🎨',panama:'👒'};if(hats[skin.hat]){ctx.font='8px sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(hats[skin.hat],0,-24);}ctx.restore();
   }
   function drawJoystick() {
     var alpha = joystick.active ? 0.85 : 0.3;
