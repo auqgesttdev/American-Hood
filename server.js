@@ -106,6 +106,7 @@ const WORLD_LIST_LIMITS = {
   thrownItems: 120,
   firePatches: 100,
   smokeClouds: 160,
+  bloodPools: 40,
   buildings: 80,
   enemyBullets: 200
 };
@@ -546,6 +547,16 @@ function cleanWorldSnapshot(data) {
     1,
     Math.min(3600, Number(data.weatherDuration) || 40)
   );
+
+  if (Array.isArray(clean.bloodPools)) {
+    const now = Date.now();
+    clean.bloodPools = clean.bloodPools.slice(-40).filter(item =>
+      item && Number.isFinite(Number(item.x)) && Number.isFinite(Number(item.y)) &&
+      Number(item.x) >= 0 && Number(item.x) <= 10000 &&
+      Number(item.y) >= 0 && Number(item.y) <= 10000 &&
+      Number.isFinite(Number(item.createdAt)) && now - Number(item.createdAt) < 5000
+    ).map(item => ({ x:Number(item.x), y:Number(item.y), boss:item.boss===true, createdAt:Number(item.createdAt) }));
+  }
 
   clean.worldTime = Date.now();
 
@@ -1884,6 +1895,43 @@ io.on('connection', socket => {
     }
   });
 
+  // Урон от окружающих эффектов подтверждается сервером, чтобы HP и смерть совпадали у всех.
+  socket.on('environmentDamage', data => {
+    try {
+      if (!socket.roomId || !data || typeof data !== 'object') return;
+      const room = rooms.get(socket.roomId);
+      const player = room && room.players[socket.id];
+      if (!player || !player.alive || Number(player.hp) <= 0) return;
+      const kind = data.kind === 'lightning' ? 'lightning' : data.kind === 'smoking' ? 'smoking' : null;
+      if (!kind) return;
+      const now = Date.now();
+      const cooldown = kind === 'smoking' ? 850 : 500;
+      if (now - Number(player.lastEnvironmentDamageAt || 0) < cooldown) return;
+      player.lastEnvironmentDamageAt = now;
+      const damage = kind === 'lightning' ? 50 : 10;
+      const cause = kind === 'lightning' ? 'молнии' : 'курения';
+      player.hp = Math.max(0, Number(player.hp) - damage);
+      player.alive = player.hp > 0;
+      player.deathCause = cause;
+      io.to(player.id).emit('playerDamaged', {
+        targetId: player.id, hp: player.hp, armor: player.armor || 0,
+        cause, killerNickname: cause
+      });
+      if (kind === 'lightning') {
+        socket.to(socket.roomId).emit('environmentEffect', {
+          type:'lightning', targetId:player.id, x:player.x, y:player.y
+        });
+      }
+      broadcastPlayer(socket.roomId, player);
+      if (!player.alive && !player.deathReported) {
+        player.deathReported = true;
+        sendKillFeed(socket.roomId, '☠ ' + player.nickname + ' погиб (' + cause + ')');
+      }
+    } catch (error) {
+      console.error('environmentDamage error:', error);
+    }
+  });
+
   // Фиксируем смерть один раз, даже если alive уже сброшен событием npcDamage/playerDamage.
   socket.on('playerDeath', data => {
     if (!socket.roomId) return;
@@ -1894,6 +1942,7 @@ io.on('connection', socket => {
     player.alive = false;
     player.deathReported = true;
     const cause = cleanCause(data && data.cause);
+    player.deathCause = cause;
     broadcastPlayer(socket.roomId, player);
     sendKillFeed(socket.roomId,'☠ '+player.nickname+' погиб ('+cause+')');
   });
@@ -1929,6 +1978,7 @@ io.on('connection', socket => {
     player.dance=0;
     player.danceUntil=0;
     player.deathReported=false;
+    player.deathCause='';
     broadcastPlayer(socket.roomId,player);
     socket.emit('playerRespawned',{x:SPAWN_SAFE_X,y:SPAWN_SAFE_Y,hp:100,armor:0});
   });
