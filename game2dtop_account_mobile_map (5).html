@@ -2763,7 +2763,7 @@
     }
         // Найденный транспорт и построенные игроком стены рисуются в render-проходе
     for(var vi=0;vi<vehicles.length;vi++){var vehicle=vehicles[vi];if(vehicle.found||!inView(vehicle.x,vehicle.y,45))continue;ctx.save();ctx.translate(vehicle.x,vehicle.y);ctx.font='30px sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(vehicle.type==='bike'?'🏍️':'🚗',0,0);ctx.restore();}
-    for(var wi=0;wi<playerWalls.length;wi++){var wall=playerWalls[wi];if(!inView(wall.x,wall.y,60))continue;ctx.save();ctx.translate(wall.x,wall.y);ctx.rotate(wall.angle);ctx.fillStyle='rgba(0,0,0,.38)';ctx.fillRect(-31,-10,62,20);ctx.fillStyle='#b8793e';ctx.fillRect(-29,-8,58,16);ctx.strokeStyle='#f0c080';ctx.lineWidth=3;ctx.strokeRect(-29,-8,58,16);ctx.strokeStyle='#603819';ctx.lineWidth=2;for(var plank=-18;plank<=18;plank+=12){ctx.beginPath();ctx.moveTo(plank,-7);ctx.lineTo(plank,7);ctx.stroke();}ctx.restore();}
+    for(var wi=0;wi<playerWalls.length;wi++){var wall=playerWalls[wi];if(!inView(wall.x,wall.y,60))continue;ctx.save();ctx.translate(wall.x,wall.y);ctx.rotate(Number(wall.angle)||0);var wallHp=Math.max(0,Math.min(120,Number(wall.hp)||120));ctx.fillStyle='rgba(0,0,0,.38)';ctx.fillRect(-31,-10,62,20);ctx.fillStyle='#b8793e';ctx.fillRect(-29,-8,58,16);ctx.strokeStyle='#f0c080';ctx.lineWidth=3;ctx.strokeRect(-29,-8,58,16);ctx.strokeStyle='#603819';ctx.lineWidth=2;for(var plank=-18;plank<=18;plank+=12){ctx.beginPath();ctx.moveTo(plank,-7);ctx.lineTo(plank,7);ctx.stroke();}if(wallHp<90){ctx.strokeStyle='#3b2115';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(-20,-6);ctx.lineTo(-8,2);ctx.lineTo(2,-5);ctx.lineTo(15,5);ctx.stroke();}if(wallHp<45){ctx.beginPath();ctx.moveTo(8,-6);ctx.lineTo(18,4);ctx.lineTo(26,-5);ctx.stroke();}ctx.fillStyle='#24180f';ctx.fillRect(-30,-15,60,3);ctx.fillStyle=wallHp>75?'#65c96e':wallHp>35?'#e4b64d':'#d95a45';ctx.fillRect(-30,-15,60*(wallHp/120),3);ctx.restore();}
     for (var i = 0; i < chests.length; i++) {
       var c = chests[i];
       if (!inView(c.x, c.y, 40)) continue;
@@ -2908,8 +2908,11 @@
       var humanSkin=skin;if(player.damageFlash>0)humanSkin={body:'#ff6b4a',outline:skin.outline,accent:skin.accent};
       var faceLevel=Math.max(smokeHeldVisual,smokeFaceLevel);var faceTint=faceLevel>6?'#754078':faceLevel>3.5?'#d85b62':null;
       if(!inventory.mounted) drawHumanSprite(px,py,player.visualDir,humanSkin,1,!!player.isMoving,faceTint,inventory.selected===2,player.danceUntil>Date.now()?player.dance:0);
-      if(inventory.selected===1&&inventory.pistol&&!inventory.mounted)drawPistolInHand(px,py,player.visualDir);
-      if(inventory.selected===2 && !inventory.mounted) drawCigaretteInHand(px,py);
+      if(!inventory.mounted){
+        if(inventory.selected===1&&inventory.pistol)drawPistolInHand(px,py,player.visualDir);
+        else if(inventory.selected!==2)drawBatInHand(px,py,player.visualDir);
+        if(inventory.selected===2)drawCigaretteInHand(px,py);
+      }
       ctx.fillStyle = '#000'; ctx.fillRect(px - player.r, py - player.r - 12, player.r*2, 4);
       ctx.fillStyle = '#2ecc71';
       ctx.fillRect(px - player.r, py - player.r - 12, player.r*2*(player.hp/player.maxHp), 4);
