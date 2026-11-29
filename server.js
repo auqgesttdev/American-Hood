@@ -43,6 +43,8 @@ async function initDatabase() {
       unlocked_auras TEXT NOT NULL DEFAULT '["none"]',
       current_aura TEXT NOT NULL DEFAULT 'none',
       total_kills BIGINT NOT NULL DEFAULT 0,
+      total_exp BIGINT NOT NULL DEFAULT 0,
+      last_exp_award_at BIGINT NOT NULL DEFAULT 0,
       coin_sync_window BIGINT NOT NULL DEFAULT 0,
       coin_sync_amount BIGINT NOT NULL DEFAULT 0,
       settings TEXT NOT NULL DEFAULT '{"sound":true,"music":false,"showCoords":false}',
@@ -56,6 +58,8 @@ async function initDatabase() {
     );
   `);
   await pool.query("ALTER TABLE users ADD COLUMN IF NOT EXISTS owned_vehicles TEXT NOT NULL DEFAULT '[]'");
+  await pool.query('ALTER TABLE users ADD COLUMN IF NOT EXISTS total_exp BIGINT NOT NULL DEFAULT 0');
+  await pool.query('ALTER TABLE users ADD COLUMN IF NOT EXISTS last_exp_award_at BIGINT NOT NULL DEFAULT 0');
   console.log('Neon PostgreSQL database is ready');
 }
 
@@ -175,6 +179,27 @@ function sanitizeCharacter(input,fallback){
  return out;
 }
 
+function levelFromExperience(totalExp) {
+  let exp = Math.max(0, Math.floor(Number(totalExp) || 0));
+  let level = 0;
+  while (level < 100) {
+    const needed = 100 * (level + 1);
+    if (exp < needed) break;
+    exp -= needed;
+    level++;
+  }
+  return level;
+}
+
+async function awardExperience(userId, amount, cooldownMs) {
+  const now = Date.now();
+  const result = await pool.query(
+    'UPDATE users SET total_exp=LEAST(total_exp + $1, 9007199254740991), last_exp_award_at=$2 WHERE id=$3 AND last_exp_award_at <= $4 RETURNING *',
+    [amount, now, userId, now - cooldownMs]
+  );
+  return result.rows[0] || null;
+}
+
 function publicProfile(row) {
   return {
     id: Number(row.id),
@@ -186,6 +211,8 @@ function publicProfile(row) {
     unlockedAuras: safeJson(row.unlocked_auras, ['none']),
     currentAura: row.current_aura,
     totalKills: Number(row.total_kills),
+    totalExp: Number(row.total_exp) || 0,
+    level: levelFromExperience(row.total_exp),
     ownedVehicles: safeJson(row.owned_vehicles, []),
     settings: safeJson(row.settings, {
       sound: true,
@@ -763,6 +790,31 @@ const server = http.createServer(async (req, res) => {
       });
     }
 
+    if (req.method === 'GET' && url.pathname === '/api/leaderboard') {
+      const user = await authUser(req);
+      if (!user) return sendJson(res, 401, { error: 'Требуется вход' });
+      const result = await pool.query('SELECT id, nickname, total_exp, coins FROM users');
+      const players = result.rows.map(row => ({
+        nickname: row.nickname,
+        level: levelFromExperience(row.total_exp),
+        totalExp: Number(row.total_exp) || 0,
+        coins: Number(row.coins) || 0,
+        isYou: Number(row.id) === Number(user.id)
+      })).sort((a, b) => b.level - a.level || b.coins - a.coins || b.totalExp - a.totalExp || a.nickname.localeCompare(b.nickname)).slice(0, 100)
+        .map((player, index) => ({ ...player, rank: index + 1 }));
+      return sendJson(res, 200, { players });
+    }
+
+    if (req.method === 'POST' && url.pathname === '/api/progress/award') {
+      const user = await authUser(req);
+      if (!user) return sendJson(res, 401, { error: 'Требуется вход' });
+      const body = await readBody(req);
+      const isBoss = body.kind === 'boss';
+      const amount = isBoss ? 50 : 20;
+      const updated = await awardExperience(user.id, amount, isBoss ? 5000 : 800);
+      const profile = publicProfile(updated || await findUserById(user.id));
+      return sendJson(res, 200, { profile, accepted: !!updated, awardedExp: updated ? amount : 0 });
+    }
 
     if (req.method === 'POST' && url.pathname === '/api/market/purchase') {
       const user = await authUser(req);
@@ -1735,6 +1787,28 @@ io.on('connection', socket => {
 
     sendKillFeed(socket.roomId,
       '☠ ' + player.nickname + ' погиб (' + cleanCause(data && data.cause) + ')');
+  });
+
+  // В кооперативе ведущий сообщает о смерти NPC; EXP начисляется всей комнате.
+  socket.on('enemyDefeated', async data => {
+    try {
+      if (!socket.roomId) return;
+      const room = rooms.get(socket.roomId);
+      if (!room || room.hostId !== socket.id) return;
+      const isBoss = !!(data && data.boss === true);
+      const now = Date.now();
+      const cooldown = isBoss ? 5000 : 800;
+      if (now - (room.lastEnemyRewardAt || 0) < cooldown) return;
+      room.lastEnemyRewardAt = now;
+      const amount = isBoss ? 50 : 20;
+      for (const player of Object.values(room.players)) {
+        const updated = await awardExperience(player.userId, amount, cooldown);
+        if (!updated) continue;
+        const profile = publicProfile(updated);
+        const sessions = userSockets.get(Number(player.userId));
+        if (sessions) for (const sid of sessions) io.to(sid).emit('progressUpdated', { profile, awardedExp: amount });
+      }
+    } catch (error) { console.error('enemyDefeated error:', error); }
   });
 
   // Клиентские убийства NPC выводятся в общий киллчат.
