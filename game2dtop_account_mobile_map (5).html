@@ -3206,8 +3206,8 @@
       var rSkin = rp.character ? getCharacterLook(rp.character) : getSkin(rp.skin || 'default');
       var rFaceLevel=Number(rp.smokeFaceLevel)||0;var rFaceTint=rFaceLevel>6?'#754078':rFaceLevel>3.5?'#d85b62':null;
       var rBob = rp.moving ? Math.sin(Date.now()/100)*1.5 : 0;
-      if(rp.mounted){drawDirectionalVehicle(rp.x,rp.y,rp.dir,rp.mounted,rp.mounted==='bike'?rp.bikeStunt:rp.mounted==='bicycle'?rp.bicycleStunt:false);if(rp.mounted!=='car'){ctx.save();ctx.translate(rp.x,rp.y+6);ctx.rotate(rp.mounted==='bike'&&rp.bikeStunt?0.22:rp.mounted==='bicycle'&&rp.bicycleStunt?0.18:0);drawHumanSprite(0,0,rp.dir||0,rSkin,.82,!!rp.moving,rFaceTint,false,0,rp.mounted==='bike'?!!rp.bikeStunt:rp.mounted==='bicycle'?!!rp.bicycleStunt:false);ctx.restore();}}
-      else {drawHumanSprite(rp.x,rp.y,rp.dir||0,rSkin,1,!!rp.moving,rFaceTint,!!rp.smoking,rp.danceUntil>Date.now()?rp.dance:0);if(rp.selected===1)drawPistolInHand(rp.x,rp.y,rp.dir||0);else if(rp.selected===4)drawPhoneInHand(rp.x,rp.y,rp.dir||0);else if(rp.selected===0)drawBatInHand(rp.x,rp.y,rp.dir||0);if(rp.smoking||rp.selected===3)drawCigaretteInHand(rp.x,rp.y,rp.dir||0);}
+      if(rp.mounted){drawDirectionalVehicle(rp.x,rp.y,rp.dir,rp.mounted,rp.mounted==='bike'?rp.bikeStunt:rp.mounted==='bicycle'?rp.bicycleStunt:false);if(rp.mounted!=='car'){ctx.save();ctx.translate(rp.x,rp.y-2);ctx.rotate(rp.mounted==='bike'&&rp.bikeStunt?0.22:rp.mounted==='bicycle'&&rp.bicycleStunt?0.18:0);drawHumanSprite(0,0,rp.dir||0,rSkin,.82,!!rp.moving,rFaceTint,false,0,rp.mounted==='bike'?!!rp.bikeStunt:rp.mounted==='bicycle'?!!rp.bicycleStunt:false,true);ctx.restore();}}
+      else {drawHumanSprite(rp.x,rp.y+HUMAN_FOOT_OFFSET,rp.dir||0,rSkin,1,!!rp.moving,rFaceTint,!!rp.smoking,rp.danceUntil>Date.now()?rp.dance:0);if(rp.selected===1)drawPistolInHand(rp.x,rp.y,rp.dir||0);else if(rp.selected===4)drawPhoneInHand(rp.x,rp.y,rp.dir||0);else if(rp.selected===0)drawBatInHand(rp.x,rp.y,rp.dir||0);if(rp.smoking||rp.selected===3)drawCigaretteInHand(rp.x,rp.y,rp.dir||0);}
       if(rp.meleeAt&&Date.now()-rp.meleeAt<MELEE_DURATION*1000){var ma=rp.meleeDir||rp.dir||0;ctx.strokeStyle='rgba(255,255,200,.75)';ctx.lineWidth=5;ctx.beginPath();ctx.arc(rp.x,rp.y,38,ma-Math.PI*.55,ma+Math.PI*.55);ctx.stroke();}
       ctx.fillStyle = '#000'; ctx.fillRect(rp.x - 15, rp.y + rBob - 27, 30, 4);
       ctx.fillStyle = '#2ecc71';
@@ -3239,8 +3239,8 @@
       }
       var humanSkin=skin;if(player.damageFlash>0)humanSkin=Object.assign({},skin,{body:'#ff6b4a'});
       var faceLevel=Math.max(smokeHeldVisual,smokeFaceLevel);var faceTint=faceLevel>6?'#754078':faceLevel>3.5?'#d85b62':null;
-      if(inventory.mounted&&inventory.mounted!=='car'){ctx.save();ctx.translate(px,py+6);ctx.rotate(inventory.mounted==='bike'&&player.bikeStunt?0.22:inventory.mounted==='bicycle'&&player.bicycleStunt?0.18:0);drawHumanSprite(0,0,player.visualDir,humanSkin,.82,!!player.isMoving,faceTint,false,0,inventory.mounted==='bike'?!!player.bikeStunt:inventory.mounted==='bicycle'?!!player.bicycleStunt:false);ctx.restore();}
-      if(!inventory.mounted) drawHumanSprite(px,py,player.visualDir,humanSkin,1,!!player.isMoving,faceTint,inventory.selected===3,player.danceUntil>Date.now()?player.dance:0);
+      if(inventory.mounted&&inventory.mounted!=='car'){ctx.save();ctx.translate(px,py-2);ctx.rotate(inventory.mounted==='bike'&&player.bikeStunt?0.22:inventory.mounted==='bicycle'&&player.bicycleStunt?0.18:0);drawHumanSprite(0,0,player.visualDir,humanSkin,.82,!!player.isMoving,faceTint,false,0,inventory.mounted==='bike'?!!player.bikeStunt:inventory.mounted==='bicycle'?!!player.bicycleStunt:false,true);ctx.restore();}
+      if(!inventory.mounted) drawHumanSprite(px,py+HUMAN_FOOT_OFFSET,player.visualDir,humanSkin,1,!!player.isMoving,faceTint,inventory.selected===3,player.danceUntil>Date.now()?player.dance:0);
       if(!inventory.mounted){
         if(inventory.selected===1&&inventory.pistol)drawPistolInHand(px,py,player.visualDir);
         else if(inventory.selected===0)drawBatInHand(px,py,player.visualDir);
@@ -3434,7 +3434,11 @@
     ctx.restore();
   }
 
-  function drawHumanSprite(x,y,dir,skin,scale,moving,faceColor,smoking,danceType,stuntPose){
+  // Координаты игрока — центр коллизии, а не место касания ног с землёй.
+  // Смещение одинаковое для локального и удалённых игроков.
+  var HUMAN_FOOT_OFFSET = 8;
+  function drawHumanSprite(x,y,dir,skin,scale,moving,faceColor,smoking,danceType,stuntPose,onVehicle){
+
     scale=scale||1;
     var angle=Number(dir)||0,phase=Date.now()/175,active=danceType>=1&&danceType<=6;
     var stride=moving&&!active?Math.sin(phase*1.7)*2.5:0;
@@ -3449,10 +3453,12 @@
       else{var pump=(Math.sin(phase*2.7)+1)/2;armL=7-pump*34;armR=7-pump*34;legL=Math.sin(phase*2)*3;legR=-Math.sin(phase*2)*3;tilt=Math.sin(phase*1.35)*.035;}
     }else if(stuntPose){armL=-2;armR=-13;legL=-1;legR=2;}
     ctx.save();
-    // Тень и точка опоры закреплены на земле в координатах игрока.
-    ctx.fillStyle='rgba(0,0,0,.34)';ctx.beginPath();ctx.ellipse(x,y+2*scale,9*scale,4*scale,0,0,Math.PI*2);ctx.fill();
-    // (x,y) — место касания ног с землёй, а не центр туловища.
-    // Спрайт поворачивается вокруг этой точки, поэтому ноги не скользят вокруг игрока.
+    // Тень стоит непосредственно под точкой контакта ног с землёй.
+    if(!onVehicle){
+      ctx.fillStyle='rgba(0,0,0,.38)';ctx.beginPath();
+      ctx.ellipse(x,y+2*scale,10*scale,4.5*scale,0,0,Math.PI*2);ctx.fill();
+    }
+    // x/y здесь уже являются точкой опоры ног, а не центром коллизии.
     ctx.translate(x,y);ctx.scale(scale,scale);ctx.rotate(angle+Math.PI/2);
     ctx.translate(0,-15);
     ctx.rotate(tilt);
