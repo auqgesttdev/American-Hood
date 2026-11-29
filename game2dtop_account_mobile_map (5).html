@@ -3251,7 +3251,11 @@
     ctx.fillStyle='#7fa7a4';ctx.beginPath();ctx.arc(2.5,10,1.2,0,Math.PI*2);ctx.fill();ctx.restore();
   }
   function drawDirectionalVehicle(x,y,dir,type,stunt){
-    ctx.save();ctx.translate(x,y);ctx.rotate((Number(dir)||0)+Math.PI/2);
+    ctx.save();ctx.translate(x,y);
+    // Опорная точка транспорта — середина его колёсной базы на земле.
+    // Тень привязана к координатам транспорта и вращается вместе с ним.
+    ctx.rotate((Number(dir)||0)+Math.PI/2);
+    ctx.fillStyle='rgba(0,0,0,.32)';ctx.beginPath();ctx.ellipse(0,3,type==='car'?15:9,type==='car'?25:23,0,0,Math.PI*2);ctx.fill();
     if(stunt&&(type==='bike'||type==='bicycle'))ctx.rotate(type==='bike'?0.12:0.10);
     if(type==='car'){
       ctx.fillStyle='#171d1b';roundRect(-13,-23,26,48,7);ctx.fill();
