@@ -2040,6 +2040,12 @@
   }
   function toast(text, isError) {
     if (!isError && save && save.settings && save.settings.notifications === false) return;
+    // Убираем повторяющиеся и малозначимые подсказки: важные награды,
+    // опасности, покупки и все ошибки остаются видимыми.
+    if (!isError) {
+      var quietMessage = String(text || '');
+      if (/^(?:Время:|🕒|🌦 Скоро изменится погода|Погода:|Выбрана(?:я|\s)|Выбран(?:а|о|\s)|Строительство:|🚬 Зажми кнопку затяжки|E — подобрать транспорт|Рядом нечего подобрать|Подойди к берегу озера|Вы вышли из транспорта|🪵 Получено 3 дерева|Пустые руки|Подключаемся к общему серверу|Комната:|Вы в комнате\s|.+ присоединился$|.+ покинул комнату$|Вы стали ведущим мира$)/i.test(quietMessage)) return;
+    }
     var t = document.createElement('div'); t.className = 'toast' + (isError ? ' error' : '');
     t.textContent = text;
     document.getElementById('gameContainer').appendChild(t);
