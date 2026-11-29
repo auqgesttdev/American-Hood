@@ -3080,7 +3080,7 @@
     for(var sci=0;sci<smokeClouds.length;sci++){var sc=smokeClouds[sci],age=(Date.now()-sc.created)/1000,fade=Math.max(0,1-age/sc.life),pow=sc.strength||1;if(!inView(sc.x,sc.y,150))continue;ctx.save();ctx.globalAlpha=.24*fade;ctx.fillStyle='#d5dcda';for(var puff=0;puff<Math.ceil(pow*2);puff++){var drift=age*(9+puff*3),rad=(10+puff*4+age*5)*pow*.72;ctx.beginPath();ctx.arc(sc.x+Math.sin(age*1.7+puff)*12+drift*.25,sc.y-drift-puff*9,rad,0,Math.PI*2);ctx.fill();}ctx.restore();}
     drawAuraGlow();
     if (player.hp > 0) {
-      if(inventory.mounted){ctx.save();ctx.translate(player.x,player.y);if(inventory.mounted==='bike'&&player.bikeStunt){ctx.rotate(0.52);ctx.translate(-9,-5);}else if(inventory.mounted==='bicycle'&&player.bicycleStunt){ctx.rotate(0.48);ctx.translate(-8,-3);}ctx.font=inventory.mounted==='bicycle'?'27px sans-serif':inventory.mounted==='bike'?'34px sans-serif':'38px sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(inventory.mounted==='bicycle'?'🚲':inventory.mounted==='bike'?'🏍️':'🚗',0,0);ctx.restore();if(inventory.mounted!=='car')drawHumanSprite(player.x,player.y-9,player.visualDir,humanSkin,.82,!!player.isMoving,faceTint,false,0);}
+      if(inventory.mounted){ctx.save();ctx.translate(player.x,player.y);if(inventory.mounted==='bike'&&player.bikeStunt){ctx.rotate(0.52);ctx.translate(-9,-5);}else if(inventory.mounted==='bicycle'&&player.bicycleStunt){ctx.rotate(0.48);ctx.translate(-8,-3);}ctx.font=inventory.mounted==='bicycle'?'27px sans-serif':inventory.mounted==='bike'?'34px sans-serif':'38px sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(inventory.mounted==='bicycle'?'🚲':inventory.mounted==='bike'?'🏍️':'🚗',0,0);ctx.restore();}
       var skin = getCharacterLook(save.character);
       var bob = 0;
       var px = player.x, py = player.y;
@@ -3095,6 +3095,7 @@
       }
       var humanSkin=skin;if(player.damageFlash>0)humanSkin=Object.assign({},skin,{body:'#ff6b4a'});
       var faceLevel=Math.max(smokeHeldVisual,smokeFaceLevel);var faceTint=faceLevel>6?'#754078':faceLevel>3.5?'#d85b62':null;
+      if(inventory.mounted&&inventory.mounted!=='car')drawHumanSprite(px,py-9,player.visualDir,humanSkin,.82,!!player.isMoving,faceTint,false,0);
       if(!inventory.mounted) drawHumanSprite(px,py,player.visualDir,humanSkin,1,!!player.isMoving,faceTint,inventory.selected===3,player.danceUntil>Date.now()?player.dance:0);
       if(!inventory.mounted){
         if(inventory.selected===1&&inventory.pistol)drawPistolInHand(px,py,player.visualDir);
