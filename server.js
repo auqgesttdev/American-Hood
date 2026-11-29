@@ -1211,6 +1211,49 @@ io.on('connection', socket => {
 
   userSockets.get(uid).add(socket.id);
 
+  socket.on('ownerMonitorRequest', async () => {
+    try {
+      const owner = await findUserById(uid);
+      if (!owner || !owner.is_admin) {
+        return socket.emit('adminError', { message: 'Недостаточно прав владельца' });
+      }
+
+      const roomList = [];
+      let publicPlayers = [];
+      for (const [roomId, room] of rooms.entries()) {
+        const players = Object.values(room.players || {}).map(player => ({
+          nickname: String(player.nickname || 'Игрок').slice(0, 32),
+          isHost: !!(room.hostId && player.id === room.hostId)
+        }));
+        if (roomId === PUBLIC_SERVER_ROOM_ID) {
+          publicPlayers = players;
+        } else if (players.length) {
+          roomList.push({
+            code: roomId,
+            count: players.length,
+            host: players.find(player => player.isHost)?.nickname || 'Нет ведущего',
+            players
+          });
+        }
+      }
+
+      socket.emit('ownerMonitorData', {
+        generatedAt: Date.now(),
+        online: totalConnectedPlayers(),
+        maxOnline: MAX_TOTAL_PLAYERS,
+        publicServer: { count: publicPlayers.length, players: publicPlayers },
+        rooms: roomList,
+        roomCount: roomList.length,
+        uptimeSeconds: Math.floor(process.uptime()),
+        memory: process.memoryUsage().rss,
+        socketConnections: io.engine.clientsCount
+      });
+    } catch (error) {
+      console.error('ownerMonitorRequest error:', error);
+      socket.emit('adminError', { message: 'Не удалось получить статистику сервера' });
+    }
+  });
+
   socket.on('joinRoom', async (data = {}) => {
     try {
       const roomId = String(data.roomId || '')
