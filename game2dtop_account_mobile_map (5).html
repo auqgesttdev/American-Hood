@@ -1552,7 +1552,7 @@
       if (rp.x === undefined) { rp.x = data.x; rp.y = data.y; rp.dir = data.dir; }
       rp.targetX = data.x; rp.targetY = data.y; rp.targetDir = data.dir;
       rp.hp = data.hp; rp.armor=Math.max(0,Math.min(100,Number(data.armor)||0)); rp.nickname = data.nickname;
-      rp.skin = data.skin; rp.character=sanitizeCharacter(data.character||rp.character); rp.moving = data.moving; rp.dir=data.dir; rp.smoking=!!data.smoking; rp.smokeFaceLevel=Math.max(0,Math.min(8,Number(data.smokeFaceLevel)||0));
+      rp.skin = data.skin; rp.character=sanitizeCharacter(data.character||rp.character); rp.moving = data.moving; rp.smoking=!!data.smoking; rp.smokeFaceLevel=Math.max(0,Math.min(8,Number(data.smokeFaceLevel)||0));
       rp.mounted = data.mounted === 'bike' || data.mounted === 'bicycle' || data.mounted === 'car' ? data.mounted : null;
       rp.selected = Number(data.selected) || 0;
       rp.dance = Number(data.dance)||0; rp.danceUntil=Number(data.danceUntil)||0;
@@ -3252,6 +3252,7 @@
   }
   function drawDirectionalVehicle(x,y,dir,type,stunt){
     ctx.save();ctx.translate(x,y);ctx.rotate((Number(dir)||0)+Math.PI/2);
+    if(stunt&&(type==='bike'||type==='bicycle'))ctx.rotate(type==='bike'?0.12:0.10);
     if(type==='car'){
       ctx.fillStyle='#171d1b';roundRect(-13,-23,26,48,7);ctx.fill();
       ctx.fillStyle='#bd4b36';roundRect(-11,-21,22,42,6);ctx.fill();
