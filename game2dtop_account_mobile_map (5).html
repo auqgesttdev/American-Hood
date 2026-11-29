@@ -3071,7 +3071,7 @@
       var rSkin = rp.character ? getCharacterLook(rp.character) : getSkin(rp.skin || 'default');
       var rFaceLevel=Number(rp.smokeFaceLevel)||0;var rFaceTint=rFaceLevel>6?'#754078':rFaceLevel>3.5?'#d85b62':null;
       var rBob = rp.moving ? Math.sin(Date.now()/100)*1.5 : 0;
-      if(rp.mounted){drawDirectionalVehicle(rp.x,rp.y,rp.dir,rp.mounted,rp.mounted==='bike'?rp.bikeStunt:rp.mounted==='bicycle'?rp.bicycleStunt:false);if(rp.mounted!=='car'){ctx.save();ctx.translate(rp.x,rp.y-9);ctx.rotate(rp.mounted==='bike'&&rp.bikeStunt?0.22:rp.mounted==='bicycle'&&rp.bicycleStunt?0.18:0);drawHumanSprite(0,0,rp.dir||0,rSkin,.82,!!rp.moving,rFaceTint,false,0,rp.mounted==='bike'?!!rp.bikeStunt:rp.mounted==='bicycle'?!!rp.bicycleStunt:false);ctx.restore();}}
+      if(rp.mounted){drawDirectionalVehicle(rp.x,rp.y,rp.dir,rp.mounted,rp.mounted==='bike'?rp.bikeStunt:rp.mounted==='bicycle'?rp.bicycleStunt:false);if(rp.mounted!=='car'){ctx.save();ctx.translate(rp.x,rp.y+6);ctx.rotate(rp.mounted==='bike'&&rp.bikeStunt?0.22:rp.mounted==='bicycle'&&rp.bicycleStunt?0.18:0);drawHumanSprite(0,0,rp.dir||0,rSkin,.82,!!rp.moving,rFaceTint,false,0,rp.mounted==='bike'?!!rp.bikeStunt:rp.mounted==='bicycle'?!!rp.bicycleStunt:false);ctx.restore();}}
       else {drawHumanSprite(rp.x,rp.y,rp.dir||0,rSkin,1,!!rp.moving,rFaceTint,!!rp.smoking,rp.danceUntil>Date.now()?rp.dance:0);if(rp.selected===1)drawPistolInHand(rp.x,rp.y,rp.dir||0);else if(rp.selected===4)drawPhoneInHand(rp.x,rp.y,rp.dir||0);else if(rp.selected===0)drawBatInHand(rp.x,rp.y,rp.dir||0);if(rp.smoking||rp.selected===3)drawCigaretteInHand(rp.x,rp.y,rp.dir||0);}
       if(rp.meleeAt&&Date.now()-rp.meleeAt<MELEE_DURATION*1000){var ma=rp.meleeDir||rp.dir||0;ctx.strokeStyle='rgba(255,255,200,.75)';ctx.lineWidth=5;ctx.beginPath();ctx.arc(rp.x,rp.y,38,ma-Math.PI*.55,ma+Math.PI*.55);ctx.stroke();}
       ctx.fillStyle = '#000'; ctx.fillRect(rp.x - 15, rp.y + rBob - 27, 30, 4);
@@ -3104,7 +3104,7 @@
       }
       var humanSkin=skin;if(player.damageFlash>0)humanSkin=Object.assign({},skin,{body:'#ff6b4a'});
       var faceLevel=Math.max(smokeHeldVisual,smokeFaceLevel);var faceTint=faceLevel>6?'#754078':faceLevel>3.5?'#d85b62':null;
-      if(inventory.mounted&&inventory.mounted!=='car'){ctx.save();ctx.translate(px,py-9);ctx.rotate(inventory.mounted==='bike'&&player.bikeStunt?0.22:inventory.mounted==='bicycle'&&player.bicycleStunt?0.18:0);drawHumanSprite(0,0,player.visualDir,humanSkin,.82,!!player.isMoving,faceTint,false,0,inventory.mounted==='bike'?!!player.bikeStunt:inventory.mounted==='bicycle'?!!player.bicycleStunt:false);ctx.restore();}
+      if(inventory.mounted&&inventory.mounted!=='car'){ctx.save();ctx.translate(px,py+6);ctx.rotate(inventory.mounted==='bike'&&player.bikeStunt?0.22:inventory.mounted==='bicycle'&&player.bicycleStunt?0.18:0);drawHumanSprite(0,0,player.visualDir,humanSkin,.82,!!player.isMoving,faceTint,false,0,inventory.mounted==='bike'?!!player.bikeStunt:inventory.mounted==='bicycle'?!!player.bicycleStunt:false);ctx.restore();}
       if(!inventory.mounted) drawHumanSprite(px,py,player.visualDir,humanSkin,1,!!player.isMoving,faceTint,inventory.selected===3,player.danceUntil>Date.now()?player.dance:0);
       if(!inventory.mounted){
         if(inventory.selected===1&&inventory.pistol)drawPistolInHand(px,py,player.visualDir);
