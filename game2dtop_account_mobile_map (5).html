@@ -316,7 +316,21 @@
   #mobileActions .wall-orient-btn{height:38px!important;font-size:16px!important;}
 }
 </style>
-</head>
+<style>
+#inventoryBar{gap:2px!important}.inv-slot{width:clamp(38px,11.4vw,53px)!important;flex:0 1 53px!important}
+#phoneOverlay{display:none;position:absolute;inset:0;z-index:95;background:rgba(0,0,0,.78);align-items:center;justify-content:center;padding:12px}#phoneOverlay.active{display:flex}
+.phone-shell{width:min(340px,94vw);max-height:90dvh;overflow:auto;padding:14px;border:7px solid #18202a;border-radius:30px;background:linear-gradient(160deg,#d9e8e4,#9eb7b2);box-shadow:0 18px 55px #000d,inset 0 0 0 2px #ffffff88;color:#15232a}
+.phone-top{display:flex;justify-content:space-between;align-items:center;padding:4px 4px 12px;font-weight:900;letter-spacing:2px;color:#213e3b}.phone-top button,.phone-game-head button{border:0;border-radius:50%;width:32px;height:32px;background:#243c3b;color:white;font-size:19px}
+.phone-clock{text-align:center;font-size:34px;font-weight:900;margin:12px 0 4px;color:#183a36}.phone-sub{text-align:center;font-size:12px;color:#31514b;margin-bottom:16px}
+.phone-app-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}.phone-app{border:0;border-radius:17px;padding:18px 8px;background:linear-gradient(145deg,#345d55,#1c3734);color:#fff;font-size:16px;font-weight:800;box-shadow:0 4px 0 #102420}.phone-app span{display:block;font-size:34px;margin-bottom:7px}
+#phoneGamePanel{display:none}.phone-game-head{display:flex;align-items:center;gap:10px;margin-bottom:10px;color:#183a36;font-weight:900}
+#phoneSnakeCanvas{display:block;width:min(260px,78vw);height:auto;margin:8px auto;border:5px solid #203b34;border-radius:12px;background:#10251f;touch-action:none}
+.phone-score{text-align:center;color:#1b3d36;font-weight:800;margin:8px}.phone-dpad{display:grid;grid-template-columns:repeat(3,48px);justify-content:center;gap:5px;margin:10px auto}
+.phone-dpad button,.phone-action{border:0;border-radius:10px;padding:10px;background:#294e43;color:#fff;font-weight:900}.phone-dpad button{height:42px;font-size:19px}.phone-dpad .empty{visibility:hidden}
+#phoneAimField{height:220px;position:relative;overflow:hidden;border:4px solid #29483e;border-radius:14px;background:radial-gradient(circle,#426c58,#18372f);touch-action:manipulation}
+#phoneAimTarget{display:none;position:absolute;width:44px;height:44px;border:3px solid #fff;border-radius:50%;background:radial-gradient(circle,#ffef91 0 20%,#ef653f 22% 55%,#a62d24 58%);box-shadow:0 0 12px #fff8;transform:translate(-50%,-50%)}
+.phone-action{display:block;width:100%;margin-top:10px;font-size:14px}.phone-home-btn{width:100%;margin-top:12px;border:0;border-radius:12px;padding:10px;background:#607e72;color:#fff;font-weight:800}
+</style></head>
 <body>
 <div id="gameContainer">
   <canvas id="game"></canvas>
@@ -381,7 +395,16 @@
     </div>
   </div>
 
-  <div id="fieldShopOverlay" aria-label="Магазин на карте"><div class="field-shop-modal"><div class="field-shop-head"><span id="fieldShopTitle">🛒 Магазин</span><button type="button" class="btn btn-small btn-back" id="fieldShopClose" style="min-width:auto;margin:0">✕</button></div><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;color:#ffe08a"><span>Ваш баланс</span><b id="fieldShopCoins">0 🪙</b></div><div id="fieldShopList"></div><div style="font-size:11px;color:#b9c9b8;text-align:center;margin-top:8px">Транспорт после покупки навсегда закрепляется за аккаунтом</div></div></div>
+  <div id="phoneOverlay" aria-label="Телефон"><section class="phone-shell">
+<div class="phone-top"><span>FOREST PHONE</span><button type="button" id="phoneClose" aria-label="Закрыть телефон">×</button></div>
+<div id="phoneHome"><div class="phone-clock">📱</div><div class="phone-sub">ТВОЙ ЛЕСНОЙ СМАРТФОН · ВЫБЕРИ ПРИЛОЖЕНИЕ</div>
+<div class="phone-app-grid"><button type="button" class="phone-app" data-phone-app="snake"><span>🐍</span>Змейка</button><button type="button" class="phone-app" data-phone-app="aim"><span>🎯</span>Тир</button></div></div>
+<div id="phoneGamePanel"><div class="phone-game-head"><button type="button" id="phoneBack">‹</button><b id="phoneGameTitle">Мини-игра</b></div>
+<div id="phoneSnakeArea" style="display:none"><canvas id="phoneSnakeCanvas" width="240" height="240"></canvas><div class="phone-score" id="phoneSnakeScore">Очки: 0 · Нажми «Старт»</div>
+<div class="phone-dpad"><span class="empty"></span><button type="button" data-snake-dir="up">▲</button><span class="empty"></span><button type="button" data-snake-dir="left">◀</button><button type="button" data-snake-dir="down">▼</button><button type="button" data-snake-dir="right">▶</button></div>
+<button type="button" class="phone-action" id="phoneSnakeStart">▶ Старт / заново</button></div>
+<div id="phoneAimArea" style="display:none"><div class="phone-score" id="phoneAimScore">Попади по мишеням за 20 секунд!</div><div id="phoneAimField"><button type="button" id="phoneAimTarget" aria-label="Мишень"></button></div><button type="button" class="phone-action" id="phoneAimStart">▶ Начать тир</button></div>
+<button type="button" class="phone-home-btn" id="phoneHomeBtn">⌂ На главный экран</button></div></section></div><div id="fieldShopOverlay" aria-label="Магазин на карте"><div class="field-shop-modal"><div class="field-shop-head"><span id="fieldShopTitle">🛒 Магазин</span><button type="button" class="btn btn-small btn-back" id="fieldShopClose" style="min-width:auto;margin:0">✕</button></div><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;color:#ffe08a"><span>Ваш баланс</span><b id="fieldShopCoins">0 🪙</b></div><div id="fieldShopList"></div><div style="font-size:11px;color:#b9c9b8;text-align:center;margin-top:8px">Транспорт после покупки навсегда закрепляется за аккаунтом</div></div></div>
 
   <div id="adminOverlay">
     <div class="admin-modal">
@@ -3122,6 +3145,12 @@
     ctx.fillStyle='#e5bb7b';ctx.beginPath();ctx.arc(27,-2,3.7,0,Math.PI*2);ctx.fill();ctx.strokeStyle='#4b2815';ctx.lineWidth=1.3;ctx.stroke();ctx.restore();
   }
 
+  function drawPhoneInHand(x,y,dir){
+    ctx.save();ctx.translate(x+13,y-8);ctx.rotate((Number(dir)||0)-.22);ctx.shadowColor='rgba(0,0,0,.65)';ctx.shadowBlur=4;
+    ctx.fillStyle='#111820';ctx.strokeStyle='#87949a';ctx.lineWidth=1.6;roundRect(-5,-13,15,25,3);ctx.fill();ctx.stroke();ctx.shadowBlur=0;
+    ctx.fillStyle='#263f48';roundRect(-3,-10,11,18,1.5);ctx.fill();ctx.fillStyle='#75d9df';ctx.fillRect(-1,-8,7,2);ctx.fillStyle='#d5f4e8';ctx.fillRect(-1,-3,7,1.5);
+    ctx.fillStyle='#7fa7a4';ctx.beginPath();ctx.arc(2.5,10,1.2,0,Math.PI*2);ctx.fill();ctx.restore();
+  }
   function drawHumanSprite(x,y,dir,skin,scale,moving,faceColor,smoking,danceType){
     scale=scale||1;var phase=Date.now()/150,active=danceType>=1&&danceType<=6,bob=active?Math.sin(phase*(danceType===3?1.8:1.2))*3:0;
     ctx.save();ctx.translate(x,y+bob);ctx.scale(scale,scale);
@@ -3207,6 +3236,23 @@
   var mobileVehicleActionState='';function updateMobileVehicleAction(){var b=document.getElementById('mobileVehicleAction');if(!b)return;var state=inventory.mounted==='bicycle'?(player.bicycleStunt?'bicycle-on':'bicycle-off'):inventory.mounted==='bike'?(player.bikeStunt?'bike-on':'bike-off'):'hidden';if(state===mobileVehicleActionState)return;mobileVehicleActionState=state;if(state==='bicycle-on'||state==='bicycle-off'){b.style.display='flex';b.innerHTML='🚲<small>'+(player.bicycleStunt?'На заднем':'Станты')+'</small>';}else if(state==='bike-on'||state==='bike-off'){b.style.display='flex';b.innerHTML=(player.bikeStunt?'🛞':'🏍️')+'<small>'+(player.bikeStunt?'Станты ВКЛ':'Станты')+'</small>';}else b.style.display='none';}
   document.getElementById('mobileFish').addEventListener('pointerdown',function(e){e.preventDefault();startFishing();});
   [['fishLeft','left'],['fishRight','right']].forEach(function(pair){var btn=document.getElementById(pair[0]),side=pair[1];btn.addEventListener('pointerdown',function(e){e.preventDefault();fishingControls[side]=true;btn.setPointerCapture&&btn.setPointerCapture(e.pointerId);});['pointerup','pointercancel','lostpointercapture','pointerleave'].forEach(function(ev){btn.addEventListener(ev,function(){fishingControls[side]=false;});});});
+  var phoneOverlay=document.getElementById('phoneOverlay'),phoneSnakeTimer=null,phoneAimTimer=null,phoneSnake=null,phoneAimRunning=false,phoneAimSeconds=20;
+  function stopPhoneGames(){if(phoneSnakeTimer){clearInterval(phoneSnakeTimer);phoneSnakeTimer=null;}if(phoneAimTimer){clearInterval(phoneAimTimer);phoneAimTimer=null;}phoneAimRunning=false;}
+  function openPhoneMenu(){if(currentScreen!=='game'||!phoneOverlay)return;keys={};joystick.active=false;joystick.touchId=null;joystick.dx=0;joystick.dy=0;joystick.knobX=joystick.baseX;joystick.knobY=joystick.baseY;btnState.attack=false;attackTouchId=null;stopPhoneGames();document.getElementById('phoneHome').style.display='block';document.getElementById('phoneGamePanel').style.display='none';phoneOverlay.classList.add('active');}
+  function closePhoneMenu(){stopPhoneGames();if(phoneOverlay)phoneOverlay.classList.remove('active');}
+  function showPhoneHome(){stopPhoneGames();document.getElementById('phoneHome').style.display='block';document.getElementById('phoneGamePanel').style.display='none';}
+  function showPhoneGame(app){document.getElementById('phoneHome').style.display='none';document.getElementById('phoneGamePanel').style.display='block';document.getElementById('phoneSnakeArea').style.display=app==='snake'?'block':'none';document.getElementById('phoneAimArea').style.display=app==='aim'?'block':'none';document.getElementById('phoneGameTitle').textContent=app==='snake'?'🐍 Змейка':'🎯 Тир';stopPhoneGames();if(app==='snake')drawPhoneSnakeIdle();if(app==='aim'){document.getElementById('phoneAimScore').textContent='Попади по мишеням за 20 секунд!';document.getElementById('phoneAimTarget').style.display='none';}}
+  function drawPhoneSnake(){var c=document.getElementById('phoneSnakeCanvas'),g=c.getContext('2d'),cell=15;g.fillStyle='#10251f';g.fillRect(0,0,240,240);g.strokeStyle='rgba(180,220,190,.08)';for(var q=0;q<=16;q++){g.beginPath();g.moveTo(q*cell,0);g.lineTo(q*cell,240);g.moveTo(0,q*cell);g.lineTo(240,q*cell);g.stroke();}if(!phoneSnake)return;g.fillStyle='#f6d75a';g.fillRect(phoneSnake.food.x*cell+2,phoneSnake.food.y*cell+2,cell-4,cell-4);for(var i=0;i<phoneSnake.body.length;i++){g.fillStyle=i===0?'#9cf078':'#43b96b';g.fillRect(phoneSnake.body[i].x*cell+1,phoneSnake.body[i].y*cell+1,cell-2,cell-2);}}
+  function drawPhoneSnakeIdle(){phoneSnake={body:[{x:8,y:8},{x:7,y:8},{x:6,y:8}],dir:'right',next:'right',food:{x:12,y:8},score:0,over:true};drawPhoneSnake();document.getElementById('phoneSnakeScore').textContent='Очки: 0 · Нажми «Старт»';}
+  function startPhoneSnake(){stopPhoneGames();phoneSnake={body:[{x:8,y:8},{x:7,y:8},{x:6,y:8}],dir:'right',next:'right',food:{x:12,y:8},score:0,over:false};document.getElementById('phoneSnakeScore').textContent='Очки: 0';drawPhoneSnake();phoneSnakeTimer=setInterval(function(){if(!phoneSnake||phoneSnake.over)return;phoneSnake.dir=phoneSnake.next;var head={x:phoneSnake.body[0].x+(phoneSnake.dir==='right'?1:phoneSnake.dir==='left'?-1:0),y:phoneSnake.body[0].y+(phoneSnake.dir==='down'?1:phoneSnake.dir==='up'?-1:0)};if(head.x<0||head.x>=16||head.y<0||head.y>=16||phoneSnake.body.some(function(p,i){return i>0&&p.x===head.x&&p.y===head.y;})){phoneSnake.over=true;clearInterval(phoneSnakeTimer);phoneSnakeTimer=null;document.getElementById('phoneSnakeScore').textContent='Игра окончена · очки: '+phoneSnake.score;return;}phoneSnake.body.unshift(head);if(head.x===phoneSnake.food.x&&head.y===phoneSnake.food.y){phoneSnake.score++;var fx,fy;do{fx=Math.floor(Math.random()*16);fy=Math.floor(Math.random()*16);}while(phoneSnake.body.some(function(p){return p.x===fx&&p.y===fy;}));phoneSnake.food={x:fx,y:fy};}else phoneSnake.body.pop();document.getElementById('phoneSnakeScore').textContent='Очки: '+phoneSnake.score;drawPhoneSnake();},145);}
+  function setPhoneSnakeDir(d){if(!phoneSnake||phoneSnake.over)return;var opposite={up:'down',down:'up',left:'right',right:'left'};if(opposite[d]!==phoneSnake.dir)phoneSnake.next=d;}
+  function movePhoneAimTarget(){var t=document.getElementById('phoneAimTarget');t.style.left=(12+Math.random()*76)+'%';t.style.top=(14+Math.random()*72)+'%';t.style.display='block';}
+  function startPhoneAim(){stopPhoneGames();phoneAimRunning=true;phoneAimSeconds=20;var score=0;document.getElementById('phoneAimScore').textContent='Время: 20 · Попадания: 0';movePhoneAimTarget();phoneAimTimer=setInterval(function(){phoneAimSeconds--;document.getElementById('phoneAimScore').textContent='Время: '+phoneAimSeconds+' · Попадания: '+score;if(phoneAimSeconds<=0){stopPhoneGames();document.getElementById('phoneAimTarget').style.display='none';document.getElementById('phoneAimScore').textContent='Готово! Попаданий: '+score+' за 20 секунд';}},1000);document.getElementById('phoneAimTarget').onclick=function(){if(!phoneAimRunning)return;score++;document.getElementById('phoneAimScore').textContent='Время: '+phoneAimSeconds+' · Попадания: '+score;movePhoneAimTarget();};}
+  phoneOverlay.querySelectorAll('[data-phone-app]').forEach(function(btn){btn.addEventListener('click',function(){showPhoneGame(btn.getAttribute('data-phone-app'));});});
+  document.getElementById('phoneClose').addEventListener('click',closePhoneMenu);document.getElementById('phoneBack').addEventListener('click',showPhoneHome);document.getElementById('phoneHomeBtn').addEventListener('click',showPhoneHome);
+  document.getElementById('phoneSnakeStart').addEventListener('click',startPhoneSnake);document.getElementById('phoneAimStart').addEventListener('click',startPhoneAim);
+  phoneOverlay.querySelectorAll('[data-snake-dir]').forEach(function(btn){btn.addEventListener('click',function(){setPhoneSnakeDir(btn.getAttribute('data-snake-dir'));});});
+  phoneOverlay.addEventListener('click',function(e){if(e.target===phoneOverlay)closePhoneMenu();});
   var mobileAttack=document.getElementById('mobileAttack');
   mobileAttack.addEventListener('pointerdown',function(e){e.preventDefault();btnState.attack=true;});
   ['pointerup','pointercancel','pointerleave'].forEach(function(ev){mobileAttack.addEventListener(ev,function(){btnState.attack=false;});});
@@ -3240,6 +3286,7 @@
   canvas.addEventListener('mousedown', ensureAudio);
   window.addEventListener('keydown', function(e) {
     if (document.activeElement === chatInput) return;
+    if(phoneOverlay&&phoneOverlay.classList.contains('active')){if(e.key==='Escape'){closePhoneMenu();e.preventDefault();return;}if(document.getElementById('phoneSnakeArea').style.display==='block'){var dirs={ArrowUp:'up',ArrowDown:'down',ArrowLeft:'left',ArrowRight:'right'};if(dirs[e.key]){setPhoneSnakeDir(dirs[e.key]);e.preventDefault();}}return;}
     if(document.getElementById('inventoryOverlay').classList.contains('active')){if(e.key==='Escape'){closeInventory();e.preventDefault();}return;}
     if(/^Digit[1-8]$/.test(e.code)){selectInventorySlot(Number(e.code.slice(5))-1);e.preventDefault();}
     if(e.key.toLowerCase()==='f'&&currentScreen==='game'){startFishing();e.preventDefault();}
