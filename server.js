@@ -1434,7 +1434,7 @@ io.on('connection', socket => {
       p.mounted = data.mounted === 'bike' || data.mounted === 'bicycle' || data.mounted === 'car'
         ? data.mounted
         : null;
-      p.selected = num(data.selected, 0, 7, p.selected || 0);
+      p.selected = num(data.selected, -1, 7, p.selected == null ? 0 : p.selected);
       p.smokeFaceLevel = num(data.smokeFaceLevel, 0, 8, p.smokeFaceLevel || 0);
       p.dance = incomingDance;
       p.danceUntil = incomingDanceUntil;
