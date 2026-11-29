@@ -251,6 +251,18 @@
 @media(hover:none){.screen:not(#pauseScreen) .btn:hover{transform:none;filter:none}}
 @media(prefers-reduced-motion:reduce){.screen:not(#pauseScreen)::before,.screen:not(#pauseScreen)::after,.screen.active:not(#pauseScreen) .title,.screen.active:not(#pauseScreen) .subtitle,.screen.active:not(#pauseScreen) .btn,.auth-card{animation:none!important}.screen:not(#pauseScreen) .btn{transition:none!important}}
 </style>
+<style id="updated-controls-guide">
+.controls-guide{width:100%;max-width:520px;display:flex;flex-direction:column;gap:12px;padding-bottom:24px}
+.controls-card{width:100%;padding:16px;background:linear-gradient(145deg,rgba(8,24,14,.82),rgba(0,0,0,.48));border:1px solid rgba(220,240,200,.22);border-radius:16px;box-shadow:0 8px 24px #0004}
+.controls-card h3{margin:0 0 12px;color:#ffe08a;font-size:18px}
+.controls-card p{margin:9px 0;color:#e4eadf;font-size:14px;line-height:1.55}
+.controls-row{display:flex;align-items:center;gap:12px;padding:10px 0;border-top:1px solid #ffffff13}
+.controls-row:first-of-type{border-top:0}
+.controls-icon{width:38px;flex:0 0 38px;text-align:center;font-size:24px}
+.controls-key{min-width:76px;padding:7px 8px;text-align:center;border:1px solid #b8c99c66;border-radius:8px;background:#ffffff12;color:#ffe08a;font-size:12px;font-weight:900}
+.controls-row b{display:block;color:#fff;font-size:14px}
+.controls-row small{display:block;margin-top:3px;color:#c5d0c1;font-size:12px;line-height:1.45}
+</style>
 </head>
 <body>
 <div id="gameContainer">
@@ -443,7 +455,44 @@
     </div>
   </div>
 
-  <div id="controlsScreen" class="screen"><div class="screen-header"><button class="btn btn-small btn-back" id="controlsBack">← Назад</button></div><div class="title">🎮 Управление</div><div style="max-width:480px;width:100%;background:#0006;padding:18px;border-radius:14px;line-height:1.8"><b>Телефон</b><br>Левая половина экрана — виртуальный джойстик для движения.<br>⚔ — удерживай для атаки; 🧱 — построить стену (нужно 3 дерева).<br>Подбор деревьев, транспорта, монет и предметов происходит автоматически при приближении.<br>Слоты снизу — выбор предмета; выбери 💨, затем зажми появившуюся кнопку затяжки: чем дольше держишь, тем больше пара; нажми слот транспорта, чтобы сесть или переключиться между машиной и мотоциклом; V — выйти.<br><br><b>Компьютер</b><br>WASD / стрелки — движение; мышь — направление атаки; пробел — атака.<br>1–7 — выбор слотов; B — построить стену; N — поставить полученную кровать; R — отдохнуть у кровати; 6 — граната; 7 — Молотов; V — выйти из транспорта.<br>Подбор предметов, деревьев и лута из домашних ящиков автоматический. Три магазина отмечены на карте оранжевыми значками: подойди и нажми E (на телефоне — кнопку магазина).<br><br><b>Предметы и транспорт</b><br>Подойдите к дереву, чтобы получить 3 дерева. За 3 дерева можно построить стену. Машина и мотоцикл находятся в одном слоте транспорта: если есть оба, повторное нажатие переключает тип; V — выйти. кнопка 🔎/F обыскивает дома, лут обновляется через один игровой день; 6/7 выбирают метательное оружие; атака бросает его. Длительность удержания регулирует объём пара. Пять затяжек подряд наносят 10 урона; серия сбрасывается после перерыва. Админ: ⚡ удваивает скорость, 🧹 удаляет поставленные стены.</div></div>
+  <div id="controlsScreen" class="screen">
+    <div class="screen-header">
+      <button class="btn btn-small btn-back" id="controlsBack">← Назад</button>
+    </div>
+    <div class="title">🎮 Управление</div>
+    <div class="subtitle">Актуальная памятка по управлению в игре</div>
+    <div class="controls-guide">
+      <section class="controls-card">
+        <h3>📱 Телефон</h3>
+        <div class="controls-row"><span class="controls-icon">🕹️</span><div><b>Движение</b><small>Виртуальный джойстик в левой части экрана.</small></div></div>
+        <div class="controls-row"><span class="controls-icon">⚔️</span><div><b>Атака</b><small>Зажми кнопку «Атака» справа.</small></div></div>
+        <div class="controls-row"><span class="controls-icon">🧱</span><div><b>Строительство</b><small>Кнопка «Стена» — поставить стену за 3 дерева.</small></div></div>
+        <div class="controls-row"><span class="controls-icon">🎒</span><div><b>Инвентарь</b><small>Нажми на один из 7 слотов внизу, чтобы выбрать предмет. Слот транспорта позволяет сесть в купленный транспорт или переключить его тип.</small></div></div>
+        <div class="controls-row"><span class="controls-icon">🛒</span><div><b>Магазин</b><small>Подойди к одному из магазинов и нажми кнопку «Магазин».</small></div></div>
+        <div class="controls-row"><span class="controls-icon">🎣</span><div><b>Рыбалка</b><small>Подойди к берегу и нажми «Рыбачить». В мини-игре веди крючок кнопками ◀ ▶ к монете, обходя водоросли.</small></div></div>
+        <div class="controls-row"><span class="controls-icon">🙂</span><div><b>Эмоции</b><small>Открой меню эмоций и выбери одну из шести. Во время эмоции персонаж не двигается.</small></div></div>
+        <div class="controls-row"><span class="controls-icon">🏍️</span><div><b>Трюки</b><small>На велосипеде или мотоцикле используй появляющуюся кнопку «Станты».</small></div></div>
+        <div class="controls-row"><span class="controls-icon">💨</span><div><b>Затяжка</b><small>Выбери слот «Дым» и удерживай появившуюся кнопку затяжки.</small></div></div>
+      </section>
+      <section class="controls-card">
+        <h3>⌨️ Компьютер</h3>
+        <div class="controls-row"><span class="controls-key">W A S D</span><div><b>Движение</b><small>Также работают стрелки клавиатуры.</small></div></div>
+        <div class="controls-row"><span class="controls-key">ПРОБЕЛ</span><div><b>Атака</b><small>Направление атаки задаётся направлением героя / мышью.</small></div></div>
+        <div class="controls-row"><span class="controls-key">1–7</span><div><b>Выбор слота</b><small>1 — бита, 2 — пистолет, 3 — дым, 4 — транспорт, 5 — стена, 6 — граната, 7 — Молотов.</small></div></div>
+        <div class="controls-row"><span class="controls-key">B</span><div><b>Построить стену</b><small>Требуется 3 дерева.</small></div></div>
+        <div class="controls-row"><span class="controls-key">V</span><div><b>Выйти из транспорта</b><small>Когда персонаж находится в машине, мотоцикле или на велосипеде.</small></div></div>
+        <div class="controls-row"><span class="controls-key">F</span><div><b>Рыбачить</b><small>Используй рядом с берегом озера.</small></div></div>
+        <div class="controls-row"><span class="controls-key">E</span><div><b>Открыть магазин</b><small>Работает, когда рядом есть полевой магазин.</small></div></div>
+        <div class="controls-row"><span class="controls-key">ESC</span><div><b>Закрыть магазин</b><small>Закрывает окно полевого магазина.</small></div></div>
+      </section>
+      <section class="controls-card">
+        <h3>📦 Предметы и полезное</h3>
+        <p>Подбор деревьев, монет, аптечек, брони и найденных предметов происходит автоматически при приближении.</p>
+        <p>В инвентаре: <b>1</b> — бита, <b>2</b> — пистолет, <b>3</b> — дым, <b>4</b> — транспорт, <b>5</b> — стена, <b>6</b> — граната, <b>7</b> — Молотов.</p>
+        <p>Гранату и Молотов выбери в соответствующем слоте, затем атакуй. Для стены нужно 3 дерева. Транспорт приобретается в магазине и сохраняется за аккаунтом.</p>
+      </section>
+    </div>
+  </div>
 
   <div id="creatorScreen" class="screen">
     <div class="screen-header">
