@@ -1759,13 +1759,18 @@
         addParticles(player.x, player.y, '#e74c3c', 7, 140);
       }
     });
+    socket.on('playerRespawnError', function(data) {
+      var respawnBtn=document.getElementById('coopDeathRespawnBtn');if(respawnBtn){respawnBtn.disabled=false;respawnBtn.textContent='↻ Возродиться';}
+      toast(data&&data.message?data.message:'Не удалось возродиться. Попробуйте ещё раз.',true);
+    });
     socket.on('playerRespawned', function(data) {
       if(!isCoopMode||!data)return;
       player.x=Number(data.x)||5000;player.y=Number(data.y)||5000;
       player.hp=Math.max(1,Math.min(player.maxHp,Number(data.hp)||100));
       player.armor=Math.max(0,Math.min(100,Number(data.armor)||0));
-      player.deathTimer=0;player.mounted=null;inventory.mounted=null;player.isMoving=false;
+      player.deathTimer=0;player.mounted=null;inventory.mounted=null;inventory.selected=0;refreshInventoryUI();player.isMoving=false;player.damageFlash=0;
       player.dir=0;player.visualDir=0;lastDamageCause='бот';lastSyncTime=0;
+      var respawnBtn=document.getElementById('coopDeathRespawnBtn');if(respawnBtn){respawnBtn.disabled=false;respawnBtn.textContent='↻ Возродиться';}
       gameInProgress=true;
       var deathOverlay=document.getElementById('coopDeathOverlay');if(deathOverlay)deathOverlay.classList.remove('active');
       showScreen('game');
