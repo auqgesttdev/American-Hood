@@ -66,9 +66,7 @@
     border-radius:50%; background:rgba(0,0,0,0.6); color:#fff; border:2px solid rgba(255,255,255,0.3);
     font-size:20px; display:none; align-items:center; justify-content:center; z-index:5; cursor:pointer; }
   .game-hud-btn.visible { display:flex; }
-  #inventoryOpenBtn{left:10px;right:auto;top:150px;width:42px;height:42px}
-  @media (pointer:coarse),(max-width:800px){#inventoryOpenBtn{left:9px;right:auto;top:150px;width:40px;height:40px;font-size:18px}}
-  @media (orientation:landscape) and (max-height:520px){#inventoryOpenBtn{top:146px;width:36px;height:36px}}
+  
   #chatBtn { top:12px; right:62px; }
   #adminQuickBtn { top:62px; right:12px; width:40px; height:40px; font-size:16px;
     background:rgba(180,60,60,0.7); border-color:rgba(255,200,200,0.5); }
@@ -270,29 +268,7 @@
 .controls-row b{display:block;color:#fff;font-size:14px}
 .controls-row small{display:block;margin-top:3px;color:#c5d0c1;font-size:12px;line-height:1.45}
 </style>
-<style>
-#inventoryOpenBtn{left:12px;right:auto;top:12px}
-#inventoryOverlay{display:none;position:absolute;inset:0;z-index:90;align-items:center;justify-content:center;padding:14px;background:rgba(2,8,4,.78);backdrop-filter:blur(5px)}
-#inventoryOverlay.active{display:flex}
-.inventory-window{width:min(100%,520px);max-height:min(86dvh,680px);overflow:auto;padding:17px;border:1px solid #d6c17d;border-radius:20px;background:linear-gradient(155deg,#263d2b,#101b14 75%);box-shadow:0 18px 55px #000c;color:#fff}
-.inventory-head{display:flex;align-items:center;justify-content:space-between;gap:12px;padding-bottom:13px;border-bottom:1px solid #ffffff20}
-.inventory-head h2{margin:2px 0;color:#ffe08a;font-size:25px}.inventory-head p{margin:4px 0 0;color:#c4d0c0;font-size:12px}
-.inventory-kicker{font-size:10px;font-weight:900;letter-spacing:2px;color:#91b47e}
-#inventoryCloseBtn{width:38px;height:38px;flex:0 0 38px;border:1px solid #ffffff44;border-radius:11px;background:#ffffff12;color:#fff;font-size:20px}
-.inventory-section-title{display:flex;justify-content:space-between;align-items:center;margin:15px 2px 10px;font-weight:900;color:#f5e6b2}
-.inventory-section-title small{font-size:11px;font-weight:500;color:#aebda9}
-#inventoryGrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px}
-.bag-item{position:relative;min-width:0;min-height:112px;padding:10px 5px 8px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;border:1px solid #879a795c;border-radius:13px;background:linear-gradient(155deg,#354d37,#1a2b20);color:#fff;text-align:center;touch-action:manipulation}
-.bag-item.active{border:2px solid #ffe17b;background:linear-gradient(155deg,#67582d,#2e402b);box-shadow:0 0 0 2px #f4d36a22,0 0 14px #f2ca4b44}
-.bag-item:disabled{opacity:.42;filter:grayscale(.7)}
-.bag-icon{font-size:29px;line-height:34px}.bag-name{font-size:12px;font-weight:900;max-width:100%;overflow-wrap:anywhere}
-.bag-count{font-size:13px;color:#ffe08a}.bag-detail{font-size:10px;line-height:1.25;color:#b9c9b4}
-.inventory-bottom{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-top:14px;padding:11px 12px;border-radius:11px;background:#0005;color:#cbd8c5;font-size:11px}
-.inventory-bottom b{color:#ffe08a}
-@media(max-width:390px){.inventory-window{padding:12px;border-radius:16px}#inventoryGrid{grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}.bag-item{min-height:100px}.inventory-head h2{font-size:22px}}
-@media(max-height:460px) and (orientation:landscape){.inventory-window{max-height:94dvh;padding:9px}.inventory-head{padding-bottom:7px}.inventory-head p{display:none}.inventory-section-title{margin:8px 2px}.bag-item{min-height:78px;padding:5px}.bag-icon{font-size:23px;line-height:25px}}
-#gameContainer:not(.playing) #inventoryOpenBtn{display:none}
-</style>
+
 
 <style id="wall-controls-mobile-fix">
 /* Строительство: показываем переключатели только в режиме стены */
