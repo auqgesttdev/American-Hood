@@ -1251,7 +1251,7 @@ io.on('connection', socket => {
       socket.join(PUBLIC_SERVER_ROOM_ID);
       socket.roomId = PUBLIC_SERVER_ROOM_ID;
       room.players[socket.id] = restoreReconnectPlayer(uid, PUBLIC_SERVER_ROOM_ID, {
-        nickname: profile.nickname, skin: profile.currentSkin,
+        nickname: profile.nickname, skin: profile.currentSkin, character: sanitizeCharacter(profile.settings && profile.settings.character),
         x: SPAWN_SAFE_X, y: SPAWN_SAFE_Y, dir: 0, hp: 100, armor: 0, alive: true,
         moving: false, smoking: false, mounted: null, selected: 0,
         dance: 0, danceUntil: 0, bikeStunt: false, bicycleStunt: false,
