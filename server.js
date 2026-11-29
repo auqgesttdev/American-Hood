@@ -1454,6 +1454,22 @@ io.on('connection', socket => {
       p.bikeStunt = data.bikeStunt === true && p.mounted === 'bike';
       p.bicycleStunt = data.bicycleStunt === true && p.mounted === 'bicycle';
 
+      // Бафф кошки: хозяин восстанавливает 5 HP каждую секунду, пока питомец активен.
+      // Лечение выполняется сервером, чтобы в кооперативе здоровье не расходилось.
+      if (room.pet && room.pet.type === 'cat' && room.pet.ownerId === socket.id && p.alive && p.hp > 0) {
+        const healNow = Date.now();
+        if (!room.pet.lastHealAt) room.pet.lastHealAt = healNow;
+        if (healNow - room.pet.lastHealAt >= 1000) {
+          room.pet.lastHealAt = healNow;
+          const healed = Math.min(100, Number(p.hp) + 5);
+          const amount = Math.max(0, healed - Number(p.hp));
+          if (amount > 0) {
+            p.hp = healed;
+            socket.emit('petHeal', { hp:p.hp, amount });
+          }
+        }
+      }
+
       if (room.pet && room.pet.type === 'cat' && room.pet.ownerId === socket.id) {
         const now = Date.now();
         const elapsed = Math.max(0.01, Math.min(0.25, (now - (room.pet.lastUpdateAt || now)) / 1000));
@@ -2082,7 +2098,7 @@ io.on('connection', socket => {
           io.to(socket.roomId).emit('petState', { type:'cat', active:false });
           return;
         }
-        room.pet = { type:'cat', ownerId:socket.id, ownerUserId:uid, x:ownerPlayer.x - 30, y:ownerPlayer.y + 24, dir:ownerPlayer.dir || 0, moving:false, lastUpdateAt:Date.now(), lastEmitAt:0 };
+        room.pet = { type:'cat', ownerId:socket.id, ownerUserId:uid, x:ownerPlayer.x - 30, y:ownerPlayer.y + 24, dir:ownerPlayer.dir || 0, moving:false, lastUpdateAt:Date.now(), lastEmitAt:0, lastHealAt:Date.now() };
         io.to(socket.roomId).emit('petState', { type:'cat', active:true, ownerId:room.pet.ownerId, x:room.pet.x, y:room.pet.y, dir:room.pet.dir });
         return;
       }
