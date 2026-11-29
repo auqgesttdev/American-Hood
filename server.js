@@ -1025,6 +1025,7 @@ io.on('connection', socket => {
           players: Object.create(null),
           hostId: null,
           worldState: null,
+          playerWalls: [],
           worldRevision: 0,
           lastWorldUpdateAt: 0
         };
@@ -1109,7 +1110,7 @@ io.on('connection', socket => {
       }
       let room = rooms.get(PUBLIC_SERVER_ROOM_ID);
       if (!room) {
-        room = { players: Object.create(null), hostId: null, worldState: null, worldRevision: 0, lastWorldUpdateAt: 0 };
+        room = { players: Object.create(null), hostId: null, worldState: null, playerWalls: [], worldRevision: 0, lastWorldUpdateAt: 0 };
         rooms.set(PUBLIC_SERVER_ROOM_ID, room);
       }
       if (Object.values(room.players).some(p => p.userId === uid)) {
@@ -1333,7 +1334,7 @@ io.on('connection', socket => {
       const player = room && room.players[socket.id];
       const index = Number(data && data.index);
       if (!room || !player || !player.alive || player.mounted || !room.worldState || !Number.isInteger(index) || index < 0) return;
-      const walls = room.worldState.playerWalls;
+      const walls = Array.isArray(room.playerWalls) ? room.playerWalls : room.worldState.playerWalls;
       const wall = Array.isArray(walls) && walls[index];
       const maxRange = data.kind === 'bullet' ? BULLET_MAX_RANGE : 105;
       if (!wall || Math.hypot(Number(wall.x) - player.x, Number(wall.y) - player.y) > maxRange) return;
@@ -1341,6 +1342,7 @@ io.on('connection', socket => {
       wall.hp = Math.max(0, (Number(wall.hp) || 120) - damage);
       const destroyed = wall.hp <= 0;
       if (destroyed) walls.splice(index, 1);
+      if (room.worldState) room.worldState.playerWalls = walls;
       io.to(socket.roomId).emit('worldAction', { type: 'wallDamaged', index, hp: wall.hp, destroyed, actorId: 'server' });
     } catch (error) { console.error('wallDamageRequest error:', error); }
   });
@@ -1353,6 +1355,14 @@ io.on('connection', socket => {
       const allowed = new Set(['treeCut','vehicleFound','chestOpened','houseSearched',
         'wallPlaced','thrownItem','coinCollected','medkitCollected','enemyState','smokeCloud','playerBullet','playerMelee','houseCrateLooted']);
       if (!allowed.has(data.type)) return;
+      if (data.type === 'wallPlaced' && data.item && Number.isFinite(Number(data.item.x)) && Number.isFinite(Number(data.item.y))) {
+        if (!Array.isArray(room.playerWalls)) room.playerWalls = [];
+        const wx = Number(data.item.x), wy = Number(data.item.y);
+        if (room.playerWalls.length < 250 && !room.playerWalls.some(w => Math.hypot(Number(w.x)-wx, Number(w.y)-wy) < 4)) {
+          room.playerWalls.push({ x: wx, y: wy, angle: Number(data.item.angle) || 0, hp: boundedInt(data.item.hp, 1, 120, 120) });
+          if (room.worldState) room.worldState.playerWalls = room.playerWalls;
+        }
+      }
       const encoded = JSON.stringify(data);
       if (!encoded || Buffer.byteLength(encoded, 'utf8') > 8000) return;
       io.to(socket.roomId).emit('worldAction', { ...data, actorId: socket.id });
@@ -1389,6 +1399,7 @@ io.on('connection', socket => {
       }
 
       room.worldState = clean;
+      room.playerWalls = Array.isArray(clean.playerWalls) ? clean.playerWalls : [];
       room.worldRevision = (room.worldRevision || 0) + 1;
       room.lastWorldUpdateAt = now;
 
