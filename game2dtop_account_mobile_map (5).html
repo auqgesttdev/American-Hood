@@ -162,6 +162,10 @@
 #mobileActions{display:none;position:absolute;right:10px;bottom:88px;z-index:8;gap:7px;pointer-events:none;flex-wrap:wrap;width:142px;justify-content:flex-end}
 #mobileActions button{pointer-events:auto;width:62px;height:58px;border-radius:50%;border:2px solid #fff9;background:rgba(35,65,35,.88);color:#fff;font-weight:bold;font-size:17px;touch-action:none;box-shadow:0 2px 8px #0008}
 #mobileActions small{font-size:9px}
+#mobileActions .wall-orient-btn{display:none;width:62px;height:48px;border-radius:13px;font-size:20px;background:linear-gradient(145deg,#8a7136,#49371b);border-color:#f5d477}
+#mobileActions .wall-orient-btn.active{background:linear-gradient(145deg,#b99a45,#66501f);box-shadow:0 0 0 2px #ffe17b66,0 3px 12px #0009}
+@media (pointer:coarse),(max-width:800px){#mobileActions .wall-orient-btn{width:54px;height:48px}}
+@media(max-width:370px){#mobileActions .wall-orient-btn{width:49px;height:46px;font-size:18px}}
   #emoteMenu{display:none;position:absolute;right:12px;bottom:250px;z-index:45;flex-direction:column;gap:6px;padding:8px;background:rgba(9,18,12,.96);border:1px solid #d5c18b;border-radius:12px;box-shadow:0 6px 20px #000b}
   #emoteMenu button{min-width:132px;padding:10px 12px;border:1px solid #81936f;border-radius:9px;background:#304b31;color:#fff;font-weight:bold;text-align:left;touch-action:manipulation}
 @media (pointer:coarse),(max-width:800px){#mobileActions{display:flex}#inventoryBar{bottom:max(8px,env(safe-area-inset-bottom));gap:3px;padding:4px}.inv-slot{width:clamp(48px,16vw,58px);height:56px}.toast{bottom:155px;font-size:13px;padding:9px 14px}#chatFeed{bottom:78px;width:42vw;max-height:90px}}
@@ -328,6 +332,8 @@
   <div id="mobileActions" aria-label="Игровые действия">
     <button type="button" id="mobileAttack" aria-label="Атаковать">⚔<small>Атака</small></button>
     <button type="button" id="mobileBuild" aria-label="Построить стену">🧱<small>Стена</small></button>
+    <button type="button" id="wallHorizontalBtn" class="wall-orient-btn" aria-label="Поставить стену горизонтально">↔<small>Горизонт.</small></button>
+    <button type="button" id="wallVerticalBtn" class="wall-orient-btn" aria-label="Поставить стену вертикально">↕<small>Вертик.</small></button>
     <button type="button" id="mobileEmotes" aria-label="Эмоции">🙂<small>Эмоции</small></button>
     <button type="button" id="mobileVehicleAction" aria-label="Действие транспорта" style="display:none">🏍️<small>Станты</small></button>
     <button type="button" id="mobileShop" aria-label="Открыть магазин">🛒<small>Магазин</small></button>
@@ -1929,6 +1935,12 @@
     var woodSlot=bar.querySelector('[data-slot=\"4\"] small'); if(woodSlot)woodSlot.textContent='Стена · '+inventory.wood+'🪵';
     var gCount=document.getElementById('grenadeCount'),mCount=document.getElementById('molotovCount');if(gCount)gCount.textContent=inventory.grenades;if(mCount)mCount.textContent=inventory.molotovs;
     refreshBagInventoryUI();
+    var wallMode=inventory.selected===4&&currentScreen==='game';
+    var wallHorizontal=document.getElementById('wallHorizontalBtn'),wallVertical=document.getElementById('wallVerticalBtn');
+    if(wallHorizontal)wallHorizontal.style.display=wallMode?'flex':'none';
+    if(wallVertical)wallVertical.style.display=wallMode?'flex':'none';
+    if(wallHorizontal)wallHorizontal.classList.toggle('active',wallPlacementAngle===0);
+    if(wallVertical)wallVertical.classList.toggle('active',wallPlacementAngle!==0);
   }
   function refreshBagInventoryUI(){
     var grid=document.getElementById('inventoryGrid');if(!grid)return;
@@ -2033,9 +2045,17 @@
   function damageNearbyWall(damage){
     var best=-1,bd=player.r+48;for(var i=0;i<playerWalls.length;i++){var w=playerWalls[i],d=Math.hypot(w.x-player.x,w.y-player.y);if(d<bd){var a=Math.atan2(w.y-player.y,w.x-player.x),diff=Math.abs(Math.atan2(Math.sin(a-player.dir),Math.cos(a-player.dir)));if(diff<1.15){bd=d;best=i;}}}if(best>=0){requestWallDamage(best,damage,'melee');return true;}return false;
   }
+  var wallPlacementAngle=Math.PI/2;
+  function setWallPlacementAngle(angle){
+    wallPlacementAngle=angle===0?0:Math.PI/2;
+    var horizontal=document.getElementById('wallHorizontalBtn'),vertical=document.getElementById('wallVerticalBtn');
+    if(horizontal)horizontal.classList.toggle('active',wallPlacementAngle===0);
+    if(vertical)vertical.classList.toggle('active',wallPlacementAngle!==0);
+    toast(wallPlacementAngle===0?'🧱 Стена будет горизонтальной':'🧱 Стена будет вертикальной');
+  }
   function getWallPlacementPreview(){
     var base=Number.isFinite(player.dir)?player.dir:player.visualDir,first=null;
-    var wallAngle=Math.PI/2,offsets=[0,.22,-.22,.45,-.45,.7,-.7,.95,-.95],distances=[54,68,82];
+    var wallAngle=wallPlacementAngle,offsets=[0,.22,-.22,.45,-.45,.7,-.7,.95,-.95],distances=[54,68,82];
     for(var di=0;di<distances.length;di++)for(var ai=0;ai<offsets.length;ai++){
       var ang=base+offsets[ai],wx=player.x+Math.cos(ang)*distances[di],wy=player.y+Math.sin(ang)*distances[di];
       var candidate={x:wx,y:wy,angle:wallAngle,hp:120,valid:canPlaceWallAt(wx,wy,wallAngle)};
@@ -3162,6 +3182,8 @@
   mobileAttack.addEventListener('pointerdown',function(e){e.preventDefault();btnState.attack=true;});
   ['pointerup','pointercancel','pointerleave'].forEach(function(ev){mobileAttack.addEventListener(ev,function(){btnState.attack=false;});});
   document.getElementById('mobileBuild').addEventListener('pointerdown',function(e){e.preventDefault();placeBuildWall();});
+  document.getElementById('wallHorizontalBtn').addEventListener('pointerdown',function(e){e.preventDefault();e.stopPropagation();setWallPlacementAngle(0);});
+  document.getElementById('wallVerticalBtn').addEventListener('pointerdown',function(e){e.preventDefault();e.stopPropagation();setWallPlacementAngle(Math.PI/2);});
   var emoteMenu=document.getElementById('emoteMenu');
   document.getElementById('mobileEmotes').addEventListener('pointerdown',function(e){e.preventDefault();emoteMenu.style.display=emoteMenu.style.display==='flex'?'none':'flex';});
   emoteMenu.querySelectorAll('[data-emote]').forEach(function(btn){btn.addEventListener('pointerdown',function(e){e.preventDefault();startDance(Number(btn.getAttribute('data-emote')));emoteMenu.style.display='none';});});
