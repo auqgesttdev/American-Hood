@@ -3210,7 +3210,8 @@
       ctx.fillStyle = '#ffe933'; ctx.beginPath(); ctx.arc(b.x, b.y, b.r, 0, Math.PI*2); ctx.fill();
     }
     for(var rbi=0;rbi<remoteBullets.length;rbi++){var rb=remoteBullets[rbi];if(inView(rb.x,rb.y,20)){ctx.strokeStyle='#8fe7ff';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(Number.isFinite(rb.prevX)?rb.prevX:rb.x-rb.dx*12,Number.isFinite(rb.prevY)?rb.prevY:rb.y-rb.dy*12);ctx.lineTo(rb.x+rb.dx*7,rb.y+rb.dy*7);ctx.stroke();ctx.fillStyle='#8fe7ff';ctx.beginPath();ctx.arc(rb.x,rb.y,rb.r||4,0,Math.PI*2);ctx.fill();}}
-    if (coopCat && coopCat.active && inView(coopCat.x,coopCat.y,45)) drawCatSprite(coopCat.x,coopCat.y,coopCat.dir,coopCat.moving);
+    // Координата кошки — центр коллизии; лапы ставим на тот же уровень земли, что и у персонажа.
+    if (coopCat && coopCat.active && inView(coopCat.x,coopCat.y,45)) drawCatSprite(coopCat.x,coopCat.y+HUMAN_FOOT_OFFSET-9,coopCat.dir,coopCat.moving);
     for (var id in remotePlayers) {
       var rp = remotePlayers[id];
       if (rp.x === undefined || !inView(rp.x, rp.y, 60)) continue;
