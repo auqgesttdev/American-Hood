@@ -1333,8 +1333,8 @@ io.on('connection', socket => {
       const room = socket.roomId && rooms.get(socket.roomId);
       const player = room && room.players[socket.id];
       const index = Number(data && data.index);
-      if (!room || !player || !player.alive || player.mounted || !room.worldState || !Number.isInteger(index) || index < 0) return;
-      const walls = Array.isArray(room.playerWalls) ? room.playerWalls : room.worldState.playerWalls;
+      if (!room || !player || !player.alive || player.mounted || !Number.isInteger(index) || index < 0) return;
+      const walls = Array.isArray(room.playerWalls) ? room.playerWalls : (room.worldState && room.worldState.playerWalls);
       const wall = Array.isArray(walls) && walls[index];
       const maxRange = data.kind === 'bullet' ? BULLET_MAX_RANGE : 105;
       if (!wall || Math.hypot(Number(wall.x) - player.x, Number(wall.y) - player.y) > maxRange) return;
