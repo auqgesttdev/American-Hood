@@ -545,7 +545,7 @@ function cleanWorldSnapshot(data) {
 
   clean.weatherDuration = Math.max(
     1,
-    Math.min(3600, Number(data.weatherDuration) || 40)
+    Math.min(3600, Number(data.weatherDuration) || 120)
   );
 
   if (Array.isArray(clean.bloodPools)) {
