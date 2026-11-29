@@ -2223,7 +2223,7 @@
     var now=Date.now(); if(now-inventory.lastSmokeAt>10000)inventory.smokeStreak=0;
     inventory.lastSmokeAt=now; inventory.smokeStreak++; inventory.smokeCooldown=1.15;
     var duration=Math.max(.25,Math.min(8,heldSeconds||.5));
-    var strength=Math.min(4.8,.75+duration*.82);
+    var strength=Math.min(4.2,.75+duration*.82)*.875;
     var sx=player.x+Math.cos(player.dir)*19+10,sy=player.y+Math.sin(player.dir)*19-7;
     var smokeCloud={x:sx,y:sy,created:now,life:7+duration*1.1,strength:strength};
     smokeClouds.push(smokeCloud);
