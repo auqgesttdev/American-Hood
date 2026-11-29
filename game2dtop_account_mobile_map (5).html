@@ -974,7 +974,7 @@
   var BOSS_RESPAWN_TIME = 60000;
   var MELEE_DURATION = 0.25, MUZZLE_DURATION = 0.1;
   var SYNC_INTERVAL = 100, STALE_TIMEOUT = 8000;
-  var DAY_CYCLE_DURATION = 240;
+  var DAY_CYCLE_DURATION = 300;
   var ENEMY_NICKS = ['Гриша','Петро','Семён','Иван','Кузьма','Фома','Прохор','Тихон',
     'Ерофей','Захар','Макар','Демьян','Аким','Гордей','Мирон','Устин','Фрол',
     'Гаврила','Игнат','Клим','Архип','Влас','Дорофей','Ефим','Силантий'];
@@ -996,7 +996,7 @@
   var chatOpen = false, chatMessages = [];
 
   var dayPhase = 0, currentWeather = 'clear';
-  var weatherTimer = 0, weatherDuration = 40, lightningFlash = 0;
+  var weatherTimer = 0, weatherDuration = 120, lightningFlash = 0;
   var lastTimeLabel = '', weatherWarningShown = false, timeWarningFor = '', lastDamageCause = 'бот';
 
   var keys = {};
@@ -2513,7 +2513,7 @@
     player.bobPhase = 0; player.isMoving = false; player.deathTimer = 0;
     bullets = []; groundCoins = []; floatTexts = []; particles = []; bloodPools = [];
     dayPhase = 0.06; currentWeather = 'clear';
-    weatherTimer = 0; weatherDuration = 40; lightningFlash = 0;
+    weatherTimer = 0; weatherDuration = 120; lightningFlash = 0;
     lastTimeLabel = getTimeOfDayLabel(); weatherWarningShown = false; timeWarningFor = ''; lastDamageCause = 'бот';
     generateWorld();
     removeDeadBoss();
@@ -2688,40 +2688,46 @@
     toast((c.rare?'💜 РЕДКИЙ СУНДУК: ':'📦 Сундук: ')+msgs.join(', '));
   }
   function updateEnvironment(dt) {
-    var oldLabel = lastTimeLabel || getTimeOfDayLabel();
-    dayPhase = (dayPhase + dt / DAY_CYCLE_DURATION) % 1;
-    var newLabel = getTimeOfDayLabel();
-    var gameHour = getGameHour(), hoursToChange, nextTimeMark;
-    if (gameHour < 5) { hoursToChange = 5 - gameHour; nextTimeMark = 'утро'; }
-    else if (gameHour < 11) { hoursToChange = 11 - gameHour; nextTimeMark = 'день'; }
-    else if (gameHour < 17) { hoursToChange = 17 - gameHour; nextTimeMark = 'вечер'; }
-    else if (gameHour < 22) { hoursToChange = 22 - gameHour; nextTimeMark = 'ночь'; }
-    else { hoursToChange = (24 - gameHour) + 5; nextTimeMark = 'утро'; }
-    if (hoursToChange <= 0.5 && timeWarningFor !== nextTimeMark) {
-      timeWarningFor = nextTimeMark;
-      toast('🕒 Скоро наступит: ' + nextTimeMark);
+    // В коопе только ведущий продвигает часы и таймер погоды.
+    // Остальные игроки получают единое состояние из worldState-снимков.
+    if (!isCoopMode || isWorldHost) {
+      var oldLabel = lastTimeLabel || getTimeOfDayLabel();
+      dayPhase = (dayPhase + dt / DAY_CYCLE_DURATION) % 1;
+      var newLabel = getTimeOfDayLabel();
+      var gameHour = getGameHour(), hoursToChange, nextTimeMark;
+      if (gameHour < 5) { hoursToChange = 5 - gameHour; nextTimeMark = 'утро'; }
+      else if (gameHour < 11) { hoursToChange = 11 - gameHour; nextTimeMark = 'день'; }
+      else if (gameHour < 17) { hoursToChange = 17 - gameHour; nextTimeMark = 'вечер'; }
+      else if (gameHour < 22) { hoursToChange = 22 - gameHour; nextTimeMark = 'ночь'; }
+      else { hoursToChange = (24 - gameHour) + 5; nextTimeMark = 'утро'; }
+      if (hoursToChange <= 0.5 && timeWarningFor !== nextTimeMark) {
+        timeWarningFor = nextTimeMark;
+        toast('🕒 Скоро наступит: ' + nextTimeMark);
+      }
+      if (newLabel !== oldLabel) {
+        timeWarningFor = '';
+        toast('🕒 Наступило время: ' + newLabel.toLowerCase());
+        lastTimeLabel = newLabel;
+      }
+      weatherTimer += dt;
+      if (!weatherWarningShown && weatherTimer >= weatherDuration - 5) {
+        weatherWarningShown = true;
+        toast('🌦 Скоро изменится погода');
+      }
+      if (weatherTimer >= weatherDuration) {
+        weatherTimer = 0;
+        weatherDuration = 90 + Math.random() * 60;
+        weatherWarningShown = false;
+        var oldWeather = currentWeather;
+        var arr = ['clear','clear','rain','rain','storm','fog','snow','sand'];
+        currentWeather = arr[Math.floor(Math.random() * arr.length)];
+        if (currentWeather !== oldWeather) toast('🌤 Погода изменилась: ' + getWeatherName());
+      }
     }
-    if (newLabel !== oldLabel) {
-      timeWarningFor = ''; 
-      toast('🕒 Наступило время: ' + newLabel.toLowerCase());
-      lastTimeLabel = newLabel;
-    }
-    weatherTimer += dt;
-    if (!weatherWarningShown && weatherTimer >= weatherDuration - 5) {
-      weatherWarningShown = true;
-      toast('🌦 Скоро изменится погода');
-    }
-    if (weatherTimer >= weatherDuration) {
-      weatherTimer = 0; weatherDuration = 30 + Math.random() * 30; weatherWarningShown = false;
-      var oldWeather = currentWeather;
-      var arr = ['clear','clear','rain','rain','storm','fog','snow','sand'];
-      currentWeather = arr[Math.floor(Math.random() * arr.length)];
-      if (currentWeather !== oldWeather) toast('🌤 Погода изменилась: ' + getWeatherName());
-    }
+    // Вспышки и вероятность попадания считаются отдельно для каждого игрока.
     if (currentWeather === 'storm') {
       if (lightningFlash <= 0 && Math.random() < dt * 0.4) {
         lightningFlash = 1; playThunder();
-        // При каждой вспышке грозы есть 5% шанс прямого попадания молнии в игрока.
         if (player.hp > 0 && !adminState.godMode && Math.random() < 0.05) {
           player.hp = Math.max(0, player.hp - 50);
           lastDamageCause = 'молнии';
