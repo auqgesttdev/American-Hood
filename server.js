@@ -1333,17 +1333,30 @@ io.on('connection', socket => {
       const room = socket.roomId && rooms.get(socket.roomId);
       const player = room && room.players[socket.id];
       const index = Number(data && data.index);
-      if (!room || !player || !player.alive || player.mounted || Number(player.danceUntil) > Date.now() || !Number.isInteger(index) || index < 0) return;
+      if (!room || !player || !player.alive || player.mounted || Number(player.danceUntil) > Date.now()) return;
       const walls = Array.isArray(room.playerWalls) ? room.playerWalls : (room.worldState && room.worldState.playerWalls);
-      const wall = Array.isArray(walls) && walls[index];
+      if (!Array.isArray(walls) || !walls.length) return;
+      let wallIndex = -1;
+      if (Number.isFinite(Number(data.x)) && Number.isFinite(Number(data.y))) {
+        let nearest = 28;
+        for (let wi = 0; wi < walls.length; wi++) {
+          const distance = Math.hypot(Number(walls[wi].x) - Number(data.x), Number(walls[wi].y) - Number(data.y));
+          if (distance < nearest) { nearest = distance; wallIndex = wi; }
+        }
+      }
+      if (wallIndex < 0 && Number.isInteger(index) && index >= 0 && index < walls.length) wallIndex = index;
+      const wall = wallIndex >= 0 ? walls[wallIndex] : null;
       const maxRange = data.kind === 'bullet' ? BULLET_MAX_RANGE : 105;
       if (!wall || Math.hypot(Number(wall.x) - player.x, Number(wall.y) - player.y) > maxRange) return;
+      const now = Date.now();
+      if (now - Number(player.lastWallDamageAt || 0) < 140) return;
+      player.lastWallDamageAt = now;
       const damage = boundedInt(data.damage, 1, 45, 25);
       wall.hp = Math.max(0, (Number(wall.hp) || 120) - damage);
       const destroyed = wall.hp <= 0;
-      if (destroyed) walls.splice(index, 1);
+      if (destroyed) walls.splice(wallIndex, 1);
       if (room.worldState) room.worldState.playerWalls = walls;
-      io.to(socket.roomId).emit('worldAction', { type: 'wallDamaged', index, hp: wall.hp, destroyed, actorId: 'server' });
+      io.to(socket.roomId).emit('worldAction', { type: 'wallDamaged', index: wallIndex, x: Number(wall.x), y: Number(wall.y), hp: wall.hp, destroyed, actorId: 'server' });
     } catch (error) { console.error('wallDamageRequest error:', error); }
   });
 
