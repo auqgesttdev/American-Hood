@@ -3071,7 +3071,7 @@
       var rSkin = rp.character ? getCharacterLook(rp.character) : getSkin(rp.skin || 'default');
       var rFaceLevel=Number(rp.smokeFaceLevel)||0;var rFaceTint=rFaceLevel>6?'#754078':rFaceLevel>3.5?'#d85b62':null;
       var rBob = rp.moving ? Math.sin(Date.now()/100)*1.5 : 0;
-      if(rp.mounted){ctx.save();ctx.translate(rp.x,rp.y);ctx.rotate(Number(rp.dir)||0);if(rp.mounted==='bike'&&rp.bikeStunt){ctx.rotate(0.52);ctx.translate(-9,-5);}else if(rp.mounted==='bicycle'&&rp.bicycleStunt){ctx.rotate(0.48);ctx.translate(-8,-3);}ctx.font=rp.mounted==='bicycle'?'27px sans-serif':rp.mounted==='bike'?'34px sans-serif':'38px sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(rp.mounted==='bicycle'?'🚲':rp.mounted==='bike'?'🏍️':'🚗',0,0);ctx.restore();if(rp.mounted!=='car'){ctx.save();ctx.translate(rp.x,rp.y-9);ctx.rotate(rp.mounted==='bike'&&rp.bikeStunt?0.22:rp.mounted==='bicycle'&&rp.bicycleStunt?0.18:0);drawHumanSprite(0,0,rp.dir||0,rSkin,.82,!!rp.moving,rFaceTint,false,0);ctx.restore();}}
+      if(rp.mounted){drawDirectionalVehicle(rp.x,rp.y,rp.dir,rp.mounted,rp.mounted==='bike'?rp.bikeStunt:rp.mounted==='bicycle'?rp.bicycleStunt:false);}if(rp.mounted!=='car'){ctx.save();ctx.translate(rp.x,rp.y-9);ctx.rotate(rp.mounted==='bike'&&rp.bikeStunt?0.22:rp.mounted==='bicycle'&&rp.bicycleStunt?0.18:0);drawHumanSprite(0,0,rp.dir||0,rSkin,.82,!!rp.moving,rFaceTint,false,0);ctx.restore();}}
       else {drawHumanSprite(rp.x,rp.y,rp.dir||0,rSkin,1,!!rp.moving,rFaceTint,!!rp.smoking,rp.danceUntil>Date.now()?rp.dance:0);if(rp.selected===1)drawPistolInHand(rp.x,rp.y,rp.dir||0);else if(rp.selected===4)drawPhoneInHand(rp.x,rp.y,rp.dir||0);else if(rp.selected===0)drawBatInHand(rp.x,rp.y,rp.dir||0);if(rp.smoking||rp.selected===3)drawCigaretteInHand(rp.x,rp.y,rp.dir||0);}
       if(rp.meleeAt&&Date.now()-rp.meleeAt<MELEE_DURATION*1000){var ma=rp.meleeDir||rp.dir||0;ctx.strokeStyle='rgba(255,255,200,.75)';ctx.lineWidth=5;ctx.beginPath();ctx.arc(rp.x,rp.y,38,ma-Math.PI*.55,ma+Math.PI*.55);ctx.stroke();}
       ctx.fillStyle = '#000'; ctx.fillRect(rp.x - 15, rp.y + rBob - 27, 30, 4);
@@ -3089,7 +3089,7 @@
     for(var sci=0;sci<smokeClouds.length;sci++){var sc=smokeClouds[sci],age=(Date.now()-sc.created)/1000,fade=Math.max(0,1-age/sc.life),pow=sc.strength||1;if(!inView(sc.x,sc.y,150))continue;ctx.save();ctx.globalAlpha=.24*fade;ctx.fillStyle='#d5dcda';for(var puff=0;puff<Math.ceil(pow*2);puff++){var drift=age*(9+puff*3),rad=(10+puff*4+age*5)*pow*.72;ctx.beginPath();ctx.arc(sc.x+Math.sin(age*1.7+puff)*12+drift*.25,sc.y-drift-puff*9,rad,0,Math.PI*2);ctx.fill();}ctx.restore();}
     drawAuraGlow();
     if (player.hp > 0) {
-      if(inventory.mounted){ctx.save();ctx.translate(player.x,player.y);ctx.rotate(Number(player.visualDir)||0);if(inventory.mounted==='bike'&&player.bikeStunt){ctx.rotate(0.52);ctx.translate(-9,-5);}else if(inventory.mounted==='bicycle'&&player.bicycleStunt){ctx.rotate(0.48);ctx.translate(-8,-3);}ctx.font=inventory.mounted==='bicycle'?'27px sans-serif':inventory.mounted==='bike'?'34px sans-serif':'38px sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(inventory.mounted==='bicycle'?'🚲':inventory.mounted==='bike'?'🏍️':'🚗',0,0);ctx.restore();}
+      if(inventory.mounted){drawDirectionalVehicle(player.x,player.y,player.visualDir,inventory.mounted,inventory.mounted==='bike'?player.bikeStunt:inventory.mounted==='bicycle'?player.bicycleStunt:false);}
       var skin = getCharacterLook(save.character);
       var bob = 0;
       var px = player.x, py = player.y;
@@ -3250,9 +3250,32 @@
     ctx.fillStyle='#263f48';roundRect(-3,-10,11,18,1.5);ctx.fill();ctx.fillStyle='#75d9df';ctx.fillRect(-1,-8,7,2);ctx.fillStyle='#d5f4e8';ctx.fillRect(-1,-3,7,1.5);
     ctx.fillStyle='#7fa7a4';ctx.beginPath();ctx.arc(2.5,10,1.2,0,Math.PI*2);ctx.fill();ctx.restore();
   }
-  function drawHumanSprite(x,y,dir,skin,scale,moving,faceColor,smoking,danceType){
+  function drawDirectionalVehicle(x,y,dir,type,stunt){
+    ctx.save();ctx.translate(x,y);ctx.rotate((Number(dir)||0)+Math.PI/2);
+    if(type==='car'){
+      ctx.fillStyle='#171d1b';roundRect(-13,-23,26,48,7);ctx.fill();
+      ctx.fillStyle='#bd4b36';roundRect(-11,-21,22,42,6);ctx.fill();
+      ctx.fillStyle='#253b43';roundRect(-9,-15,18,12,4);ctx.fill();
+      ctx.fillStyle='#9cc8d0';ctx.fillRect(-8,-13,16,2);
+      ctx.fillStyle='#253b43';roundRect(-9,2,18,10,3);ctx.fill();
+      ctx.fillStyle='#f8e6a1';ctx.fillRect(-10,-20,5,3);ctx.fillRect(5,-20,5,3);
+      ctx.fillStyle='#d94b3d';ctx.fillRect(-10,17,5,3);ctx.fillRect(5,17,5,3);
+      ctx.fillStyle='#111';ctx.fillRect(-15,-14,3,9);ctx.fillRect(12,-14,3,9);ctx.fillRect(-15,8,3,9);ctx.fillRect(12,8,3,9);
+    }else{
+      var isBike=type==='bike';
+      ctx.strokeStyle='#171b1b';ctx.lineWidth=isBike?5:4;ctx.lineCap='round';
+      ctx.beginPath();ctx.moveTo(0,-19);ctx.lineTo(0,19);ctx.stroke();
+      ctx.fillStyle='#171b1b';ctx.beginPath();ctx.ellipse(0,-18,isBike?4:3,isBike?7:6,0,0,Math.PI*2);ctx.fill();ctx.beginPath();ctx.ellipse(0,19,isBike?4:3,isBike?7:6,0,0,Math.PI*2);ctx.fill();
+      ctx.strokeStyle=isBike?'#d64c32':'#c6c9c4';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(-8,-10);ctx.lineTo(8,-10);ctx.stroke();
+      ctx.fillStyle=isBike?'#b8402f':'#e5e8dc';ctx.beginPath();ctx.ellipse(0,0,isBike?7:5,9,0,0,Math.PI*2);ctx.fill();
+      ctx.fillStyle='#262c2b';roundRect(-5,-5,10,12,3);ctx.fill();
+      if(stunt){ctx.strokeStyle='#e7c66b';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(-7,-12);ctx.lineTo(0,-20);ctx.lineTo(7,-12);ctx.stroke();}
+    }
+    ctx.restore();
+  }
+  \n  function drawHumanSprite(x,y,dir,skin,scale,moving,faceColor,smoking,danceType){
     scale=scale||1;var phase=Date.now()/150,active=danceType>=1&&danceType<=6,bob=active?Math.sin(phase*(danceType===3?1.8:1.2))*3:0;
-    ctx.save();ctx.translate(x,y+bob);ctx.scale(scale,scale);
+    ctx.save();ctx.translate(x,y+bob);ctx.scale(scale,scale);ctx.rotate((Number(dir)||0)+Math.PI/2);
     var stride=moving?Math.sin(Date.now()/85)*3.2:0,armL=5,armR=5,legL=-stride,legR=stride,tilt=0;
     if(active){var wave=Math.sin(phase);if(danceType===1){armL=-13-wave*3;armR=-13+wave*3;legL=wave*5;legR=-wave*5;}else if(danceType===2){armL=-15;armR=10+wave*7;legL=-wave*7;legR=wave*7;tilt=wave*.12;}else if(danceType===3){armL=-8-wave*9;armR=-8+wave*9;legL=Math.sin(phase*2)*8;legR=-Math.sin(phase*2)*8;}else if(danceType===4){armL=12+wave*5;armR=12-wave*5;legL=wave*9;legR=-wave*9;tilt=Math.sin(phase*2)*.18;}else if(danceType===5){armL=-16;armR=-16;legL=Math.sin(phase*2)*10;legR=-Math.sin(phase*2+Math.PI)*10;tilt=Math.sin(phase)*.1;}else{var pump=(Math.sin(phase*2.7)+1)/2;armL=7-pump*34;armR=7-pump*34;legL=Math.sin(phase*2)*3;legR=-Math.sin(phase*2)*3;tilt=Math.sin(phase*1.35)*.035;}}
     ctx.rotate(tilt);ctx.strokeStyle='#282421';ctx.lineWidth=5;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(-3,7);ctx.lineTo(-5+legL,15);ctx.moveTo(4,7);ctx.lineTo(6+legR,15);ctx.stroke();
