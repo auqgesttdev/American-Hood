@@ -480,7 +480,7 @@ function restoreReconnectPlayer(uid, roomId, basePlayer, socketId) {
   return {
     ...basePlayer, ...saved.player,
     id: socketId, userId: uid,
-    nickname: basePlayer.nickname, skin: basePlayer.skin,
+    nickname: basePlayer.nickname, skin: basePlayer.skin, isAdmin: !!basePlayer.isAdmin,
   };
 }
 
@@ -1323,7 +1323,7 @@ io.on('connection', socket => {
       socket.roomId = roomId;
 
       room.players[socket.id] = restoreReconnectPlayer(uid, roomId, {
-        nickname: profile.nickname, skin: profile.currentSkin, character: sanitizeCharacter(profile.settings && profile.settings.character),
+        nickname: profile.nickname, isAdmin: !!profile.is_admin, skin: profile.currentSkin, character: sanitizeCharacter(profile.settings && profile.settings.character),
         x: SPAWN_SAFE_X, y: SPAWN_SAFE_Y, dir: 0, hp: 100, armor: 0,
         alive: true, moving: false, smoking: false, mounted: null, selected: 0,
         dance: 0, danceUntil: 0, bikeStunt: false, bicycleStunt: false,
