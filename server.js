@@ -93,6 +93,7 @@ const WORLD_SYNC_MIN_INTERVAL_MS = 900;
 const WORLD_SYNC_MAX_BYTES = 300000;
 const WORLD_LIST_LIMITS = {
   lakes: 8,
+  fishBobbers: 50,
   enemies: 180,
   trees: 600,
   bushes: 500,
