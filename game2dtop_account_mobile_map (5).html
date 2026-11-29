@@ -2679,6 +2679,16 @@
     if (currentWeather === 'storm') {
       if (lightningFlash <= 0 && Math.random() < dt * 0.4) {
         lightningFlash = 1; playThunder();
+        // При каждой вспышке грозы есть 5% шанс прямого попадания молнии в игрока.
+        if (player.hp > 0 && !adminState.godMode && Math.random() < 0.05) {
+          player.hp = Math.max(0, player.hp - 50);
+          lastDamageCause = 'молнии';
+          player.damageFlash = 0.55;
+          addParticles(player.x, player.y, '#fff3a6', 24, 230);
+          addParticles(player.x, player.y, '#f5d76e', 14, 150);
+          playDamage();
+          toast('⚡ В вас ударила молния: -50 HP', true);
+        }
       }
     }
     if (lightningFlash > 0) lightningFlash -= dt * 3;
