@@ -407,6 +407,12 @@
         <button class="btn btn-small" data-weather="snow" style="min-width:auto;padding:8px 12px;margin:0;">❄️ Снег</button>
         <button class="btn btn-small" data-weather="sand" style="min-width:auto;padding:8px 12px;margin:0;">🌪️ Пыльная буря</button>
       </div>
+      <div class="admin-section-title">🐾 Питомцы</div>
+      <div style="background:rgba(0,0,0,.28);border:1px solid #ffffff22;border-radius:10px;padding:10px;margin-bottom:8px;">
+        <div style="font-size:13px;color:#dce8d5;margin-bottom:8px;">Кошка будет бегать рядом за вами. Её видят все игроки в вашей комнате.</div>
+        <button class="btn btn-small" data-action="toggleCat" style="min-width:0;width:100%;margin:0;background:linear-gradient(135deg,#a66a35,#65401f);box-shadow:0 3px 0 #422710;">🐈 Добавить / убрать кошку</button>
+        <div style="font-size:11px;color:#b9c9b8;margin-top:6px;">Пока доступна только кошка. Система подготовлена для будущих питомцев.</div>
+      </div>
       <div class="admin-section-title">🎁 Выдать себе</div>
       <div style="display:grid;grid-template-columns:1fr auto;gap:6px;margin-bottom:8px;">
         <input id="adminSelfCoinsAmount" type="number" min="1" max="100000000" value="1000" placeholder="Количество монет" style="min-width:0;width:100%;padding:9px;border-radius:8px;border:1px solid #777;background:#202820;color:#fff;">
@@ -956,6 +962,7 @@
 
   var socket = null, mySocketId = null, currentRoomId = null, currentSpaceMode = '';
   var remotePlayers = {}, isCoopMode = false, lastSyncTime = 0, connecting = false;
+  var coopCat = null;
   var isWorldHost = false, lastWorldSnapshotAt = 0, worldRevision = 0;
   var chatOpen = false, chatMessages = [];
 
@@ -1378,6 +1385,9 @@
     } else if (action === 'freeBuild') { adminState.freeBuild=!adminState.freeBuild;toast(adminState.freeBuild?'🧱 Строитель без затрат включён':'🧱 Обычная стоимость строительства');
     } else if (action === 'refillAmmo') { player.ammo=999;toast('🔋 Боезапас пополнен до 999');
     } else if (action === 'clearEnemies') { if(isCoopMode&&!isWorldHost){toast('Очистить NPC может только ведущий мира',true);return;}var removed=0;for(var cei=0;cei<enemies.length;cei++){if(enemies[cei].hp>0){enemies[cei].hp=0;handleEnemyDeath(enemies[cei]);sendEnemyState(enemies[cei]);removed++;}}toast('🧹 Устранено NPC: '+removed);
+    } else if (action === 'toggleCat') {
+      if (!isCoopMode || !socket || !socket.connected) { toast('Кошку можно добавить только в кооперативе', true); return; }
+      socket.emit('adminAction', { action: 'toggleCat' });
     } else if (action === 'clearBuilds') { playerWalls.length = 0; toast('🧹 Ваши стены убраны');
     } else if (action === 'addCoins' || action === 'grantSelfCoins' || action === 'grantSelfExp') {
       var expGrant = action === 'grantSelfExp';
@@ -1593,6 +1603,20 @@
     socket.on('roomError', function(data){ currentRoomId = null; currentSpaceMode = ''; remotePlayers = {}; showCoopSection(); toast(data.message || 'Ошибка комнаты', true); });
     socket.on('adminError', function(data){ toast(data.message || 'Нет прав администратора', true); });
     socket.on('ownerMonitorData', function(data){ if (isOwner() && ownerMonitorOpen) renderOwnerMonitor(data); });
+    socket.on('petState', function(data){
+      if (!data || data.type !== 'cat') return;
+      if (data.active) {
+        coopCat = { active:true, ownerId:data.ownerId, x:Number(data.x)||0, y:Number(data.y)||0, dir:Number(data.dir)||0, moving:false, targetX:Number(data.x)||0, targetY:Number(data.y)||0, targetDir:Number(data.dir)||0 };
+        toast('🐈 Кошка теперь бегает рядом!');
+      } else {
+        coopCat = null;
+        toast('🐾 Кошка ушла');
+      }
+    });
+    socket.on('petUpdate', function(data){
+      if (!data || data.type !== 'cat' || !coopCat || data.ownerId !== coopCat.ownerId) return;
+      coopCat.targetX = Number(data.x)||0; coopCat.targetY = Number(data.y)||0; coopCat.targetDir = Number(data.dir)||0; coopCat.moving = !!data.moving;
+    });
     socket.on('adminTeleport',function(data){if(data&&Number.isFinite(data.x)&&Number.isFinite(data.y)){player.x=data.x;player.y=data.y;camera.x=Math.max(0,Math.min(WORLD_W-W,player.x-W/2));camera.y=Math.max(0,Math.min(WORLD_H-H,player.y-H/2));toast('Администратор переместил вас к себе');}});
     socket.on('adminGift',function(data){if(!data)return;if(data.item==='givePistol'){inventory.pistol=true;player.hasRifle=true;player.ammo+=50;}else if(data.item==='giveVehicles'){inventory.bike++;inventory.car++;}else if(data.item==='giveWood'){inventory.wood+=30;}refreshInventoryUI();toast('Владелец выдал предмет');});
     socket.on('profileUpdated', function(data){ if (data.profile) { applyServerProfile(data.profile); updateMenuInfo(); renderShop(); } toast(data.message || 'Профиль обновлён'); });
@@ -1604,6 +1628,7 @@
       if (state && state.worldState) applyWorldSnapshot(state.worldState);
       remotePlayers = {};
       for (var id in state.players) if (id !== mySocketId) { remotePlayers[id] = state.players[id]; remotePlayers[id].targetX = remotePlayers[id].x; remotePlayers[id].targetY = remotePlayers[id].y; remotePlayers[id].targetDir = remotePlayers[id].dir; remotePlayers[id].lastSeen = Date.now(); }
+      coopCat = state.pet && state.pet.type === 'cat' ? { active:true, ownerId:state.pet.ownerId, x:Number(state.pet.x)||0, y:Number(state.pet.y)||0, dir:Number(state.pet.dir)||0, moving:!!state.pet.moving, targetX:Number(state.pet.x)||0, targetY:Number(state.pet.y)||0, targetDir:Number(state.pet.dir)||0 } : null;
       updatePlayersList();
     });
     socket.on('roomHostChanged', function(data) {
@@ -1698,7 +1723,7 @@
       if (data.weather) { currentWeather = data.weather; weatherTimer = 0; toast('Погода: ' + data.weather); }
       if (Number.isFinite(Number(data.dayPhase))) { dayPhase=Math.max(0,Math.min(1,Number(data.dayPhase))); lastTimeLabel=getTimeOfDayLabel(); toast('Время: '+getTimeOfDayLabel()); }
     });
-    socket.on('disconnect', function() { mySocketId = null; toast('Отключено, переподключение...', true); });
+    socket.on('disconnect', function() { mySocketId = null; coopCat = null; toast('Отключено, переподключение...', true); });
   }
   function joinPublicServer() {
     currentSpaceMode = 'server';
@@ -2594,6 +2619,11 @@
       }
       if (remote.targetDir !== undefined) remote.dir = lerpAngle(remote.dir || 0, remote.targetDir, Math.min(1, dt * 14));
     }
+    if (coopCat && coopCat.active) {
+      if (Number.isFinite(coopCat.targetX)) coopCat.x += (coopCat.targetX - coopCat.x) * Math.min(1, dt * 12);
+      if (Number.isFinite(coopCat.targetY)) coopCat.y += (coopCat.targetY - coopCat.y) * Math.min(1, dt * 12);
+      if (Number.isFinite(coopCat.targetDir)) coopCat.dir = lerpAngle(coopCat.dir || 0, coopCat.targetDir, Math.min(1, dt * 12));
+    }
     if (alive) {
       var mx = 0, my = 0;
       if (keys['a'] || keys['arrowleft']) mx -= 1;
@@ -3169,6 +3199,7 @@
       ctx.fillStyle = '#ffe933'; ctx.beginPath(); ctx.arc(b.x, b.y, b.r, 0, Math.PI*2); ctx.fill();
     }
     for(var rbi=0;rbi<remoteBullets.length;rbi++){var rb=remoteBullets[rbi];if(inView(rb.x,rb.y,20)){ctx.strokeStyle='#8fe7ff';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(Number.isFinite(rb.prevX)?rb.prevX:rb.x-rb.dx*12,Number.isFinite(rb.prevY)?rb.prevY:rb.y-rb.dy*12);ctx.lineTo(rb.x+rb.dx*7,rb.y+rb.dy*7);ctx.stroke();ctx.fillStyle='#8fe7ff';ctx.beginPath();ctx.arc(rb.x,rb.y,rb.r||4,0,Math.PI*2);ctx.fill();}}
+    if (coopCat && coopCat.active && inView(coopCat.x,coopCat.y,45)) drawCatSprite(coopCat.x,coopCat.y,coopCat.dir,coopCat.moving);
     for (var id in remotePlayers) {
       var rp = remotePlayers[id];
       if (rp.x === undefined || !inView(rp.x, rp.y, 60)) continue;
@@ -3389,6 +3420,20 @@
     ctx.restore();
   }
   
+  function drawCatSprite(x,y,dir,moving){
+    var phase=Date.now()/115,step=moving?Math.sin(phase)*2.2:0,tail=Math.sin(Date.now()/260)*.22;
+    ctx.save();ctx.translate(x,y);ctx.scale(1,1);ctx.rotate((Number(dir)||0)+Math.PI/2);
+    ctx.fillStyle='rgba(0,0,0,.28)';ctx.beginPath();ctx.ellipse(0,3,13,5,0,0,Math.PI*2);ctx.fill();
+    ctx.fillStyle='#bd7a3d';ctx.beginPath();ctx.ellipse(0,-3,8,12,0,0,Math.PI*2);ctx.fill();
+    ctx.fillStyle='#e6a45e';ctx.beginPath();ctx.ellipse(0,-14,8,7,0,0,Math.PI*2);ctx.fill();
+    ctx.fillStyle='#bd7a3d';ctx.beginPath();ctx.moveTo(-7,-17);ctx.lineTo(-8,-26);ctx.lineTo(-1,-21);ctx.closePath();ctx.fill();ctx.beginPath();ctx.moveTo(7,-17);ctx.lineTo(8,-26);ctx.lineTo(1,-21);ctx.closePath();ctx.fill();
+    ctx.fillStyle='#f3c7a0';ctx.beginPath();ctx.arc(-3,-14,1.3,0,Math.PI*2);ctx.arc(3,-14,1.3,0,Math.PI*2);ctx.fill();
+    ctx.fillStyle='#263326';ctx.beginPath();ctx.arc(-3,-15,1,0,Math.PI*2);ctx.arc(3,-15,1,0,Math.PI*2);ctx.fill();
+    ctx.strokeStyle='#bd7a3d';ctx.lineWidth=3;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(0,5);ctx.quadraticCurveTo(13,2+tail*5,10+tail*8,-7);ctx.stroke();
+    ctx.strokeStyle='#8c542d';ctx.lineWidth=2.5;ctx.beginPath();ctx.moveTo(-4,3);ctx.lineTo(-5+step,9);ctx.moveTo(4,3);ctx.lineTo(5-step,9);ctx.stroke();
+    ctx.restore();
+  }
+
   function drawHumanSprite(x,y,dir,skin,scale,moving,faceColor,smoking,danceType,stuntPose){
     scale=scale||1;
     var angle=Number(dir)||0,phase=Date.now()/175,active=danceType>=1&&danceType<=6;
