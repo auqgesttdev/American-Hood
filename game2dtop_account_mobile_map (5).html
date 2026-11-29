@@ -3364,9 +3364,10 @@
   }
 
   function drawCigaretteInHand(x, y, dir) {
-    // Сигарета сидит в поднятой кисти и не отрывается при смене ракурса.
+    // Сигарета движется вместе с кистью: затяжка — к лицу, выдох — обратно.
+    var lift=getSmokeDrawPulse(),side=Math.cos(Number(dir)||0)<0?-1:1;
     ctx.save();
-    ctx.translate(x + (Math.cos(Number(dir)||0)<0?-12:12), y - 19);
+    ctx.translate(x + side*(12-5*lift), y - 19 - 8*lift);
     ctx.scale(.78,.78);
     ctx.lineCap = 'round';
     ctx.strokeStyle = '#f2ead8'; ctx.lineWidth = 2.5;
@@ -3449,9 +3450,11 @@
   // Координаты игрока — центр коллизии, а не место касания ног с землёй.
   // Смещение одинаковое для локального и удалённых игроков.
   var HUMAN_FOOT_OFFSET = 8;
+  function getSmokeDrawPulse(){var wave=(Math.sin(Date.now()/850)+1)/2;return Math.pow(wave,5);}
   function drawHumanSprite(x,y,dir,skin,scale,moving,faceColor,smoking,danceType,stuntPose,onVehicle){
 
     scale=scale||1;
+    var smokeLift=smoking?getSmokeDrawPulse():0;
     var angle=Number(dir)||0,phase=Date.now()/175,active=danceType>=1&&danceType<=6;
     var stride=moving&&!active?Math.sin(phase*1.7)*2.5:0;
     var wave=Math.sin(phase),armL=5,armR=5,legL=-stride,legR=stride,tilt=0;
@@ -3487,7 +3490,7 @@
     roundRect(-8,-7+bodyY,16,17,5);ctx.fill();ctx.stroke();
     ctx.strokeStyle=skin.body;ctx.lineWidth=4;ctx.beginPath();
     ctx.moveTo(-7,-3+bodyY);ctx.lineTo(-12,armL+bodyY);
-    if(smoking){ctx.moveTo(7,-3+bodyY);ctx.lineTo(12,-5+bodyY);ctx.lineTo(12,-12+bodyY);}
+    if(smoking){var smokeHandX=12-5*smokeLift,smokeHandY=-12-8*smokeLift;ctx.moveTo(7,-3+bodyY);ctx.lineTo(smokeHandX,-5+bodyY-3*smokeLift);ctx.lineTo(smokeHandX,smokeHandY+bodyY);}
     else{ctx.moveTo(7,-3+bodyY);ctx.lineTo(12,armR+bodyY);}
     ctx.stroke();
     // Голова направлена по ходу движения: вниз — лицо, вверх — затылок,
