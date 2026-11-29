@@ -318,6 +318,17 @@
 .character-actions{display:flex;gap:9px;justify-content:center;flex-wrap:wrap}#characterSaveStatus{min-height:18px;color:#b8d7a2;font-size:12px;text-align:center}
 @media(max-width:420px){.character-top{gap:9px;padding:9px}#characterPreview{width:94px;height:116px}.character-options{grid-template-columns:repeat(4,minmax(0,1fr))}.character-option{min-height:46px;font-size:11px}}
 </style>
+<style>
+#leaderboardScreen .screen-header{max-width:560px}
+.leaderboard-list{width:100%;max-width:560px;display:flex;flex-direction:column;gap:8px;padding-bottom:24px}
+.leaderboard-row{display:grid;grid-template-columns:42px minmax(0,1fr) auto;align-items:center;gap:10px;padding:12px;background:linear-gradient(135deg,#203a27dd,#101d16ee);border:1px solid #d5c18b55;border-radius:13px;box-shadow:0 4px 12px #0004}
+.leaderboard-row.you{border-color:#ffd700;box-shadow:0 0 0 1px #ffd70055,0 4px 14px #0005}
+.leaderboard-rank{font-size:20px;font-weight:900;color:#ffe08a;text-align:center}
+.leaderboard-name{font-weight:800;overflow-wrap:anywhere;color:#fff}.leaderboard-meta{font-size:12px;color:#c9d7c6;margin-top:4px}
+.leaderboard-values{text-align:right;font-size:13px;color:#ffe08a;white-space:nowrap;line-height:1.55}
+.leaderboard-empty{padding:18px;text-align:center;color:#ddd;background:#0005;border-radius:12px}
+.level-pill{display:inline-flex;align-items:center;gap:6px;padding:7px 12px;border-radius:18px;background:linear-gradient(135deg,#594b1c,#302b18);border:1px solid #e6c45c;color:#ffe58a;font-weight:800}
+</style>
 </head>
 <body>
 <div id="gameContainer">
@@ -449,11 +460,19 @@
     <div id="menuInfo" style="display:flex;gap:10px;flex-wrap:wrap;justify-content:center;margin-bottom:24px;align-items:center"></div>
     <button class="btn" id="playBtn">▶ Играть (одиночно)</button>
     <button class="btn btn-coop" id="coopBtn">👥 Кооператив</button>
+    <button class="btn" id="leaderboardBtn">🏆 Лидерборд</button>
     <button class="btn" id="customizeBtn">🧑 Создать персонажа</button>
     <button class="btn" id="shopBtn">🛒 Магазин</button>
     <button class="btn btn-settings" id="settingsBtn">⚙️ Настройки</button>
     <button class="btn" id="controlsBtn">🎮 Управление</button>
     <button class="btn" id="creatorBtn">👤 Создатель</button>
+  </div>
+
+  <div id="leaderboardScreen" class="screen">
+    <div class="screen-header"><button class="btn btn-small btn-back" id="leaderboardBack">← В меню</button><button class="btn btn-small" id="leaderboardRefresh">↻ Обновить</button></div>
+    <div class="title">🏆 Лидерборд</div>
+    <div class="subtitle" id="leaderboardSummary">Топ игроков по уровню и монетам</div>
+    <div id="leaderboardList" class="leaderboard-list"><div class="leaderboard-empty">Загружаем рейтинг…</div></div>
   </div>
 
   <div id="characterScreen" class="screen">
@@ -622,6 +641,8 @@
     save.unlockedAuras = Array.isArray(profile.unlockedAuras) ? profile.unlockedAuras : ['none'];
     save.currentAura = profile.currentAura || 'none';
     save.totalKills = Math.max(0, Number(profile.totalKills) || 0);
+    save.totalExp = Math.max(0, Number(profile.totalExp) || 0);
+    save.level = Math.max(0, Math.min(100, Number(profile.level) || 0));
     save.ownedVehicles = Array.isArray(profile.ownedVehicles) ? profile.ownedVehicles.filter(function(v){return v==='bike'||v==='car'||v==='bicycle';}) : [];
     if (gameInProgress) { inventory.bike = save.ownedVehicles.indexOf('bike')!==-1?1:0; inventory.car = save.ownedVehicles.indexOf('car')!==-1?1:0; inventory.bicycle = save.ownedVehicles.indexOf('bicycle')!==-1?1:0; }
     // Сохраняем локальные настройки, которых может не быть в серверном профиле.
@@ -833,7 +854,7 @@
     nickname:'Player', coins:0, ownedVehicles:[],
     unlockedSkins:['default'], currentSkin:'default', character:Object.assign({},CHARACTER_DEFAULTS),
     unlockedAuras:['none'], currentAura:'none',
-    totalKills:0,
+    totalKills:0, totalExp:0, level:0,
     settings: { sound: true, music: false, showCoords: false, notifications: true, hideChat: false }
   };
   var save = JSON.parse(JSON.stringify(DEFAULT_SAVE));
@@ -854,6 +875,8 @@
       if (Number.isFinite(Number(p.totalKills))) {
         save.totalKills = Math.max(0, Math.floor(Number(p.totalKills)));
       }
+      if (Number.isFinite(Number(p.totalExp))) save.totalExp = Math.max(0, Math.floor(Number(p.totalExp)));
+      if (Number.isFinite(Number(p.level))) save.level = Math.max(0, Math.min(100, Math.floor(Number(p.level))));
       save.character=sanitizeCharacter(p.character || (p.settings&&p.settings.character));
 
       if (Array.isArray(p.unlockedSkins)) {
@@ -955,6 +978,7 @@
 
   var screens = {
     menu: document.getElementById('menuScreen'),
+    leaderboard: document.getElementById('leaderboardScreen'),
     character: document.getElementById('characterScreen'),
     nickname: document.getElementById('nicknameScreen'),
     coop: document.getElementById('coopScreen'),
@@ -1037,6 +1061,9 @@
   document.getElementById('settingsBtn').onclick = function() { ensureAudio(); openSettings('menu'); };
   document.getElementById('settingsBtnPause').onclick = function() { openSettings('pause'); };
   document.getElementById('creatorBtn').onclick = function() { ensureAudio(); showScreen('creator'); };
+  document.getElementById('leaderboardBtn').onclick = function() { ensureAudio(); openLeaderboard(); };
+  document.getElementById('leaderboardBack').onclick = function() { showScreen('menu'); };
+  document.getElementById('leaderboardRefresh').onclick = refreshLeaderboard;
   document.getElementById('nicknameSave').onclick = function() {
     var v = document.getElementById('nicknameInput').value.trim();
     if (v.length < 1) { toast('Введите никнейм'); return; }
@@ -1346,12 +1373,36 @@
   window.addEventListener('resize', resize);
   window.addEventListener('orientationchange', function(){ setTimeout(resize, 200); });
 
+  function experienceLevelInfo(totalExp) {
+    var remaining = Math.max(0, Math.floor(Number(totalExp) || 0)), level = 0;
+    while (level < 100) { var needed = 100 * (level + 1); if (remaining < needed) return { level:level, into:remaining, needed:needed }; remaining -= needed; level++; }
+    return { level:100, into:remaining, needed:0 };
+  }
+  async function refreshLeaderboard() {
+    var list = document.getElementById('leaderboardList');
+    if (!list) return;
+    list.innerHTML = '<div class="leaderboard-empty">Загружаем рейтинг…</div>';
+    try {
+      var result = await apiRequest('/api/leaderboard', 'GET');
+      var players = Array.isArray(result.players) ? result.players : [];
+      if (!players.length) { list.innerHTML = '<div class="leaderboard-empty">Пока нет игроков в рейтинге</div>'; return; }
+      list.innerHTML = players.map(function(p) {
+        var rank = Number(p.rank) || 0, medal = rank===1?'🥇':rank===2?'🥈':rank===3?'🥉':('#'+rank);
+        return '<div class="leaderboard-row'+(p.isYou?' you':'')+'"><div class="leaderboard-rank">'+medal+'</div><div><div class="leaderboard-name">'+escapeHtml(p.nickname || 'Игрок')+(p.isYou?' · вы':'')+'</div><div class="leaderboard-meta">Уровень '+Math.max(0,Number(p.level)||0)+' · '+Math.max(0,Number(p.totalExp)||0).toLocaleString('ru-RU')+' EXP</div></div><div class="leaderboard-values">🪙 '+Math.max(0,Number(p.coins)||0).toLocaleString('ru-RU')+'</div></div>';
+      }).join('');
+      var own = players.find(function(p){return p.isYou;});
+      document.getElementById('leaderboardSummary').textContent = own ? 'Твой результат: уровень '+own.level+' · '+Number(own.totalExp).toLocaleString('ru-RU')+' EXP' : 'Топ 100 игроков · ты пока вне первой сотни';
+    } catch (error) { list.innerHTML = '<div class="leaderboard-empty">Не удалось загрузить рейтинг. Проверь подключение.</div>'; }
+  }
+  function openLeaderboard() { showScreen('leaderboard'); refreshLeaderboard(); }
+
   function updateMenuInfo() {
     var el = document.getElementById('menuInfo');
     var nick = save.nickname || 'Player';
     el.innerHTML =
       '<div class="coins-display"><div class="coin-icon"></div>' + save.coins + '</div>' +
       '<div class="coins-display" style="color:#fff"><span>👤 ' + escapeHtml(nick) + '</span></div>' +
+      '<div class="level-pill">⭐ Ур. ' + (Number(save.level)||0) + ' · ' + (Number(save.totalExp)||0).toLocaleString('ru-RU') + ' EXP</div>' +
       '<button class="btn btn-small btn-back" id="logoutBtn" style="min-width:auto;padding:8px 14px">Выйти</button>';
     document.getElementById('logoutBtn').onclick = function(){ syncAccountProfile().finally(function(){ forceLogout('Вы вышли из аккаунта'); }); };
     var playBtn = document.getElementById('playBtn');
@@ -1420,6 +1471,7 @@
     socket.on('adminTeleport',function(data){if(data&&Number.isFinite(data.x)&&Number.isFinite(data.y)){player.x=data.x;player.y=data.y;camera.x=Math.max(0,Math.min(WORLD_W-W,player.x-W/2));camera.y=Math.max(0,Math.min(WORLD_H-H,player.y-H/2));toast('Администратор переместил вас к себе');}});
     socket.on('adminGift',function(data){if(!data)return;if(data.item==='givePistol'){inventory.pistol=true;player.hasRifle=true;player.ammo+=50;}else if(data.item==='giveVehicles'){inventory.bike++;inventory.car++;}else if(data.item==='giveWood'){inventory.wood+=30;}refreshInventoryUI();toast('Владелец выдал предмет');});
     socket.on('profileUpdated', function(data){ if (data.profile) { applyServerProfile(data.profile); updateMenuInfo(); renderShop(); } toast(data.message || 'Профиль обновлён'); });
+    socket.on('progressUpdated', function(data){ if(data && data.profile){applyServerProfile(data.profile);updateMenuInfo();if(data.awardedExp)toast('+'+data.awardedExp+' EXP · уровень '+save.level);}});
     socket.on('roomState', function(state) {
       if (state && state.spaceType === 'server') currentSpaceMode = 'server';
       isWorldHost = !!(state && state.hostId === mySocketId);
@@ -2241,8 +2293,22 @@
         life:life, maxLife:life, color:color, size:2+Math.random()*3 });
     }
   }
+  function awardEnemyExperience(isBoss) {
+    if (isCoopMode) {
+      if (socket && socket.connected && isWorldHost) socket.emit('enemyDefeated', { boss: !!isBoss });
+      return;
+    }
+    apiRequest('/api/progress/award', 'POST', { kind: isBoss ? 'boss' : 'bot' }).then(function(result) {
+      if (result && result.profile) {
+        applyServerProfile(result.profile);
+        updateMenuInfo();
+        if (result.awardedExp) toast('+' + result.awardedExp + ' EXP · уровень ' + save.level);
+      }
+    }).catch(function(error) { console.warn('Не удалось сохранить EXP:', error); });
+  }
   function handleEnemyDeath(e) {
     if (isCoopMode && !isWorldHost) { e.hp = 0; return; }
+    awardEnemyExperience(!!e.isBoss);
     if (isCoopMode && socket && socket.connected) socket.emit('playerKill', { target: e.isBoss ? 'босса' : (e.nickname || 'бота') });
     if (e.isBoss) {
       e.respawnAt = Date.now() + BOSS_RESPAWN_TIME;
