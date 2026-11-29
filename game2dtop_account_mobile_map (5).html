@@ -495,6 +495,9 @@
       <div style="display:flex; justify-content:space-between; align-items:center;background:rgba(0,0,0,0.4);padding:12px 16px;border-radius:10px;">
         <span>🔔 Уведомления</span><div class="toggle on" id="toggleNotifications"></div>
       </div>
+      <div style="display:flex; justify-content:space-between; align-items:center;background:rgba(0,0,0,0.4);padding:12px 16px;border-radius:10px;">
+        <span>💬 Скрыть чат</span><div class="toggle" id="toggleHideChat"></div>
+      </div>
     </div>
   </div>
 
@@ -766,7 +769,7 @@
     unlockedSkins:['default'], currentSkin:'default',
     unlockedAuras:['none'], currentAura:'none',
     totalKills:0,
-    settings: { sound: true, music: false, showCoords: false, notifications: true }
+    settings: { sound: true, music: false, showCoords: false, notifications: true, hideChat: false }
   };
   var save = JSON.parse(JSON.stringify(DEFAULT_SAVE));
   var saveDirty = false, lastWriteTime = 0;
@@ -810,7 +813,7 @@
       if (save.unlockedAuras.indexOf(p.currentAura) >= 0) save.currentAura = p.currentAura;
 
       if (p.settings && typeof p.settings === 'object') {
-        ['sound', 'music', 'showCoords', 'notifications'].forEach(function(key) {
+        ['sound', 'music', 'showCoords', 'notifications', 'hideChat'].forEach(function(key) {
           if (typeof p.settings[key] === 'boolean') save.settings[key] = p.settings[key];
         });
       }
@@ -1019,6 +1022,18 @@
     markDirty(); writeSave();
   };
   document.getElementById('toggleNotifications').onclick = function(){save.settings.notifications=!save.settings.notifications;this.classList.toggle('on',save.settings.notifications);markDirty();writeSave();};
+  function applyChatVisibility(){
+    var hidden=!!save.settings.hideChat;
+    chatBtn.style.display=hidden?'none':'';
+    chatFeed.style.display=hidden?'none':'';
+    if(hidden){chatPanel.classList.remove('active');chatOpen=false;}
+  }
+  document.getElementById('toggleHideChat').onclick=function(){
+    save.settings.hideChat=!save.settings.hideChat;
+    this.classList.toggle('on',save.settings.hideChat);
+    applyChatVisibility();
+    markDirty();writeSave();
+  };
   document.getElementById('controlsBtn').onclick=function(){showScreen('controls');};
   document.getElementById('controlsBack').onclick=function(){showScreen('menu');};
 
@@ -1048,6 +1063,7 @@
     addChatFeed('СИСТЕМА', text);
   }
   function addChatFeed(name, text) {
+    if(save.settings.hideChat)return;
     var msg = document.createElement('div');
     msg.className = 'chat-feed-msg';
     msg.innerHTML = '<span class="name">' + escapeHtml(name) + ':</span> ' + escapeHtml(text);
@@ -1202,6 +1218,7 @@
     document.getElementById('toggleMusic').classList.toggle('on', save.settings.music);
     document.getElementById('toggleCoords').classList.toggle('on', save.settings.showCoords);
     document.getElementById('toggleNotifications').classList.toggle('on', save.settings.notifications !== false);
+    document.getElementById('toggleHideChat').classList.toggle('on', !!save.settings.hideChat);
     showScreen('settings');
   }
   function showScreen(name) {
@@ -1227,8 +1244,9 @@
     var inventoryOpenBtn=document.getElementById('inventoryOpenBtn');if(inventoryOpenBtn)inventoryOpenBtn.classList.toggle('visible',name==='game');
     if(name!=='game'){var inventoryOverlayEl=document.getElementById('inventoryOverlay');if(inventoryOverlayEl)inventoryOverlayEl.classList.remove('active');}
     pauseBtn.classList.toggle('visible', name === 'game');
-    var showChat = name === 'game' && isCoopMode;
+    var showChat = name === 'game' && isCoopMode && !save.settings.hideChat;
     chatBtn.classList.toggle('visible', showChat);
+    applyChatVisibility();
     if (!showChat) {
       chatPanel.classList.remove('active'); chatOpen = false;
       chatFeed.innerHTML = '';
