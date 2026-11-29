@@ -1156,21 +1156,25 @@ io.on('connection', socket => {
           ? Math.max(min, Math.min(max, Number(v)))
           : fallback;
 
-      p.x = num(data.x, 0, 10000, p.x);
-      p.y = num(data.y, 0, 10000, p.y);
+      const wasDancing = Number(p.danceUntil) > Date.now();
+      if (!wasDancing) {
+        p.x = num(data.x, 0, 10000, p.x);
+        p.y = num(data.y, 0, 10000, p.y);
+      }
       p.hp = num(data.hp, 0, 100, p.hp);
       p.armor = num(data.armor, 0, 100, p.armor || 0);
       p.alive = p.hp > 0;
       p.dir = num(data.dir, -Math.PI * 2, Math.PI * 2, p.dir);
-      p.moving = data.moving === true;
+      p.moving = !wasDancing && data.moving === true;
       p.smoking = data.smoking === true;
       p.mounted = data.mounted === 'bike' || data.mounted === 'bicycle' || data.mounted === 'car'
         ? data.mounted
         : null;
       p.selected = num(data.selected, 0, 7, p.selected || 0);
       p.smokeFaceLevel = num(data.smokeFaceLevel, 0, 8, p.smokeFaceLevel || 0);
-      p.dance = num(data.dance, 0, 5, p.dance || 0);
-      p.danceUntil = p.dance ? Math.min(Date.now()+7000, num(data.danceUntil, Date.now(), Date.now()+7000, Date.now())) : 0;
+      p.dance = num(data.dance, 0, 6, p.dance || 0);
+      p.danceUntil = p.dance ? Math.min(Date.now()+10000, num(data.danceUntil, Date.now(), Date.now()+10000, Date.now())) : 0;
+      if (p.danceUntil > Date.now()) p.moving = false;
       p.bikeStunt = data.bikeStunt === true && p.mounted === 'bike';
       p.bicycleStunt = data.bicycleStunt === true && p.mounted === 'bicycle';
 
