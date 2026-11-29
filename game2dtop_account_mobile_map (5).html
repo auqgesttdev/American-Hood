@@ -3365,15 +3365,15 @@
       if(rp.mounted){drawDirectionalVehicle(rp.x,rp.y,rp.dir,rp.mounted,false);if(rp.mounted!=='car'){ctx.save();ctx.translate(rp.x,rp.y-2);ctx.rotate(rp.mounted==='bike'&&rp.bikeStunt?0.22:rp.mounted==='bicycle'&&rp.bicycleStunt?0.18:0);drawHumanSprite(0,0,rp.dir||0,rSkin,.82,!!rp.moving,rFaceTint,false,0,false,true);ctx.restore();}}
       else {drawHumanSprite(rp.x,rp.y+HUMAN_FOOT_OFFSET,rp.dir||0,rSkin,1,!!rp.moving,rFaceTint,!!rp.smoking,rp.danceUntil>Date.now()?rp.dance:0);if(rp.selected===1)drawPistolInHand(rp.x,rp.y,rp.dir||0);else if(rp.selected===4)drawPhoneInHand(rp.x,rp.y,rp.dir||0);else if(rp.selected===0)drawBatInHand(rp.x,rp.y,rp.dir||0);if(rp.smoking||rp.selected===3)drawCigaretteInHand(rp.x,rp.y,rp.dir||0);}
       if(rp.meleeAt&&Date.now()-rp.meleeAt<MELEE_DURATION*1000){var ma=rp.meleeDir||rp.dir||0;ctx.strokeStyle='rgba(255,255,200,.75)';ctx.lineWidth=5;ctx.beginPath();ctx.arc(rp.x,rp.y,38,ma-Math.PI*.55,ma+Math.PI*.55);ctx.stroke();}
-      ctx.fillStyle = '#000'; ctx.fillRect(rp.x - 15, rp.y + rBob - 27, 30, 4);
+      ctx.fillStyle = '#000'; ctx.fillRect(rp.x - 15, rp.y + rBob - 44, 30, 4);
       ctx.fillStyle = '#2ecc71';
-      ctx.fillRect(rp.x - 15, rp.y + rBob - 27, 30*Math.max(0, rp.hp)/100, 4);
-      if((rp.armor||0)>0){ctx.fillStyle='#55bff5';ctx.fillRect(rp.x-15,rp.y+rBob-32,30*Math.max(0,Math.min(100,rp.armor))/100,3);}
+      ctx.fillRect(rp.x - 15, rp.y + rBob - 44, 30*Math.max(0, rp.hp)/100, 4);
+      if((rp.armor||0)>0){ctx.fillStyle='#55bff5';ctx.fillRect(rp.x-15,rp.y+rBob-50,30*Math.max(0,Math.min(100,rp.armor))/100,3);}
       if (rp.nickname) {
         ctx.fillStyle = rp.isAdmin ? '#ff3030' : '#7dd3fc'; ctx.strokeStyle = 'rgba(0,0,0,0.8)'; ctx.lineWidth = 3;
         ctx.font = 'bold 13px sans-serif'; ctx.textAlign = 'center';
-        ctx.strokeText(rp.nickname, rp.x, rp.y + rBob - 37);
-        ctx.fillText(rp.nickname, rp.x, rp.y + rBob - 37);
+        ctx.strokeText(rp.nickname, rp.x, rp.y + rBob - 68);
+        ctx.fillText(rp.nickname, rp.x, rp.y + rBob - 68);
         ctx.textAlign = 'left';
       }
     }
@@ -3402,15 +3402,15 @@
         else if(inventory.selected===0)drawBatInHand(px,py,player.visualDir);
         if(inventory.selected===3)drawCigaretteInHand(px,py,player.visualDir);if(inventory.selected===4)drawPhoneInHand(px,py,player.visualDir);
       }
-      ctx.fillStyle = '#000'; ctx.fillRect(px - player.r, py - player.r - 12, player.r*2, 4);
+      ctx.fillStyle = '#000'; ctx.fillRect(px - player.r, py - player.r - 29, player.r*2, 4);
       ctx.fillStyle = '#2ecc71';
-      ctx.fillRect(px - player.r, py - player.r - 12, player.r*2*(player.hp/player.maxHp), 4);
-      if((player.armor||0)>0){ctx.fillStyle='#55bff5';ctx.fillRect(px-player.r,py-player.r-17,player.r*2*(player.armor/100),3);}
+      ctx.fillRect(px - player.r, py - player.r - 29, player.r*2*(player.hp/player.maxHp), 4);
+      if((player.armor||0)>0){ctx.fillStyle='#55bff5';ctx.fillRect(px-player.r,py-player.r-35,player.r*2*(player.armor/100),3);}
       if (save.nickname) {
         ctx.fillStyle = isOwner() ? '#ff3030' : '#ffd700'; ctx.strokeStyle = 'rgba(0,0,0,0.8)'; ctx.lineWidth = 3;
         ctx.font = 'bold 13px sans-serif'; ctx.textAlign = 'center';
-        ctx.strokeText(save.nickname, px, py - player.r - 22);
-        ctx.fillText(save.nickname, px, py - player.r - 22);
+        ctx.strokeText(save.nickname, px, py - player.r - 53);
+        ctx.fillText(save.nickname, px, py - player.r - 53);
         ctx.textAlign = 'left';
       }
       if (player.muzzleFlash > 0) {
