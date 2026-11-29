@@ -1889,7 +1889,7 @@ io.on('connection', socket => {
     if (!socket.roomId) return;
     const room = rooms.get(socket.roomId);
     const player = room && room.players[socket.id];
-    if (!player || player.deathReported || (player.alive && Number(player.hp)>0)) return;
+    if (!player || player.deathReported) return;
     player.hp = 0;
     player.alive = false;
     player.deathReported = true;
@@ -1900,10 +1900,20 @@ io.on('connection', socket => {
 
   // Возрождение не переподключает сокет и не меняет комнату: игрок остаётся в том же мире.
   socket.on('playerRespawn', () => {
-    if (!socket.roomId) return;
+    if (!socket.roomId) {
+      socket.emit('playerRespawnError',{message:'Вы больше не подключены к комнате'});
+      return;
+    }
     const room = rooms.get(socket.roomId);
     const player = room && room.players[socket.id];
-    if (!player || (player.alive && Number(player.hp)>0)) return;
+    if (!player) {
+      socket.emit('playerRespawnError',{message:'Игрок не найден на сервере'});
+      return;
+    }
+    if (player.alive && Number(player.hp)>0) {
+      socket.emit('playerRespawned',{x:player.x,y:player.y,hp:player.hp,armor:player.armor||0});
+      return;
+    }
     const now = Date.now();
     if(now-Number(player.lastRespawnAt||0)<1000)return;
     player.lastRespawnAt=now;
