@@ -1860,8 +1860,8 @@
   function placeBuildWall(){
     if(inventory.wood<3&&!adminState.freeBuild){toast('Нужно 3 дерева для стены',true);return;}
     var base=Number.isFinite(player.dir)?player.dir:player.visualDir,found=null;
-    var wallAngle=base+Math.PI/2;
-    var offsets=[0,.28,-.28,.56,-.56,.86,-.86,1.15,-1.15,Math.PI];
+    var wallAngle=0;
+    var offsets=[0,.22,-.22,.45,-.45,.7,-.7,.95,-.95];
     var distances=[54,68,82];
     for(var di=0;di<distances.length&&!found;di++)for(var ai=0;ai<offsets.length;ai++){
       var ang=base+offsets[ai],wx=player.x+Math.cos(ang)*distances[di],wy=player.y+Math.sin(ang)*distances[di];
@@ -2154,7 +2154,7 @@
       if (keys['w'] || keys['arrowup']) my -= 1;
       if (keys['s'] || keys['arrowdown']) my += 1;
       mx += joystick.dx; my += joystick.dy;
-      if(fishingGame||player.danceUntil>Date.now()){mx=0;my=0;}
+      var danceLocked=player.danceUntil>Date.now();if(fishingGame||danceLocked){mx=0;my=0;}
       var mlen = Math.hypot(mx, my);
       if (mlen > 1) { mx /= mlen; my /= mlen; }
       player.isMoving = mlen > 0.1;
@@ -2170,7 +2170,7 @@
         if (player.y > WORLD_H - player.r) player.y = WORLD_H - player.r;
         player.bobPhase += dt * 12;
       } else player.bobPhase = 0;
-      if(isCoopMode&&alive){for(var pcid in remotePlayers){var cp=remotePlayers[pcid];if(cp.hp<=0||!Number.isFinite(Number(cp.x))||!Number.isFinite(Number(cp.y)))continue;var cdx=player.x-cp.x,cdy=player.y-cp.y,cd=Math.hypot(cdx,cdy),minSep=player.r+(cp.mounted==='car'?25:cp.mounted==='bike'?21:cp.mounted==='bicycle'?18:15);if(cd<minSep){var ca=cd>.001?Math.atan2(cdy,cdx):0,overlap=minSep-cd,px=player.x+Math.cos(ca)*overlap,py=player.y+Math.sin(ca)*overlap;if(!collidesWithBuilding(px,player.y,player.r))player.x=px;if(!collidesWithBuilding(player.x,py,player.r))player.y=py;}}}
+      if(isCoopMode&&alive&&!danceLocked){for(var pcid in remotePlayers){var cp=remotePlayers[pcid];if(cp.hp<=0||!Number.isFinite(Number(cp.x))||!Number.isFinite(Number(cp.y)))continue;var cdx=player.x-cp.x,cdy=player.y-cp.y,cd=Math.hypot(cdx,cdy),minSep=player.r+(cp.mounted==='car'?25:cp.mounted==='bike'?21:cp.mounted==='bicycle'?18:15);if(cd<minSep){var ca=cd>.001?Math.atan2(cdy,cdx):0,overlap=minSep-cd,px=player.x+Math.cos(ca)*overlap,py=player.y+Math.sin(ca)*overlap;if(!collidesWithBuilding(px,player.y,player.r))player.x=px;if(!collidesWithBuilding(player.x,py,player.r))player.y=py;}}}
       player.visualDir = lerpAngle(player.visualDir, player.dir, Math.min(1, dt * 15));
       if (player.meleeAnim > 0) player.meleeAnim -= dt;
       if (player.muzzleFlash > 0) player.muzzleFlash -= dt;
@@ -2871,7 +2871,7 @@
     scale=scale||1;var phase=Date.now()/150,active=danceType>=1&&danceType<=6,bob=active?Math.sin(phase*(danceType===3?1.8:1.2))*3:0;
     ctx.save();ctx.translate(x,y+bob);ctx.scale(scale,scale);
     var stride=moving?Math.sin(Date.now()/85)*3.2:0,armL=5,armR=5,legL=-stride,legR=stride,tilt=0;
-    if(active){var wave=Math.sin(phase);if(danceType===1){armL=-13-wave*3;armR=-13+wave*3;legL=wave*5;legR=-wave*5;}else if(danceType===2){armL=-15;armR=10+wave*7;legL=-wave*7;legR=wave*7;tilt=wave*.12;}else if(danceType===3){armL=-8-wave*9;armR=-8+wave*9;legL=Math.sin(phase*2)*8;legR=-Math.sin(phase*2)*8;}else if(danceType===4){armL=12+wave*5;armR=12-wave*5;legL=wave*9;legR=-wave*9;tilt=Math.sin(phase*2)*.18;}else if(danceType===5){armL=-16;armR=-16;legL=Math.sin(phase*2)*10;legR=-Math.sin(phase*2+Math.PI)*10;tilt=Math.sin(phase)*.1;}else{var pump=Math.sin(phase*2.7);armL=-17-pump*13;armR=-17+pump*13;legL=Math.sin(phase*2)*4;legR=-Math.sin(phase*2)*4;tilt=Math.sin(phase*1.35)*.08;}}
+    if(active){var wave=Math.sin(phase);if(danceType===1){armL=-13-wave*3;armR=-13+wave*3;legL=wave*5;legR=-wave*5;}else if(danceType===2){armL=-15;armR=10+wave*7;legL=-wave*7;legR=wave*7;tilt=wave*.12;}else if(danceType===3){armL=-8-wave*9;armR=-8+wave*9;legL=Math.sin(phase*2)*8;legR=-Math.sin(phase*2)*8;}else if(danceType===4){armL=12+wave*5;armR=12-wave*5;legL=wave*9;legR=-wave*9;tilt=Math.sin(phase*2)*.18;}else if(danceType===5){armL=-16;armR=-16;legL=Math.sin(phase*2)*10;legR=-Math.sin(phase*2+Math.PI)*10;tilt=Math.sin(phase)*.1;}else{var pump=(Math.sin(phase*2.7)+1)/2;armL=7-pump*34;armR=7-pump*34;legL=Math.sin(phase*2)*3;legR=-Math.sin(phase*2)*3;tilt=Math.sin(phase*1.35)*.035;}}
     ctx.rotate(tilt);ctx.strokeStyle='#282421';ctx.lineWidth=5;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(-3,7);ctx.lineTo(-5+legL,15);ctx.moveTo(4,7);ctx.lineTo(6+legR,15);ctx.stroke();
     ctx.fillStyle=skin.accent;ctx.fillRect(-8+legL,13,7,4);ctx.fillRect(3+legR,13,7,4);
     ctx.fillStyle=skin.body;ctx.strokeStyle=skin.outline;ctx.lineWidth=1.8;roundRect(-8,-7,16,17,5);ctx.fill();ctx.stroke();
@@ -2947,7 +2947,7 @@
     if (dist < 8) { joystick.dx = 0; joystick.dy = 0; }
     else { joystick.dx = dx / maxDist; joystick.dy = dy / maxDist; }
   }
-  function startDance(type){if(inventory.mounted){toast('Выйди из транспорта, чтобы танцевать',true);return;}if(fishingGame){toast('Сначала закончи рыбалку',true);return;}player.dance=Math.max(1,Math.min(6,Math.floor(type)||1));player.danceUntil=Date.now()+10000;player.isMoving=false;toast(['','🕺 Танец 1','💃 Танец 2','🪩 Танец 3','🤸 Танец 4','🎉 Танец 5','🙌 Six Seven'][player.dance]);}
+  function startDance(type){if(inventory.mounted){toast('Выйди из транспорта, чтобы танцевать',true);return;}if(fishingGame){toast('Сначала закончи рыбалку',true);return;}player.dance=Math.max(1,Math.min(6,Math.floor(type)||1));player.danceUntil=Date.now()+10000;player.isMoving=false;keys={};joystick.active=false;joystick.touchId=null;joystick.dx=0;joystick.dy=0;joystick.knobX=joystick.baseX;joystick.knobY=joystick.baseY;btnState.attack=false;attackTouchId=null;toast(['','🕺 Танец 1','💃 Танец 2','🪩 Танец 3','🤸 Танец 4','🎉 Танец 5','🙌 Six Seven'][player.dance]);}
   var mobileVehicleActionState='';function updateMobileVehicleAction(){var b=document.getElementById('mobileVehicleAction');if(!b)return;var state=inventory.mounted==='bicycle'?(player.bicycleStunt?'bicycle-on':'bicycle-off'):inventory.mounted==='bike'?(player.bikeStunt?'bike-on':'bike-off'):'hidden';if(state===mobileVehicleActionState)return;mobileVehicleActionState=state;if(state==='bicycle-on'||state==='bicycle-off'){b.style.display='flex';b.innerHTML='🚲<small>'+(player.bicycleStunt?'На заднем':'Станты')+'</small>';}else if(state==='bike-on'||state==='bike-off'){b.style.display='flex';b.innerHTML=(player.bikeStunt?'🛞':'🏍️')+'<small>'+(player.bikeStunt?'Станты ВКЛ':'Станты')+'</small>';}else b.style.display='none';}
   document.getElementById('mobileFish').addEventListener('pointerdown',function(e){e.preventDefault();startFishing();});
   [['fishLeft','left'],['fishRight','right']].forEach(function(pair){var btn=document.getElementById(pair[0]),side=pair[1];btn.addEventListener('pointerdown',function(e){e.preventDefault();fishingControls[side]=true;btn.setPointerCapture&&btn.setPointerCapture(e.pointerId);});['pointerup','pointercancel','lostpointercapture','pointerleave'].forEach(function(ev){btn.addEventListener(ev,function(){fishingControls[side]=false;});});});
