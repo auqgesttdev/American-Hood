@@ -263,6 +263,29 @@
 .controls-row b{display:block;color:#fff;font-size:14px}
 .controls-row small{display:block;margin-top:3px;color:#c5d0c1;font-size:12px;line-height:1.45}
 </style>
+<style>
+#inventoryOpenBtn{left:12px;right:auto;top:12px}
+#inventoryOverlay{display:none;position:absolute;inset:0;z-index:90;align-items:center;justify-content:center;padding:14px;background:rgba(2,8,4,.78);backdrop-filter:blur(5px)}
+#inventoryOverlay.active{display:flex}
+.inventory-window{width:min(100%,520px);max-height:min(86dvh,680px);overflow:auto;padding:17px;border:1px solid #d6c17d;border-radius:20px;background:linear-gradient(155deg,#263d2b,#101b14 75%);box-shadow:0 18px 55px #000c;color:#fff}
+.inventory-head{display:flex;align-items:center;justify-content:space-between;gap:12px;padding-bottom:13px;border-bottom:1px solid #ffffff20}
+.inventory-head h2{margin:2px 0;color:#ffe08a;font-size:25px}.inventory-head p{margin:4px 0 0;color:#c4d0c0;font-size:12px}
+.inventory-kicker{font-size:10px;font-weight:900;letter-spacing:2px;color:#91b47e}
+#inventoryCloseBtn{width:38px;height:38px;flex:0 0 38px;border:1px solid #ffffff44;border-radius:11px;background:#ffffff12;color:#fff;font-size:20px}
+.inventory-section-title{display:flex;justify-content:space-between;align-items:center;margin:15px 2px 10px;font-weight:900;color:#f5e6b2}
+.inventory-section-title small{font-size:11px;font-weight:500;color:#aebda9}
+#inventoryGrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px}
+.bag-item{position:relative;min-width:0;min-height:112px;padding:10px 5px 8px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;border:1px solid #879a795c;border-radius:13px;background:linear-gradient(155deg,#354d37,#1a2b20);color:#fff;text-align:center;touch-action:manipulation}
+.bag-item.active{border:2px solid #ffe17b;background:linear-gradient(155deg,#67582d,#2e402b);box-shadow:0 0 0 2px #f4d36a22,0 0 14px #f2ca4b44}
+.bag-item:disabled{opacity:.42;filter:grayscale(.7)}
+.bag-icon{font-size:29px;line-height:34px}.bag-name{font-size:12px;font-weight:900;max-width:100%;overflow-wrap:anywhere}
+.bag-count{font-size:13px;color:#ffe08a}.bag-detail{font-size:10px;line-height:1.25;color:#b9c9b4}
+.inventory-bottom{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-top:14px;padding:11px 12px;border-radius:11px;background:#0005;color:#cbd8c5;font-size:11px}
+.inventory-bottom b{color:#ffe08a}
+@media(max-width:390px){.inventory-window{padding:12px;border-radius:16px}#inventoryGrid{grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}.bag-item{min-height:100px}.inventory-head h2{font-size:22px}}
+@media(max-height:460px) and (orientation:landscape){.inventory-window{max-height:94dvh;padding:9px}.inventory-head{padding-bottom:7px}.inventory-head p{display:none}.inventory-section-title{margin:8px 2px}.bag-item{min-height:78px;padding:5px}.bag-icon{font-size:23px;line-height:25px}}
+#gameContainer:not(.playing) #inventoryOpenBtn{display:none}
+</style>
 </head>
 <body>
 <div id="gameContainer">
@@ -275,6 +298,26 @@
     <button type="button" class="inv-slot" data-slot="4"><b>5</b><span>🧱</span><small>Стена · 0🪵</small><em>3</em></button>
     <button type="button" class="inv-slot" data-slot="5"><b>6</b><span>💣</span><small>Граната</small><em id="grenadeCount">0</em></button>
     <button type="button" class="inv-slot" data-slot="6"><b>7</b><span>🔥</span><small>Молотов</small><em id="molotovCount">0</em></button>
+  </div>
+  <button class="game-hud-btn" id="inventoryOpenBtn" aria-label="Открыть рюкзак" title="Рюкзак">🎒</button>
+  <div id="inventoryOverlay" aria-label="Рюкзак" aria-hidden="true">
+    <section class="inventory-window">
+      <header class="inventory-head">
+        <div><div class="inventory-kicker">СНАРЯЖЕНИЕ</div><h2>🎒 Рюкзак</h2><p>Все твои предметы и ресурсы в одном месте</p></div>
+        <button type="button" id="inventoryCloseBtn" aria-label="Закрыть рюкзак">✕</button>
+      </header>
+      <div class="inventory-section-title"><span>Предметы</span><small>Нажми, чтобы выбрать</small></div>
+      <div id="inventoryGrid">
+        <button type="button" class="bag-item" data-bag-slot="0"><span class="bag-icon">🪓</span><span class="bag-name">Бита</span><strong class="bag-count">∞</strong><small class="bag-detail">Ближний бой</small></button>
+        <button type="button" class="bag-item" data-bag-slot="1"><span class="bag-icon">🔫</span><span class="bag-name">Пистолет</span><strong class="bag-count">—</strong><small class="bag-detail">Не найден</small></button>
+        <button type="button" class="bag-item" data-bag-slot="2"><span class="bag-icon">💨</span><span class="bag-name">Дым</span><strong class="bag-count">∞</strong><small class="bag-detail">Удерживай затяжку</small></button>
+        <button type="button" class="bag-item" data-bag-slot="3"><span class="bag-icon">🏍️</span><span class="bag-name">Транспорт</span><strong class="bag-count">0</strong><small class="bag-detail">Не найден</small></button>
+        <button type="button" class="bag-item" data-bag-slot="4"><span class="bag-icon">🧱</span><span class="bag-name">Строительство</span><strong class="bag-count">0 🪵</strong><small class="bag-detail">3 дерева на стену</small></button>
+        <button type="button" class="bag-item" data-bag-slot="5"><span class="bag-icon">💣</span><span class="bag-name">Гранаты</span><strong class="bag-count">0</strong><small class="bag-detail">Метательное оружие</small></button>
+        <button type="button" class="bag-item" data-bag-slot="6"><span class="bag-icon">🔥</span><span class="bag-name">Молотов</span><strong class="bag-count">0</strong><small class="bag-detail">Зажигательная смесь</small></button>
+      </div>
+      <div class="inventory-bottom"><span>⚡ Быстрые слоты: 1–7</span><span>Выбран: <b id="inventorySelectedName">Бита</b></span></div>
+    </section>
   </div>
   <button class="game-hud-btn" id="pauseBtn">☰</button>
   <button class="game-hud-btn" id="chatBtn">💬</button>
@@ -1181,6 +1224,8 @@
       joystick.baseX = 100; joystick.baseY = H - 150;
       joystick.knobX = joystick.baseX; joystick.knobY = joystick.baseY;
     }
+    var inventoryOpenBtn=document.getElementById('inventoryOpenBtn');if(inventoryOpenBtn)inventoryOpenBtn.classList.toggle('visible',name==='game');
+    if(name!=='game'){var inventoryOverlayEl=document.getElementById('inventoryOverlay');if(inventoryOverlayEl)inventoryOverlayEl.classList.remove('active');}
     pauseBtn.classList.toggle('visible', name === 'game');
     var showChat = name === 'game' && isCoopMode;
     chatBtn.classList.toggle('visible', showChat);
@@ -1854,6 +1899,24 @@
     var vl=document.getElementById('vehicleLabel'); if(vl)vl.textContent=inventory.mounted==='car'?'Машина':inventory.mounted==='bicycle'?'Велосипед':inventory.mounted==='bike'?'Мотоцикл':'Транспорт · нажми для смены';
     var woodSlot=bar.querySelector('[data-slot=\"4\"] small'); if(woodSlot)woodSlot.textContent='Стена · '+inventory.wood+'🪵';
     var gCount=document.getElementById('grenadeCount'),mCount=document.getElementById('molotovCount');if(gCount)gCount.textContent=inventory.grenades;if(mCount)mCount.textContent=inventory.molotovs;
+    refreshBagInventoryUI();
+  }
+  function refreshBagInventoryUI(){
+    var grid=document.getElementById('inventoryGrid');if(!grid)return;
+    var totalVehicles=inventory.bike+inventory.car+inventory.bicycle;
+    var details=[
+      {count:'∞',detail:'Ближний бой',disabled:false},
+      {count:inventory.pistol?String(player.ammo||0)+' патр.':'—',detail:inventory.pistol?'Боезапас':'Не найден',disabled:!inventory.pistol},
+      {count:'∞',detail:'Удерживай затяжку',disabled:false},
+      {count:String(totalVehicles),detail:inventory.mounted==='car'?'Сейчас: машина':inventory.mounted==='bike'?'Сейчас: мотоцикл':inventory.mounted==='bicycle'?'Сейчас: велосипед':totalVehicles?'Есть транспорт':'Не найден',disabled:totalVehicles<1},
+      {count:String(inventory.wood)+' 🪵',detail:'3 дерева на стену',disabled:false},
+      {count:String(inventory.grenades),detail:'Метательное оружие',disabled:inventory.grenades<1},
+      {count:String(inventory.molotovs),detail:'Зажигательная смесь',disabled:inventory.molotovs<1}
+    ];
+    var cards=grid.querySelectorAll('.bag-item');
+    for(var i=0;i<cards.length;i++){var d=details[i];cards[i].classList.toggle('active',inventory.selected===i);cards[i].disabled=d.disabled;cards[i].querySelector('.bag-count').textContent=d.count;cards[i].querySelector('.bag-detail').textContent=d.detail;}
+    var selected=document.getElementById('inventorySelectedName');
+    if(selected){var names=['Бита','Пистолет','Дым','Транспорт','Строительство','Гранаты','Молотов'];selected.textContent=names[inventory.selected]||'—';}
   }
   function selectInventorySlot(n) {
     if(n===2){inventory.selected=2;inventory.mounted=null;player.hasRifle=false;refreshInventoryUI();document.getElementById('gameContainer').classList.add('smoking-selected');toast('💨 Зажми кнопку затяжки');return;}
@@ -3048,6 +3111,14 @@
   smokeBtn.addEventListener('pointerdown',function(e){e.preventDefault();smokeBtn.setPointerCapture&&smokeBtn.setPointerCapture(e.pointerId);startSmokeHold();});
   ['pointerup','pointercancel','lostpointercapture'].forEach(function(ev){smokeBtn.addEventListener(ev,function(){endSmokeHold();});});
   document.querySelectorAll('#inventoryBar .inv-slot').forEach(function(btn){btn.addEventListener('pointerdown',function(e){e.preventDefault();selectInventorySlot(Number(btn.getAttribute('data-slot')));});});
+  var inventoryOverlay=document.getElementById('inventoryOverlay');
+  function closeInventory(){if(inventoryOverlay){inventoryOverlay.classList.remove('active');inventoryOverlay.setAttribute('aria-hidden','true');}}
+  function openInventory(){if(currentScreen!=='game'||!inventoryOverlay)return;keys={};joystick.active=false;joystick.touchId=null;joystick.dx=0;joystick.dy=0;joystick.knobX=joystick.baseX;joystick.knobY=joystick.baseY;btnState.attack=false;attackTouchId=null;refreshBagInventoryUI();inventoryOverlay.classList.add('active');inventoryOverlay.setAttribute('aria-hidden','false');}
+  document.getElementById('inventoryOpenBtn').addEventListener('click',openInventory);
+  document.getElementById('inventoryCloseBtn').addEventListener('click',closeInventory);
+  inventoryOverlay.addEventListener('click',function(e){if(e.target===inventoryOverlay)closeInventory();});
+  inventoryOverlay.querySelectorAll('.bag-item').forEach(function(btn){btn.addEventListener('click',function(){if(btn.disabled)return;var slot=Number(btn.getAttribute('data-bag-slot'));selectInventorySlot(slot);refreshBagInventoryUI();if(!btn.disabled)closeInventory();});});
+
   document.getElementById('miniMapToggle').addEventListener('click',function(){document.getElementById('fullMapOverlay').classList.add('active');paintMap(document.getElementById('fullMapCanvas'),true);});
   document.getElementById('closeFullMap').addEventListener('click',function(){document.getElementById('fullMapOverlay').classList.remove('active');});
   document.getElementById('fullMapOverlay').addEventListener('click',function(e){if(e.target===this)this.classList.remove('active');});
@@ -3061,6 +3132,8 @@
     if(/^Digit[1-7]$/.test(e.code)){selectInventorySlot(Number(e.code.slice(5))-1);e.preventDefault();}
     if(e.key.toLowerCase()==='f'&&currentScreen==='game'){startFishing();e.preventDefault();}
     if(e.key.toLowerCase()==='e'&&currentScreen==='game'){var market=nearestMarketShop(125);if(market){openFieldShop(market);e.preventDefault();}}
+    if(e.key==='Escape'&&document.getElementById('inventoryOverlay').classList.contains('active')){closeInventory();e.preventDefault();return;}
+    if(document.getElementById('inventoryOverlay').classList.contains('active'))return;
     if(e.key==='Escape')closeFieldShop();
     ensureAudio(); keys[e.key.toLowerCase()] = true;
   });
