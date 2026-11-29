@@ -578,7 +578,9 @@ function mergeServerWorldState(room, clean) {
       }
       const enemy = clean.enemies[index];
       if (!enemy || !entry.enemy) continue;
-      Object.assign(enemy, entry.enemy);
+      enemy.hp = boundedInt(entry.enemy.hp, 0, 500, Number(enemy.hp) || 0);
+      enemy.respawnAt = boundedInt(entry.enemy.respawnAt, 0, now + 3600000, Number(enemy.respawnAt) || 0);
+      if (enemy.hp <= 0) enemy.state = 'idle';
     }
   }
 
@@ -1487,9 +1489,11 @@ io.on('connection', socket => {
             lastSeenY: boundedInt(data.enemy.lastSeenY, 0, 10000, Number(currentEnemy.lastSeenY) || 0),
             respawnAt: boundedInt(data.enemy.respawnAt, 0, Date.now() + 3600000, Number(currentEnemy.respawnAt) || 0)
           };
-          Object.assign(currentEnemy, updated);
+          currentEnemy.hp = updated.hp;
+          currentEnemy.respawnAt = updated.respawnAt;
+          if (currentEnemy.hp <= 0) currentEnemy.state = 'idle';
           if (!room.enemyStateOverrides) room.enemyStateOverrides = Object.create(null);
-          room.enemyStateOverrides[enemyIndex] = { enemy: updated, at: Date.now() };
+          room.enemyStateOverrides[enemyIndex] = { enemy: { hp: updated.hp, respawnAt: updated.respawnAt }, at: Date.now() };
         }
       }
       if (data.type === 'wallPlaced' && data.item && Number.isFinite(Number(data.item.x)) && Number.isFinite(Number(data.item.y))) {
