@@ -329,10 +329,36 @@
 .leaderboard-empty{padding:18px;text-align:center;color:#ddd;background:#0005;border-radius:12px}
 .level-pill{display:inline-flex;align-items:center;gap:6px;padding:7px 12px;border-radius:18px;background:linear-gradient(135deg,#594b1c,#302b18);border:1px solid #e6c45c;color:#ffe58a;font-weight:800}
 </style>
+<style id="coop-death-screen-style">
+#coopDeathOverlay{display:none;position:absolute;inset:0;z-index:150;align-items:center;justify-content:center;padding:20px;background:rgba(4,8,6,.86);backdrop-filter:blur(7px);-webkit-backdrop-filter:blur(7px)}
+#coopDeathOverlay.active{display:flex}
+.coop-death-panel{width:min(390px,94vw);max-height:calc(100dvh - 36px);overflow:auto;padding:26px 22px;border:1px solid #a93c3c;border-radius:20px;background:linear-gradient(155deg,#25201f,#111815 72%);box-shadow:0 18px 60px #000c;text-align:center;color:#fff}
+.coop-death-icon{font-size:52px;line-height:1.2}
+.coop-death-title{margin:8px 0 15px;font-size:30px;font-weight:900;color:#ff6666;text-shadow:0 2px 12px #9d151566}
+.coop-death-cause{margin:0 0 22px;padding:13px 12px;border:1px solid #a34a4a88;border-radius:12px;background:#6c202033;color:#ffe1dc;font-size:15px;font-weight:700;line-height:1.45;overflow-wrap:anywhere}
+.coop-death-actions{display:flex;flex-direction:column;gap:11px}
+.coop-death-actions button{width:100%;min-height:50px;border:0;border-radius:12px;font-size:16px;font-weight:900;cursor:pointer}
+#coopDeathRespawnBtn{background:linear-gradient(135deg,#83c96d,#367b42);color:#fff;box-shadow:0 4px 0 #20552c}
+#coopDeathMenuBtn{background:linear-gradient(135deg,#59645b,#303a34);color:#fff;box-shadow:0 4px 0 #1b241e}
+.coop-death-hint{margin-top:16px;color:#b8c5b8;font-size:12px;line-height:1.4}
+@media(max-height:500px){.coop-death-panel{padding:15px 18px}.coop-death-icon{font-size:34px}.coop-death-title{font-size:24px;margin:4px 0 9px}.coop-death-cause{margin-bottom:12px;padding:8px}.coop-death-actions{gap:8px}.coop-death-actions button{min-height:42px}}
+</style>
 </head>
 <body>
 <div id="gameContainer">
   <canvas id="game"></canvas>
+  <div id="coopDeathOverlay" aria-live="assertive">
+    <section class="coop-death-panel">
+      <div class="coop-death-icon">☠️</div>
+      <div class="coop-death-title">Вы погибли</div>
+      <div class="coop-death-cause" id="coopDeathCause">Причина смерти: неизвестно</div>
+      <div class="coop-death-actions">
+        <button type="button" id="coopDeathRespawnBtn">↻ Возродиться</button>
+        <button type="button" id="coopDeathMenuBtn">← Выйти в меню</button>
+      </div>
+      <div class="coop-death-hint">Возрождение вернёт вас на стартовую точку этого сервера или комнаты</div>
+    </section>
+  </div>
   <div id="inventoryBar" aria-label="Инвентарь">
     <button type="button" class="inv-slot active" data-slot="0"><b>1</b><span>🪓</span><small>Бита</small></button>
     <button type="button" class="inv-slot" data-slot="1"><b>2</b><span>🔫</span><small>Пистолет</small></button>
@@ -1125,6 +1151,11 @@
     if (!currentRoomId) return;
     isCoopMode = true; startGame();
   };
+  document.getElementById('coopDeathRespawnBtn').onclick=startCoopRespawn;
+  document.getElementById('coopDeathMenuBtn').onclick=function(){
+    hideCoopDeathScreen();player.deathTimer=0;gameInProgress=false;writeSave();
+    leaveRoom();showScreen('menu');
+  };
   document.getElementById('toggleSound').onclick = function() {
     save.settings.sound = !save.settings.sound;
     this.classList.toggle('on', save.settings.sound);
@@ -1552,7 +1583,31 @@
     document.getElementById('nicknameInput').value = save.nickname;
     showScreen('nickname');
   }
+  function getDeathCauseLabel(){
+    var raw=String(lastDamageCause||'неизвестная причина');
+    if(raw.indexOf('player|')===0){var parts=raw.split('|');return 'Убит игроком: '+(parts[1]||'неизвестный игрок')+(parts[2]?' · '+parts[2]:'');}
+    if(/курен/i.test(raw))return 'Смерть от курения';
+    if(/босс/i.test(raw))return 'Убит боссом';
+    if(/пистолета бота/i.test(raw))return 'Убит ботом из пистолета';
+    if(/бот/i.test(raw))return 'Убит ботом'+(raw==='бот'?'':' · '+raw);
+    return 'Причина смерти: '+raw;
+  }
+  function showCoopDeathScreen(){
+    var overlay=document.getElementById('coopDeathOverlay'),cause=document.getElementById('coopDeathCause');
+    if(cause)cause.textContent=getDeathCauseLabel();
+    if(overlay)overlay.classList.add('active');
+    keys={};btnState.attack=false;attackTouchId=null;joystick.active=false;joystick.dx=0;joystick.dy=0;
+  }
+  function hideCoopDeathScreen(){
+    var overlay=document.getElementById('coopDeathOverlay');if(overlay)overlay.classList.remove('active');
+  }
+  function startCoopRespawn(){
+    if(!isCoopMode||!socket||!socket.connected){toast('Нет соединения с сервером. Подождите подключения.',true);return;}
+    var btn=document.getElementById('coopDeathRespawnBtn');if(btn){btn.disabled=true;btn.textContent='Возрождаемся…';}
+    socket.emit('playerRespawn');
+  }
   function startGame() {
+    hideCoopDeathScreen();
     resetGame();
     gameInProgress = true;
     showScreen('game');
@@ -1698,10 +1753,25 @@
       if (data.targetId === mySocketId) {
         player.hp = Math.max(0, Number(data.hp) || 0); player.armor=Math.max(0,Math.min(100,Number(data.armor)||0));
         if(data.knockback&&Number.isFinite(Number(data.knockback.x))&&Number.isFinite(Number(data.knockback.y))){player.x=Number(data.knockback.x);player.y=Number(data.knockback.y);}
-        lastDamageCause = data.killerNickname || 'другой игрок';
+        var damageCause=String(data.cause||'');
+        lastDamageCause=/игрока/i.test(damageCause)?'player|'+String(data.killerNickname||'другой игрок')+'|'+damageCause:(damageCause||data.killerNickname||'другой игрок');
         player.damageFlash = 0.3; playDamage();
         addParticles(player.x, player.y, '#e74c3c', 7, 140);
       }
+    });
+    socket.on('playerRespawned', function(data) {
+      if(!isCoopMode||!data)return;
+      player.x=Number(data.x)||5000;player.y=Number(data.y)||5000;
+      player.hp=Math.max(1,Math.min(player.maxHp,Number(data.hp)||100));
+      player.armor=Math.max(0,Math.min(100,Number(data.armor)||0));
+      player.deathTimer=0;player.mounted=null;inventory.mounted=null;player.isMoving=false;
+      player.dir=0;player.visualDir=0;lastDamageCause='бот';lastSyncTime=0;
+      gameInProgress=true;
+      var deathOverlay=document.getElementById('coopDeathOverlay');if(deathOverlay)deathOverlay.classList.remove('active');
+      showScreen('game');
+      camera.x=Math.max(0,Math.min(WORLD_W-W,player.x-W/2));
+      camera.y=Math.max(0,Math.min(WORLD_H-H,player.y-H/2));
+      toast('Вы возродились на спавне');
     });
     socket.on('killFeed', function(data) { if (data && data.message) addSystemChat(data.message); });
     socket.on('bossSpawn', function(data) {
@@ -2894,12 +2964,15 @@
     if (chatOpen) renderChatMessages();
 
     if (player.hp <= 0 && !player.deathTimer) {
-      player.deathTimer = Date.now() + 2200; writeSave();
-      if (isCoopMode && socket && socket.connected) socket.emit('playerDeath', { cause: lastDamageCause || 'бот' });
+      writeSave();
+      if(isCoopMode){
+        player.deathTimer=Date.now();
+        showCoopDeathScreen();
+        if(socket&&socket.connected)socket.emit('playerDeath',{cause:getDeathCauseLabel()});
+      }else player.deathTimer=Date.now()+2200;
     }
-    if (player.deathTimer && Date.now() >= player.deathTimer) {
+    if (!isCoopMode && player.deathTimer && Date.now() >= player.deathTimer) {
       player.deathTimer = 0; gameInProgress = false; writeSave();
-      if (isCoopMode) leaveRoom();
       showScreen('menu');
     }
   }
