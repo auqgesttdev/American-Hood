@@ -1481,13 +1481,14 @@ io.on('connection', socket => {
         const enemyIndex = Number(data.index);
         const currentEnemy = room.worldState && Array.isArray(room.worldState.enemies) ? room.worldState.enemies[enemyIndex] : null;
         if (currentEnemy) {
+          const boundedNumber = (value, min, max, fallback) => Number.isFinite(Number(value)) ? Math.max(min, Math.min(max, Number(value))) : fallback;
           const updated = {
-            hp: boundedInt(data.enemy.hp, 0, 500, Number(currentEnemy.hp) || 0),
-            x: boundedInt(data.enemy.x, 0, 10000, Number(currentEnemy.x) || 0),
-            y: boundedInt(data.enemy.y, 0, 10000, Number(currentEnemy.y) || 0),
+            hp: boundedNumber(data.enemy.hp, 0, 500, Number(currentEnemy.hp) || 0),
+            x: boundedNumber(data.enemy.x, 0, 10000, Number(currentEnemy.x) || 0),
+            y: boundedNumber(data.enemy.y, 0, 10000, Number(currentEnemy.y) || 0),
             state: typeof data.enemy.state === 'string' ? data.enemy.state.slice(0, 16) : currentEnemy.state,
-            lastSeenX: boundedInt(data.enemy.lastSeenX, 0, 10000, Number(currentEnemy.lastSeenX) || 0),
-            lastSeenY: boundedInt(data.enemy.lastSeenY, 0, 10000, Number(currentEnemy.lastSeenY) || 0),
+            lastSeenX: boundedNumber(data.enemy.lastSeenX, 0, 10000, Number(currentEnemy.lastSeenX) || 0),
+            lastSeenY: boundedNumber(data.enemy.lastSeenY, 0, 10000, Number(currentEnemy.lastSeenY) || 0),
             respawnAt: boundedInt(data.enemy.respawnAt, 0, Date.now() + 3600000, Number(currentEnemy.respawnAt) || 0)
           };
           currentEnemy.hp = updated.hp;
