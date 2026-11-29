@@ -492,6 +492,10 @@ function detachFromRoom(socket) {
 
   if (room) {
     delete room.players[socket.id];
+    if (room.pet && room.pet.ownerId === socket.id) {
+      room.pet = null;
+      io.to(roomId).emit('petState', { type:'cat', active:false });
+    }
     socket.to(roomId).emit('playerLeft', socket.id);
 
     // Если ведущий покинул комнату, назначаем следующего игрока.
@@ -1336,7 +1340,8 @@ io.on('connection', socket => {
         players: room.players,
         hostId: room.hostId,
         worldState: room.worldState,
-        worldRevision: room.worldRevision
+        worldRevision: room.worldRevision,
+        pet: room.pet || null
       });
 
       socket.to(roomId).emit(
@@ -1389,7 +1394,7 @@ io.on('connection', socket => {
       }, socket.id);
       if (!room.hostId) room.hostId = socket.id;
       socket.emit('roomState', { players: room.players, hostId: room.hostId,
-        worldState: room.worldState, worldRevision: room.worldRevision, spaceType: 'server' });
+        worldState: room.worldState, worldRevision: room.worldRevision, spaceType: 'server', pet: room.pet || null });
       socket.to(PUBLIC_SERVER_ROOM_ID).emit('playerJoined', room.players[socket.id]);
       if (room.hostId === socket.id) socket.emit('roomHostChanged', { hostId: socket.id });
     } catch (error) {
@@ -1436,6 +1441,27 @@ io.on('connection', socket => {
       if (p.danceUntil > Date.now()) p.moving = false;
       p.bikeStunt = data.bikeStunt === true && p.mounted === 'bike';
       p.bicycleStunt = data.bicycleStunt === true && p.mounted === 'bicycle';
+
+      if (room.pet && room.pet.type === 'cat' && room.pet.ownerId === socket.id) {
+        const now = Date.now();
+        const elapsed = Math.max(0.01, Math.min(0.25, (now - (room.pet.lastUpdateAt || now)) / 1000));
+        const dir = Number(p.dir) || 0;
+        const targetX = Math.max(16, Math.min(9984, p.x - Math.cos(dir) * 34));
+        const targetY = Math.max(16, Math.min(9984, p.y - Math.sin(dir) * 34 + 10));
+        const dx = targetX - room.pet.x, dy = targetY - room.pet.y, distance = Math.hypot(dx, dy);
+        const step = Math.min(distance, 235 * elapsed);
+        if (distance > 0.1) {
+          room.pet.x += dx / distance * step;
+          room.pet.y += dy / distance * step;
+          room.pet.dir = Math.atan2(dy, dx);
+        }
+        room.pet.moving = distance > 7;
+        room.pet.lastUpdateAt = now;
+        if (!room.pet.lastEmitAt || now - room.pet.lastEmitAt >= 100) {
+          room.pet.lastEmitAt = now;
+          io.to(socket.roomId).volatile.emit('petUpdate', { type:'cat', ownerId:room.pet.ownerId, x:room.pet.x, y:room.pet.y, dir:room.pet.dir, moving:room.pet.moving });
+        }
+      }
 
       for (const other of Object.values(room.players)) {
         if (wasDancing || other.id === p.id || !other.alive) continue;
@@ -1953,6 +1979,21 @@ io.on('connection', socket => {
           if (room.worldState) room.worldState.dayPhase = dayPhase;
           io.to(socket.roomId).emit('adminWeather', { dayPhase });
         }
+        return;
+      }
+
+      if (data.action === 'toggleCat') {
+        const room = socket.roomId && rooms.get(socket.roomId);
+        const ownerPlayer = room && room.players[socket.id];
+        if (!room || !ownerPlayer || !ownerPlayer.isAdmin) return socket.emit('adminError', { message:'Кошку может добавлять только администратор в кооперативе' });
+        if (room.pet && room.pet.type === 'cat') {
+          if (room.pet.ownerUserId !== uid) return socket.emit('adminError', { message:'В этой комнате уже есть питомец другого администратора' });
+          room.pet = null;
+          io.to(socket.roomId).emit('petState', { type:'cat', active:false });
+          return;
+        }
+        room.pet = { type:'cat', ownerId:socket.id, ownerUserId:uid, x:ownerPlayer.x - 30, y:ownerPlayer.y + 24, dir:ownerPlayer.dir || 0, moving:false, lastUpdateAt:Date.now(), lastEmitAt:0 };
+        io.to(socket.roomId).emit('petState', { type:'cat', active:true, ownerId:room.pet.ownerId, x:room.pet.x, y:room.pet.y, dir:room.pet.dir });
         return;
       }
 
