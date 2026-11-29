@@ -1156,7 +1156,9 @@ io.on('connection', socket => {
           ? Math.max(min, Math.min(max, Number(v)))
           : fallback;
 
-      const wasDancing = Number(p.danceUntil) > Date.now();
+      const incomingDance = num(data.dance, 0, 6, p.dance || 0);
+      const incomingDanceUntil = incomingDance ? Math.min(Date.now()+10000, num(data.danceUntil, Date.now(), Date.now()+10000, Date.now())) : 0;
+      const wasDancing = Number(p.danceUntil) > Date.now() || incomingDanceUntil > Date.now();
       if (!wasDancing) {
         p.x = num(data.x, 0, 10000, p.x);
         p.y = num(data.y, 0, 10000, p.y);
@@ -1172,14 +1174,14 @@ io.on('connection', socket => {
         : null;
       p.selected = num(data.selected, 0, 7, p.selected || 0);
       p.smokeFaceLevel = num(data.smokeFaceLevel, 0, 8, p.smokeFaceLevel || 0);
-      p.dance = num(data.dance, 0, 6, p.dance || 0);
-      p.danceUntil = p.dance ? Math.min(Date.now()+10000, num(data.danceUntil, Date.now(), Date.now()+10000, Date.now())) : 0;
+      p.dance = incomingDance;
+      p.danceUntil = incomingDanceUntil;
       if (p.danceUntil > Date.now()) p.moving = false;
       p.bikeStunt = data.bikeStunt === true && p.mounted === 'bike';
       p.bicycleStunt = data.bicycleStunt === true && p.mounted === 'bicycle';
 
       for (const other of Object.values(room.players)) {
-        if (other.id === p.id || !other.alive) continue;
+        if (wasDancing || other.id === p.id || !other.alive) continue;
         const minDistance = (p.mounted === 'car' ? 25 : p.mounted === 'bike' ? 21 : p.mounted === 'bicycle' ? 18 : 16) + (other.mounted === 'car' ? 25 : other.mounted === 'bike' ? 21 : other.mounted === 'bicycle' ? 18 : 16);
         const dx = p.x - other.x, dy = p.y - other.y, distance = Math.hypot(dx, dy);
         if (distance < minDistance) {
