@@ -3290,9 +3290,12 @@
       else{var pump=(Math.sin(phase*2.7)+1)/2;armL=7-pump*34;armR=7-pump*34;legL=Math.sin(phase*2)*3;legR=-Math.sin(phase*2)*3;tilt=Math.sin(phase*1.35)*.035;}
     }else if(stuntPose){armL=-2;armR=-13;legL=-1;legR=2;}
     ctx.save();
-    // Тень остаётся на земле: персонаж больше не подпрыгивает всем спрайтом.
-    ctx.fillStyle='rgba(0,0,0,.28)';ctx.beginPath();ctx.ellipse(x,y+8*scale,9*scale,4*scale,0,0,Math.PI*2);ctx.fill();
+    // Тень и точка опоры закреплены на земле в координатах игрока.
+    ctx.fillStyle='rgba(0,0,0,.34)';ctx.beginPath();ctx.ellipse(x,y+2*scale,9*scale,4*scale,0,0,Math.PI*2);ctx.fill();
+    // (x,y) — место касания ног с землёй, а не центр туловища.
+    // Спрайт поворачивается вокруг этой точки, поэтому ноги не скользят вокруг игрока.
     ctx.translate(x,y);ctx.scale(scale,scale);ctx.rotate(angle+Math.PI/2);
+    ctx.translate(0,-15);
     ctx.rotate(tilt);
     // Ноги двигаются попеременно, но корпус и точка опоры остаются на месте.
     ctx.strokeStyle='#282421';ctx.lineWidth=5;ctx.lineCap='round';ctx.beginPath();
