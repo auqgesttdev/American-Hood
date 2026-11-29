@@ -3326,7 +3326,7 @@
     }
     for(var rbi=0;rbi<remoteBullets.length;rbi++){var rb=remoteBullets[rbi];if(inView(rb.x,rb.y,20)){ctx.strokeStyle='#8fe7ff';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(Number.isFinite(rb.prevX)?rb.prevX:rb.x-rb.dx*12,Number.isFinite(rb.prevY)?rb.prevY:rb.y-rb.dy*12);ctx.lineTo(rb.x+rb.dx*7,rb.y+rb.dy*7);ctx.stroke();ctx.fillStyle='#8fe7ff';ctx.beginPath();ctx.arc(rb.x,rb.y,rb.r||4,0,Math.PI*2);ctx.fill();}}
     // Координата кошки — центр коллизии; лапы ставим на тот же уровень земли, что и у персонажа.
-    if (coopCat && coopCat.active && inView(coopCat.x,coopCat.y,45)) drawCatSprite(coopCat.x,coopCat.y+HUMAN_FOOT_OFFSET-9,coopCat.dir,coopCat.moving);
+    if (coopCat && coopCat.active && inView(coopCat.x,coopCat.y,45)) drawCatSprite(coopCat.x,coopCat.y+HUMAN_FOOT_OFFSET,coopCat.dir,coopCat.moving);
     for (var id in remotePlayers) {
       var rp = remotePlayers[id];
       if (rp.x === undefined || !inView(rp.x, rp.y, 60)) continue;
@@ -3552,15 +3552,20 @@
   
   function drawCatSprite(x,y,dir,moving){
     var phase=Date.now()/115,step=moving?Math.sin(phase)*2.2:0,tail=Math.sin(Date.now()/260)*.22;
-    ctx.save();ctx.translate(x,y);ctx.scale(1,1);ctx.rotate((Number(dir)||0)+Math.PI/2);
-    ctx.fillStyle='rgba(0,0,0,.28)';ctx.beginPath();ctx.ellipse(0,3,13,5,0,0,Math.PI*2);ctx.fill();
-    ctx.fillStyle='#bd7a3d';ctx.beginPath();ctx.ellipse(0,-3,8,12,0,0,Math.PI*2);ctx.fill();
-    ctx.fillStyle='#e6a45e';ctx.beginPath();ctx.ellipse(0,-14,8,7,0,0,Math.PI*2);ctx.fill();
-    ctx.fillStyle='#bd7a3d';ctx.beginPath();ctx.moveTo(-7,-17);ctx.lineTo(-8,-26);ctx.lineTo(-1,-21);ctx.closePath();ctx.fill();ctx.beginPath();ctx.moveTo(7,-17);ctx.lineTo(8,-26);ctx.lineTo(1,-21);ctx.closePath();ctx.fill();
-    ctx.fillStyle='#f3c7a0';ctx.beginPath();ctx.arc(-3,-14,1.3,0,Math.PI*2);ctx.arc(3,-14,1.3,0,Math.PI*2);ctx.fill();
-    ctx.fillStyle='#263326';ctx.beginPath();ctx.arc(-3,-15,1,0,Math.PI*2);ctx.arc(3,-15,1,0,Math.PI*2);ctx.fill();
-    ctx.strokeStyle='#bd7a3d';ctx.lineWidth=3;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(0,5);ctx.quadraticCurveTo(13,2+tail*5,10+tail*8,-7);ctx.stroke();
-    ctx.strokeStyle='#8c542d';ctx.lineWidth=2.5;ctx.beginPath();ctx.moveTo(-4,3);ctx.lineTo(-5+step,9);ctx.moveTo(4,3);ctx.lineTo(5-step,9);ctx.stroke();
+    // Координата y — точка касания лап с землёй, как у drawHumanSprite.
+    // Корпус кошки не вращаем: поворот всего спрайта раньше поднимал лапы
+    // при движении в разных направлениях и создавал эффект парения.
+    var facing=Math.cos(Number(dir)||0)<0?-1:1;
+    ctx.save();ctx.translate(x,y);ctx.scale(facing,1);
+    ctx.fillStyle='rgba(0,0,0,.28)';ctx.beginPath();ctx.ellipse(0,1,13,4.5,0,0,Math.PI*2);ctx.fill();
+    ctx.fillStyle='#bd7a3d';ctx.beginPath();ctx.ellipse(0,-12,8,12,0,0,Math.PI*2);ctx.fill();
+    ctx.fillStyle='#e6a45e';ctx.beginPath();ctx.ellipse(0,-23,8,7,0,0,Math.PI*2);ctx.fill();
+    ctx.fillStyle='#bd7a3d';ctx.beginPath();ctx.moveTo(-7,-26);ctx.lineTo(-8,-35);ctx.lineTo(-1,-30);ctx.closePath();ctx.fill();ctx.beginPath();ctx.moveTo(7,-26);ctx.lineTo(8,-35);ctx.lineTo(1,-30);ctx.closePath();ctx.fill();
+    ctx.fillStyle='#f3c7a0';ctx.beginPath();ctx.arc(-3,-23,1.3,0,Math.PI*2);ctx.arc(3,-23,1.3,0,Math.PI*2);ctx.fill();
+    ctx.fillStyle='#263326';ctx.beginPath();ctx.arc(-3,-24,1,0,Math.PI*2);ctx.arc(3,-24,1,0,Math.PI*2);ctx.fill();
+    ctx.strokeStyle='#bd7a3d';ctx.lineWidth=3;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(0,-4);ctx.quadraticCurveTo(13,-7+tail*5,10+tail*8,-16);ctx.stroke();
+    // Лапы заканчиваются строго на y=0; при ходьбе двигаются только по горизонтали.
+    ctx.strokeStyle='#8c542d';ctx.lineWidth=2.5;ctx.beginPath();ctx.moveTo(-4,-6);ctx.lineTo(-5+step,-0.5);ctx.moveTo(4,-6);ctx.lineTo(5-step,-0.5);ctx.stroke();
     ctx.restore();
   }
 
