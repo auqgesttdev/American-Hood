@@ -1333,7 +1333,7 @@ io.on('connection', socket => {
       const room = socket.roomId && rooms.get(socket.roomId);
       const player = room && room.players[socket.id];
       const index = Number(data && data.index);
-      if (!room || !player || !player.alive || player.mounted || !Number.isInteger(index) || index < 0) return;
+      if (!room || !player || !player.alive || player.mounted || Number(player.danceUntil) > Date.now() || !Number.isInteger(index) || index < 0) return;
       const walls = Array.isArray(room.playerWalls) ? room.playerWalls : (room.worldState && room.worldState.playerWalls);
       const wall = Array.isArray(walls) && walls[index];
       const maxRange = data.kind === 'bullet' ? BULLET_MAX_RANGE : 105;
@@ -1352,6 +1352,8 @@ io.on('connection', socket => {
       if (!socket.roomId || !data || typeof data !== 'object') return;
       const room = rooms.get(socket.roomId);
       if (!room || !room.players[socket.id]) return;
+      const sender = room.players[socket.id];
+      if (Number(sender.danceUntil) > Date.now() && ['thrownItem','smokeCloud','playerBullet','playerMelee'].includes(data.type)) return;
       const allowed = new Set(['treeCut','vehicleFound','chestOpened','houseSearched',
         'wallPlaced','thrownItem','coinCollected','medkitCollected','enemyState','smokeCloud','playerBullet','playerMelee','houseCrateLooted']);
       if (!allowed.has(data.type)) return;
