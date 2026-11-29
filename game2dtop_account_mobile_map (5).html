@@ -3616,7 +3616,7 @@
       else if(danceType===3){armL=-8-wave*9;armR=-8+wave*9;legL=Math.sin(phase*2)*8;legR=-Math.sin(phase*2)*8;}
       else if(danceType===4){armL=12+wave*5;armR=12-wave*5;legL=wave*9;legR=-wave*9;tilt=Math.sin(phase*2)*.18;}
       else if(danceType===5){armL=-16;armR=-16;legL=Math.sin(phase*2)*10;legR=-Math.sin(phase*2+Math.PI)*10;tilt=Math.sin(phase)*.1;}
-      else{var sixSevenWave=Math.cos(Date.now()/500);armL=-10+24*sixSevenWave;armR=-10-24*sixSevenWave;legL=0;legR=0;tilt=0;}
+      else{var sixSevenWave=Math.cos(Date.now()/500);armL=-7+14*sixSevenWave;armR=-7-14*sixSevenWave;legL=0;legR=0;tilt=0;}
     }else if(stuntPose){armL=-2;armR=-13;legL=-1;legR=2;}
     ctx.save();
     // Тень стоит непосредственно под точкой контакта ног с землёй.
