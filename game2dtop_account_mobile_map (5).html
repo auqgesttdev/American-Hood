@@ -3183,7 +3183,7 @@
       ctx.fillRect(rp.x - 15, rp.y + rBob - 27, 30*Math.max(0, rp.hp)/100, 4);
       if((rp.armor||0)>0){ctx.fillStyle='#55bff5';ctx.fillRect(rp.x-15,rp.y+rBob-32,30*Math.max(0,Math.min(100,rp.armor))/100,3);}
       if (rp.nickname) {
-        ctx.fillStyle = '#7dd3fc'; ctx.strokeStyle = 'rgba(0,0,0,0.8)'; ctx.lineWidth = 3;
+        ctx.fillStyle = rp.isAdmin ? '#ff3030' : '#7dd3fc'; ctx.strokeStyle = 'rgba(0,0,0,0.8)'; ctx.lineWidth = 3;
         ctx.font = 'bold 13px sans-serif'; ctx.textAlign = 'center';
         ctx.strokeText(rp.nickname, rp.x, rp.y + rBob - 37);
         ctx.fillText(rp.nickname, rp.x, rp.y + rBob - 37);
@@ -3220,7 +3220,7 @@
       ctx.fillRect(px - player.r, py - player.r - 12, player.r*2*(player.hp/player.maxHp), 4);
       if((player.armor||0)>0){ctx.fillStyle='#55bff5';ctx.fillRect(px-player.r,py-player.r-17,player.r*2*(player.armor/100),3);}
       if (save.nickname) {
-        ctx.fillStyle = '#ffd700'; ctx.strokeStyle = 'rgba(0,0,0,0.8)'; ctx.lineWidth = 3;
+        ctx.fillStyle = isOwner() ? '#ff3030' : '#ffd700'; ctx.strokeStyle = 'rgba(0,0,0,0.8)'; ctx.lineWidth = 3;
         ctx.font = 'bold 13px sans-serif'; ctx.textAlign = 'center';
         ctx.strokeText(save.nickname, px, py - player.r - 22);
         ctx.fillText(save.nickname, px, py - player.r - 22);
