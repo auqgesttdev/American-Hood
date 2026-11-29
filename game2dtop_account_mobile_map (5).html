@@ -66,6 +66,9 @@
     border-radius:50%; background:rgba(0,0,0,0.6); color:#fff; border:2px solid rgba(255,255,255,0.3);
     font-size:20px; display:none; align-items:center; justify-content:center; z-index:5; cursor:pointer; }
   .game-hud-btn.visible { display:flex; }
+  #inventoryOpenBtn{left:10px;right:auto;top:132px;width:42px;height:42px}
+  @media (pointer:coarse),(max-width:800px){#inventoryOpenBtn{left:9px;right:auto;top:132px;width:40px;height:40px;font-size:18px}}
+  @media (orientation:landscape) and (max-height:520px){#inventoryOpenBtn{top:116px;width:36px;height:36px}}
   #chatBtn { top:12px; right:62px; }
   #adminQuickBtn { top:62px; right:12px; width:40px; height:40px; font-size:16px;
     background:rgba(180,60,60,0.7); border-color:rgba(255,200,200,0.5); }
@@ -2030,18 +2033,21 @@
   function damageNearbyWall(damage){
     var best=-1,bd=player.r+48;for(var i=0;i<playerWalls.length;i++){var w=playerWalls[i],d=Math.hypot(w.x-player.x,w.y-player.y);if(d<bd){var a=Math.atan2(w.y-player.y,w.x-player.x),diff=Math.abs(Math.atan2(Math.sin(a-player.dir),Math.cos(a-player.dir)));if(diff<1.15){bd=d;best=i;}}}if(best>=0){requestWallDamage(best,damage,'melee');return true;}return false;
   }
+  function getWallPlacementPreview(){
+    var base=Number.isFinite(player.dir)?player.dir:player.visualDir,first=null;
+    var wallAngle=Math.PI/2,offsets=[0,.22,-.22,.45,-.45,.7,-.7,.95,-.95],distances=[54,68,82];
+    for(var di=0;di<distances.length;di++)for(var ai=0;ai<offsets.length;ai++){
+      var ang=base+offsets[ai],wx=player.x+Math.cos(ang)*distances[di],wy=player.y+Math.sin(ang)*distances[di];
+      var candidate={x:wx,y:wy,angle:wallAngle,hp:120,valid:canPlaceWallAt(wx,wy,wallAngle)};
+      if(!first)first=candidate;if(candidate.valid)return candidate;
+    }
+    return first;
+  }
   function placeBuildWall(){
     if(inventory.wood<3&&!adminState.freeBuild){toast('Нужно 3 дерева для стены',true);return;}
-    var base=Number.isFinite(player.dir)?player.dir:player.visualDir,found=null;
-    // Стена должна стоять вертикально на экране.
-    var wallAngle=Math.PI/2;
-    var offsets=[0,.22,-.22,.45,-.45,.7,-.7,.95,-.95];
-    var distances=[54,68,82];
-    for(var di=0;di<distances.length&&!found;di++)for(var ai=0;ai<offsets.length;ai++){
-      var ang=base+offsets[ai],wx=player.x+Math.cos(ang)*distances[di],wy=player.y+Math.sin(ang)*distances[di];
-      if(canPlaceWallAt(wx,wy,wallAngle)){found={x:wx,y:wy,angle:wallAngle,hp:120};break;}
-    }
+    var preview=getWallPlacementPreview(),found=preview&&preview.valid?preview:null;
     if(!found){toast('Рядом нет свободного места для стены',true);return;}
+    found={x:found.x,y:found.y,angle:found.angle,hp:120};
     if(!adminState.freeBuild)inventory.wood-=3;
     playerWalls.push(found);sendWorldAction('wallPlaced',{item:found});refreshInventoryUI();toast('🧱 Стена поставлена');
   }
@@ -2652,21 +2658,16 @@
 
   // ============ HUD ПИЛЮЛИ ============
   function drawPill(x, y, w, h, text, color) {
-    ctx.fillStyle = 'rgba(0,0,0,0.62)';
-    roundRect(x, y, w, h, 7); ctx.fill();
-    ctx.strokeStyle = 'rgba(255,255,255,0.12)';
-    ctx.lineWidth = 1;
-    roundRect(x, y, w, h, 7); ctx.stroke();
-    ctx.fillStyle = color || '#fff';
-    ctx.font = 'bold 10px sans-serif';
-    ctx.textAlign = 'left';
-    ctx.textBaseline = 'middle';
-    ctx.fillText(text, x + 7, y + h / 2 + 1);
-    ctx.textBaseline = 'alphabetic';
+    ctx.fillStyle = 'rgba(0,0,0,0.68)';roundRect(x,y,w,h,7);ctx.fill();
+    ctx.strokeStyle='rgba(255,255,255,0.16)';ctx.lineWidth=1;roundRect(x,y,w,h,7);ctx.stroke();
+    ctx.fillStyle=color||'#fff';ctx.font=W<380?'bold 9px sans-serif':W<480?'bold 9.5px sans-serif':'bold 10px sans-serif';
+    ctx.textAlign='left';ctx.textBaseline='middle';ctx.save();ctx.beginPath();ctx.rect(x+5,y+1,w-10,h-2);ctx.clip();
+    ctx.fillText(text,x+7,y+h/2+1,Math.max(10,w-14));ctx.restore();ctx.textBaseline='alphabetic';
   }
   function applyLocalDamage(amount){var hit=Math.max(0,Number(amount)||0),absorbed=Math.min(player.armor||0,hit);player.armor=Math.max(0,(player.armor||0)-absorbed);var hpDamage=hit-absorbed;if(hpDamage>0)player.hp=Math.max(0,player.hp-hpDamage);if(absorbed>0)addFloatText(player.x,player.y-28,'🛡️ -'+Math.round(absorbed),'#7dd3fc');return hpDamage;}
   function drawHUD() {
-    var pw = 88, ph = 22, gap = 3, x0 = 10, y0 = 10;
+    var compactHud=W<480;
+    var pw=W<380?70:(compactHud?78:88), ph=compactHud?20:22, gap=3, x0=compactHud?8:10, y0=compactHud?8:10;
     // 1: HP | Coins
     drawPill(x0, y0, pw, ph, '❤️ ' + Math.floor(player.hp) + '/' + player.maxHp,
       player.hp < 30 ? '#ff6b6b' : '#ffb3b3');
@@ -2782,6 +2783,16 @@
         // Найденный транспорт и построенные игроком стены рисуются в render-проходе
     for(var vi=0;vi<vehicles.length;vi++){var vehicle=vehicles[vi];if(vehicle.found||!inView(vehicle.x,vehicle.y,45))continue;ctx.save();ctx.translate(vehicle.x,vehicle.y);ctx.font='30px sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(vehicle.type==='bike'?'🏍️':'🚗',0,0);ctx.restore();}
     for(var wi=0;wi<playerWalls.length;wi++){var wall=playerWalls[wi];if(!inView(wall.x,wall.y,60))continue;ctx.save();ctx.translate(wall.x,wall.y);ctx.rotate(Number(wall.angle)||0);var wallHp=Math.max(0,Math.min(120,Number(wall.hp)||120));ctx.fillStyle='rgba(0,0,0,.38)';ctx.fillRect(-31,-10,62,20);ctx.fillStyle='#b8793e';ctx.fillRect(-29,-8,58,16);ctx.strokeStyle='#f0c080';ctx.lineWidth=3;ctx.strokeRect(-29,-8,58,16);ctx.strokeStyle='#603819';ctx.lineWidth=2;for(var plank=-18;plank<=18;plank+=12){ctx.beginPath();ctx.moveTo(plank,-7);ctx.lineTo(plank,7);ctx.stroke();}if(wallHp<90){ctx.strokeStyle='#3b2115';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(-20,-6);ctx.lineTo(-8,2);ctx.lineTo(2,-5);ctx.lineTo(15,5);ctx.stroke();}if(wallHp<45){ctx.beginPath();ctx.moveTo(8,-6);ctx.lineTo(18,4);ctx.lineTo(26,-5);ctx.stroke();}ctx.fillStyle='#24180f';ctx.fillRect(-30,-15,60,3);ctx.fillStyle=wallHp>75?'#65c96e':wallHp>35?'#e4b64d':'#d95a45';ctx.fillRect(-30,-15,60*(wallHp/120),3);ctx.restore();}
+    if(currentScreen==='game'&&player.hp>0&&!inventory.mounted&&inventory.selected===4){
+      var wallPreview=getWallPlacementPreview();
+      if(wallPreview&&inView(wallPreview.x,wallPreview.y,70)){
+        var canBuildPreview=wallPreview.valid&&(inventory.wood>=3||adminState.freeBuild);
+        ctx.save();ctx.translate(wallPreview.x,wallPreview.y);ctx.rotate(wallPreview.angle);ctx.globalAlpha=.58;
+        ctx.fillStyle=canBuildPreview?'#8cff9a':'#ff7777';ctx.fillRect(-29,-8,58,16);
+        ctx.strokeStyle=canBuildPreview?'#d8ffe0':'#ffe0e0';ctx.lineWidth=2;ctx.setLineDash([5,3]);ctx.strokeRect(-29,-8,58,16);ctx.setLineDash([]);
+        ctx.globalAlpha=1;ctx.fillStyle=canBuildPreview?'#baffc2':'#ffb0a8';ctx.font='bold 11px sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(canBuildPreview?'СТЕНА':'НЕЛЬЗЯ',0,-20);ctx.restore();
+      }
+    }
     for (var i = 0; i < chests.length; i++) {
       var c = chests[i];
       if (!inView(c.x, c.y, 40)) continue;
