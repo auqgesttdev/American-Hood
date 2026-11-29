@@ -407,6 +407,13 @@
         <button class="btn btn-small" data-weather="snow" style="min-width:auto;padding:8px 12px;margin:0;">❄️ Снег</button>
         <button class="btn btn-small" data-weather="sand" style="min-width:auto;padding:8px 12px;margin:0;">🌪️ Пыльная буря</button>
       </div>
+      <div class="admin-section-title">🎁 Выдать себе</div>
+      <div style="display:grid;grid-template-columns:1fr auto;gap:6px;margin-bottom:8px;">
+        <input id="adminSelfCoinsAmount" type="number" min="1" max="100000000" value="1000" placeholder="Количество монет" style="min-width:0;width:100%;padding:9px;border-radius:8px;border:1px solid #777;background:#202820;color:#fff;">
+        <button class="btn btn-small" data-action="grantSelfCoins" style="min-width:auto;margin:0;padding:8px 12px;">🪙 Выдать</button>
+        <input id="adminSelfExpAmount" type="number" min="1" max="1000000000" value="100" placeholder="Количество EXP" style="min-width:0;width:100%;padding:9px;border-radius:8px;border:1px solid #777;background:#202820;color:#fff;">
+        <button class="btn btn-small" data-action="grantSelfExp" style="min-width:auto;margin:0;padding:8px 12px;">⭐ Выдать EXP</button>
+      </div>
       <div class="admin-section-title">🎮 Игрок</div>
       <div style="display:flex; gap:6px; flex-wrap:wrap;">
         <button class="btn btn-small" data-action="godMode" style="min-width:auto; padding:8px 12px; margin:0;">🛡 Бессмертие</button>
@@ -1230,7 +1237,12 @@
       var rp = remotePlayers[id];
       html += '<div class="admin-player-row">';
       html += '<div class="admin-player-name">👤 ' + escapeHtml(rp.nickname || 'Игрок') + '</div>';
-      html += '<div style="display:flex; gap:4px; flex-wrap:wrap;">';
+      html += '<div style="display:flex;gap:5px;align-items:center;flex-wrap:wrap;margin:5px 0;">';
+      html += '<input id="adminCoins_' + id + '" type="number" min="1" max="100000000" value="100" aria-label="Монеты игроку" style="width:105px;padding:7px;border-radius:7px;border:1px solid #777;background:#202820;color:#fff;">';
+      html += '<button class="btn btn-small" data-player-action="giveCoins" data-player-id="' + id + '" style="min-width:auto;margin:0;padding:6px 9px;">🪙 Монеты</button>';
+      html += '<input id="adminExp_' + id + '" type="number" min="1" max="1000000000" value="100" aria-label="EXP игроку" style="width:105px;padding:7px;border-radius:7px;border:1px solid #777;background:#202820;color:#fff;">';
+      html += '<button class="btn btn-small" data-player-action="giveExp" data-player-id="' + id + '" style="min-width:auto;margin:0;padding:6px 9px;">⭐ EXP</button>';
+      html += '</div><div style="display:flex; gap:4px; flex-wrap:wrap;">';
       html += '<button class="btn btn-small" data-player-action="teleport" data-player-id="' + id + '" style="padding:6px 10px; font-size:12px; min-width:auto; margin:0; background:#2980b9; box-shadow:0 3px 0 #1a5070;">📍 К игроку</button>';
       html += '<button class="btn btn-small" data-player-action="teleportToMe" data-player-id="' + id + '" style="padding:6px 10px; font-size:12px; min-width:auto; margin:0; background:#27ae60; box-shadow:0 3px 0 #1a6a3a;">⬅ К админу</button>';
       html += '<button class="btn btn-small" data-player-action="coins" data-player-id="' + id + '" style="padding:6px 10px; font-size:12px; min-width:auto; margin:0; background:#e67e22; box-shadow:0 3px 0 #a05a10;">🪙 +100</button>';
@@ -1268,9 +1280,14 @@
     } else if (action === 'refillAmmo') { player.ammo=999;toast('🔋 Боезапас пополнен до 999');
     } else if (action === 'clearEnemies') { if(isCoopMode&&!isWorldHost){toast('Очистить NPC может только ведущий мира',true);return;}var removed=0;for(var cei=0;cei<enemies.length;cei++){if(enemies[cei].hp>0){enemies[cei].hp=0;handleEnemyDeath(enemies[cei]);sendEnemyState(enemies[cei]);removed++;}}toast('🧹 Устранено NPC: '+removed);
     } else if (action === 'clearBuilds') { playerWalls.length = 0; toast('🧹 Ваши стены убраны');
-    } else if (action === 'addCoins') {
-      if (isCoopMode && socket && socket.connected) { socket.emit('adminAction', { action:'giveCoins', targetId:mySocketId, amount:1000 }); }
-      else { apiRequest('/api/admin/grant-self', 'POST', { amount:1000 }).then(function(r){ applyServerProfile(r.profile); updateMenuInfo(); toast('+1000 монет'); }).catch(function(e){ toast(e.message, true); }); }
+    } else if (action === 'addCoins' || action === 'grantSelfCoins' || action === 'grantSelfExp') {
+      var expGrant = action === 'grantSelfExp';
+      var amountInput = document.getElementById(expGrant ? 'adminSelfExpAmount' : 'adminSelfCoinsAmount');
+      var grantAmount = Math.floor(Number(amountInput && amountInput.value));
+      var grantMax = expGrant ? 1000000000 : 100000000;
+      if (!Number.isSafeInteger(grantAmount) || grantAmount < 1 || grantAmount > grantMax) { toast('Введи число от 1 до ' + grantMax, true); return; }
+      if (isCoopMode && socket && socket.connected) socket.emit('adminAction', { action: expGrant ? 'giveExp' : 'giveCoins', targetId: mySocketId, amount: grantAmount });
+      else apiRequest(expGrant ? '/api/admin/grant-self-exp' : '/api/admin/grant-self', 'POST', { amount: grantAmount }).then(function(r){ applyServerProfile(r.profile); updateMenuInfo(); toast('Выдано: ' + grantAmount + (expGrant ? ' EXP' : ' монет')); }).catch(function(e){ toast(e.message, true); });
     } else if (action === 'teleport') {
       player.x = SPAWN_X; player.y = SPAWN_Y;
       camera.x = Math.max(0, Math.min(WORLD_W-W, player.x-W/2)); camera.y = Math.max(0, Math.min(WORLD_H-H, player.y-H/2));
@@ -1309,6 +1326,13 @@
       camera.x = Math.max(0, Math.min(WORLD_W-W, player.x-W/2));
       camera.y = Math.max(0, Math.min(WORLD_H-H, player.y-H/2));
       toast('Телепорт к ' + (target.nickname || 'игроку')); return;
+    }
+    if (action === 'giveCoins' || action === 'giveExp') {
+      var field = document.getElementById((action === 'giveExp' ? 'adminExp_' : 'adminCoins_') + targetId);
+      var amount = Math.floor(Number(field && field.value));
+      var max = action === 'giveExp' ? 1000000000 : 100000000;
+      if (!Number.isSafeInteger(amount) || amount < 1 || amount > max) { toast('Введи число от 1 до ' + max, true); return; }
+      socket.emit('adminAction', { action: action, targetId: targetId, amount: amount }); return;
     }
     if(action==='givePistol'||action==='giveVehicles'||action==='giveWood'){toast('Это действие пока не поддерживается сервером',true);return;}
     socket.emit('adminAction', { action: action === 'coins' ? 'giveCoins' : action, targetId: targetId, amount: 100 });
