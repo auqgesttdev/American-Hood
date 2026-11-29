@@ -1158,7 +1158,7 @@ io.on('connection', socket => {
           : fallback;
 
       const incomingDance = num(data.dance, 0, 6, p.dance || 0);
-      const incomingDanceUntil = incomingDance ? Math.min(Date.now()+10000, num(data.danceUntil, Date.now(), Date.now()+10000, Date.now())) : 0;
+      const incomingDanceUntil = incomingDance ? Math.min(Date.now()+5000, num(data.danceUntil, Date.now(), Date.now()+5000, Date.now())) : 0;
       const wasDancing = Number(p.danceUntil) > Date.now() || incomingDanceUntil > Date.now();
       if (!wasDancing) {
         p.x = num(data.x, 0, 10000, p.x);
