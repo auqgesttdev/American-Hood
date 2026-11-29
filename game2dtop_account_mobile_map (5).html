@@ -1514,7 +1514,7 @@
     else if (data.type === 'houseCrateLooted' && Number.isInteger(Number(data.buildingIndex)) && Number.isInteger(Number(data.crateIndex)) && buildings[Number(data.buildingIndex)] && buildings[Number(data.buildingIndex)].lootCrates && buildings[Number(data.buildingIndex)].lootCrates[Number(data.crateIndex)]) { var hc=buildings[Number(data.buildingIndex)].lootCrates[Number(data.crateIndex)];hc.looted=true;hc.respawnAt=Number(data.respawnAt)||Date.now()+90000; }
     else if (data.type === 'houseSearched' && Number.isInteger(i) && buildings[i]) buildings[i].searchedUntil = Number(data.searchedUntil) || Date.now()+DAY_CYCLE_DURATION*1000;
     else if (data.type === 'wallPlaced' && data.item && Number.isFinite(Number(data.item.x)) && Number.isFinite(Number(data.item.y))) playerWalls.push(data.item);
-    else if (data.type === 'wallDamaged' && Number.isInteger(i) && playerWalls[i]) { if(data.destroyed||Number(data.hp)<=0)playerWalls.splice(i,1);else playerWalls[i].hp=Math.max(0,Number(data.hp)||0); }
+    else if (data.type === 'wallDamaged') { var wallIndex=-1;if(Number.isFinite(Number(data.x))&&Number.isFinite(Number(data.y))){var nearestWallDistance=30;for(var wallFind=0;wallFind<playerWalls.length;wallFind++){var wallCandidate=playerWalls[wallFind],wallDistance=Math.hypot(wallCandidate.x-Number(data.x),wallCandidate.y-Number(data.y));if(wallDistance<nearestWallDistance){nearestWallDistance=wallDistance;wallIndex=wallFind;}}}if(wallIndex<0&&Number.isInteger(i)&&playerWalls[i])wallIndex=i;if(wallIndex>=0){if(data.destroyed||Number(data.hp)<=0){playerWalls.splice(wallIndex,1);toast('🧱 Стена разрушена');}else{playerWalls[wallIndex].hp=Math.max(0,Number(data.hp)||0);addParticles(playerWalls[wallIndex].x,playerWalls[wallIndex].y,'#c58a58',5,55);}} }
     else if (data.type === 'fishingCast' && Number.isFinite(Number(data.x)) && Number.isFinite(Number(data.y))) fishBobbers.push({x:Number(data.x),y:Number(data.y),waterX:Number(data.waterX),waterY:Number(data.waterY),createdAt:Date.now(),nickname:String(data.nickname||'Игрок')});
     else if (data.type === 'thrownItem' && data.item && Number.isFinite(Number(data.item.x)) && Number.isFinite(Number(data.item.y))) thrownItems.push(data.item);
     else if (data.type === 'smokeCloud' && data.item && Number.isFinite(Number(data.item.x)) && Number.isFinite(Number(data.item.y))) smokeClouds.push(data.item);
@@ -2065,8 +2065,8 @@
   }
   function requestWallDamage(index,damage,kind){
     if(isEmoteLocked())return;
-    if(isCoopMode&&socket&&socket.connected){socket.emit('wallDamageRequest',{index:index,damage:damage,kind:kind||'melee'});return;}
-    var w=playerWalls[index];if(!w)return;w.hp=Math.max(0,(Number(w.hp)||120)-damage);if(w.hp<=0){playerWalls.splice(index,1);toast('🧱 Стена сломана');}else toast('🪓 Стена повреждена · '+w.hp+' HP');
+    var w=playerWalls[index];if(!w)return;
+    if(isCoopMode&&socket&&socket.connected){socket.emit('wallDamageRequest',{index:index,x:w.x,y:w.y,damage:damage,kind:kind||'melee'});return;}w.hp=Math.max(0,(Number(w.hp)||120)-damage);if(w.hp<=0){playerWalls.splice(index,1);toast('🧱 Стена сломана');}else toast('🪓 Стена повреждена · '+w.hp+' HP');
   }
   function damageNearbyWall(damage){
     if(isEmoteLocked())return false;
@@ -3108,8 +3108,8 @@
 
   function drawCigaretteInHand(x, y, dir) {
     ctx.save();
-    ctx.translate(x + 10, y + 2);
-    ctx.rotate((Number(dir)||0)-0.28);
+    ctx.translate(x + 13, y - 11);
+    ctx.rotate((Number(dir)||0)-0.18);
     ctx.lineCap = 'round';
     ctx.strokeStyle = '#f2ead8'; ctx.lineWidth = 3;
     ctx.beginPath(); ctx.moveTo(-1, 0); ctx.lineTo(10, 0); ctx.stroke();
