@@ -67,6 +67,7 @@ const PUBLIC_SERVER_ROOM_ID = '__PUBLIC_SERVER__';
 const MAX_TOTAL_PLAYERS = 10;
 const MAX_ROOM_PLAYERS = 4;
 const userSockets = new Map();
+const reconnectStates = new Map();
 const loginAttempts = new Map();
 
 const SPAWN_SAFE_X = 5000;
@@ -404,6 +405,21 @@ function totalConnectedPlayers() {
   let total = 0;
   for (const room of rooms.values()) total += Object.keys(room.players || {}).length;
   return total;
+}
+
+function restoreReconnectPlayer(uid, roomId, basePlayer, socketId) {
+  const saved = reconnectStates.get(uid);
+  if (!saved) return { ...basePlayer, id: socketId, userId: uid };
+  reconnectStates.delete(uid);
+  if (saved.roomId !== roomId || saved.expiresAt < Date.now()) {
+    return { ...basePlayer, id: socketId, userId: uid };
+  }
+  return {
+    ...basePlayer, ...saved.player,
+    id: socketId, userId: uid,
+    nickname: basePlayer.nickname, skin: basePlayer.skin,
+    lastMeleeAt: 0, lastBulletAt: 0, lastPickupAt: 0, lastDriftMarkAt: 0
+  };
 }
 
 function detachFromRoom(socket) {
@@ -945,6 +961,10 @@ const server = http.createServer(async (req, res) => {
 });
 
 const io = new Server(server, {
+  // Более терпимый heartbeat для мобильных сетей и фонового режима Android.
+  pingInterval: 25000,
+  pingTimeout: 60000,
+  connectTimeout: 30000,
   cors: {
     origin: process.env.CORS_ORIGIN
       ? process.env.CORS_ORIGIN.split(',').map(x => x.trim())
@@ -1047,25 +1067,13 @@ io.on('connection', socket => {
       socket.join(roomId);
       socket.roomId = roomId;
 
-      room.players[socket.id] = {
-        id: socket.id,
-        userId: uid,
-        nickname: profile.nickname,
-        skin: profile.currentSkin,
-        x: SPAWN_SAFE_X,
-        y: SPAWN_SAFE_Y,
-        dir: 0,
-        hp: 100,
-        armor: 0,
-        alive: true,
-        moving: false,
-        smoking: false,
-        mounted: null,
-        selected: 0,
+      room.players[socket.id] = restoreReconnectPlayer(uid, roomId, {
+        nickname: profile.nickname, skin: profile.currentSkin,
+        x: SPAWN_SAFE_X, y: SPAWN_SAFE_Y, dir: 0, hp: 100, armor: 0,
+        alive: true, moving: false, smoking: false, mounted: null, selected: 0,
         dance: 0, danceUntil: 0, bikeStunt: false, bicycleStunt: false, driftActive: false,
-        lastMeleeAt: 0,
-        lastBulletAt: 0
-      };
+        lastMeleeAt: 0, lastBulletAt: 0
+      }, socket.id);
 
       if (!room.hostId) room.hostId = socket.id;
 
@@ -1117,13 +1125,13 @@ io.on('connection', socket => {
       }
       socket.join(PUBLIC_SERVER_ROOM_ID);
       socket.roomId = PUBLIC_SERVER_ROOM_ID;
-      room.players[socket.id] = {
-        id: socket.id, userId: uid, nickname: profile.nickname, skin: profile.currentSkin,
+      room.players[socket.id] = restoreReconnectPlayer(uid, PUBLIC_SERVER_ROOM_ID, {
+        nickname: profile.nickname, skin: profile.currentSkin,
         x: SPAWN_SAFE_X, y: SPAWN_SAFE_Y, dir: 0, hp: 100, armor: 0, alive: true,
         moving: false, smoking: false, mounted: null, selected: 0,
         dance: 0, danceUntil: 0, bikeStunt: false, bicycleStunt: false, driftActive: false,
         lastMeleeAt: 0, lastBulletAt: 0
-      };
+      }, socket.id);
       if (!room.hostId) room.hostId = socket.id;
       socket.emit('roomState', { players: room.players, hostId: room.hostId,
         worldState: room.worldState, worldRevision: room.worldRevision, spaceType: 'server' });
@@ -1179,10 +1187,8 @@ io.on('connection', socket => {
         }
       }
 
-      socket.to(socket.roomId).volatile.emit(
-        'playerMoved',
-        { ...p }
-      );
+      // Обычная доставка вместо volatile: важные координаты игроков не теряются при packet loss.
+      socket.to(socket.roomId).emit('playerMoved', { ...p });
     } catch (error) {
       console.error('playerUpdate error:', error);
     }
@@ -1723,7 +1729,17 @@ io.on('connection', socket => {
 
   socket.on('leaveRoom', () => detachFromRoom(socket));
 
-  socket.on('disconnect', () => {
+  socket.on('disconnect', reason => {
+    // Кратковременный обрыв мобильной сети не должен возвращать игрока на спавн.
+    if (reason !== 'io client disconnect' && socket.roomId) {
+      const room = rooms.get(socket.roomId);
+      const player = room && room.players[socket.id];
+      if (player) reconnectStates.set(uid, {
+        roomId: socket.roomId,
+        player: { ...player },
+        expiresAt: Date.now() + 90000
+      });
+    }
     detachFromRoom(socket);
 
     const set = userSockets.get(uid);
