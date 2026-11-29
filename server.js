@@ -1985,7 +1985,7 @@ io.on('connection', socket => {
       if (data.action === 'toggleCat') {
         const room = socket.roomId && rooms.get(socket.roomId);
         const ownerPlayer = room && room.players[socket.id];
-        if (!room || !ownerPlayer || !ownerPlayer.isAdmin) return socket.emit('adminError', { message:'Кошку может добавлять только администратор в кооперативе' });
+        if (!room || !ownerPlayer || ownerPlayer.userId !== uid) return socket.emit('adminError', { message:'Сначала войдите на общий сервер или в комнату' });
         if (room.pet && room.pet.type === 'cat') {
           if (room.pet.ownerUserId !== uid) return socket.emit('adminError', { message:'В этой комнате уже есть питомец другого администратора' });
           room.pet = null;
