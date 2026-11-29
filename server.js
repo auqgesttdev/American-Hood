@@ -1427,6 +1427,7 @@ io.on('connection', socket => {
       p.hp = num(data.hp, 0, 100, p.hp);
       p.armor = num(data.armor, 0, 100, p.armor || 0);
       p.alive = p.hp > 0;
+      if(p.hp>0)p.deathReported=false;
       p.dir = num(data.dir, -Math.PI * 2, Math.PI * 2, p.dir);
       p.moving = !wasDancing && data.moving === true;
       p.smoking = data.smoking === true;
@@ -1883,22 +1884,43 @@ io.on('connection', socket => {
     }
   });
 
-  // Смерть от NPC рассчитывается клиентом; сервер синхронизирует её для комнаты.
+  // Фиксируем смерть один раз, даже если alive уже сброшен событием npcDamage/playerDamage.
   socket.on('playerDeath', data => {
     if (!socket.roomId) return;
-
     const room = rooms.get(socket.roomId);
     const player = room && room.players[socket.id];
-
-    if (!player || !player.alive || player.hp <= 0) return;
-
+    if (!player || player.deathReported || (player.alive && Number(player.hp)>0)) return;
     player.hp = 0;
     player.alive = false;
-
+    player.deathReported = true;
+    const cause = cleanCause(data && data.cause);
     broadcastPlayer(socket.roomId, player);
+    sendKillFeed(socket.roomId,'☠ '+player.nickname+' погиб ('+cause+')');
+  });
 
-    sendKillFeed(socket.roomId,
-      '☠ ' + player.nickname + ' погиб (' + cleanCause(data && data.cause) + ')');
+  // Возрождение не переподключает сокет и не меняет комнату: игрок остаётся в том же мире.
+  socket.on('playerRespawn', () => {
+    if (!socket.roomId) return;
+    const room = rooms.get(socket.roomId);
+    const player = room && room.players[socket.id];
+    if (!player || (player.alive && Number(player.hp)>0)) return;
+    const now = Date.now();
+    if(now-Number(player.lastRespawnAt||0)<1000)return;
+    player.lastRespawnAt=now;
+    player.x=SPAWN_SAFE_X;
+    player.y=SPAWN_SAFE_Y;
+    player.hp=100;
+    player.armor=0;
+    player.alive=true;
+    player.moving=false;
+    player.smoking=false;
+    player.mounted=null;
+    player.selected=0;
+    player.dance=0;
+    player.danceUntil=0;
+    player.deathReported=false;
+    broadcastPlayer(socket.roomId,player);
+    socket.emit('playerRespawned',{x:SPAWN_SAFE_X,y:SPAWN_SAFE_Y,hp:100,armor:0});
   });
 
   // В кооперативе ведущий сообщает о смерти NPC; EXP начисляется всей комнате.
