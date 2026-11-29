@@ -293,6 +293,29 @@
 @media(max-height:460px) and (orientation:landscape){.inventory-window{max-height:94dvh;padding:9px}.inventory-head{padding-bottom:7px}.inventory-head p{display:none}.inventory-section-title{margin:8px 2px}.bag-item{min-height:78px;padding:5px}.bag-icon{font-size:23px;line-height:25px}}
 #gameContainer:not(.playing) #inventoryOpenBtn{display:none}
 </style>
+
+<style id="wall-controls-mobile-fix">
+/* Строительство: показываем переключатели только в режиме стены */
+#gameContainer.wall-build-mode #mobileActions .wall-orient-btn{display:flex!important;}
+#gameContainer:not(.wall-build-mode) #mobileActions .wall-orient-btn{display:none!important;}
+@media (pointer:coarse),(max-width:800px){
+  #mobileActions{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;width:min(174px,46vw)!important;gap:6px!important;right:9px!important;bottom:calc(82px + env(safe-area-inset-bottom))!important;justify-items:stretch!important;align-items:stretch!important;}
+  #mobileActions button{width:100%!important;height:50px!important;min-width:0!important;border-radius:13px!important;font-size:17px!important;padding:2px!important;}
+  #mobileActions small{font-size:8px!important;line-height:10px!important;white-space:nowrap;}
+  #mobileActions .wall-orient-btn{height:46px!important;font-size:19px!important;border-radius:11px!important;}
+}
+@media(max-width:370px){
+  #mobileActions{width:min(150px,45vw)!important;right:7px!important;bottom:calc(76px + env(safe-area-inset-bottom))!important;gap:4px!important;}
+  #mobileActions button{height:45px!important;font-size:15px!important;}
+  #mobileActions .wall-orient-btn{height:43px!important;font-size:17px!important;}
+  #mobileActions small{font-size:7px!important;line-height:9px!important;}
+}
+@media (orientation:landscape) and (max-height:520px){
+  #mobileActions{width:156px!important;right:8px!important;bottom:calc(56px + env(safe-area-inset-bottom))!important;gap:4px!important;}
+  #mobileActions button{height:40px!important;font-size:14px!important;}
+  #mobileActions .wall-orient-btn{height:38px!important;font-size:16px!important;}
+}
+</style>
 </head>
 <body>
 <div id="gameContainer">
@@ -1960,7 +1983,7 @@
     if(selected){var names=['Бита','Пистолет','Дым','Транспорт','Строительство','Гранаты','Молотов'];selected.textContent=names[inventory.selected]||'—';}
   }
   function selectInventorySlot(n) {
-    if(n===2){inventory.selected=2;inventory.mounted=null;player.hasRifle=false;refreshInventoryUI();document.getElementById('gameContainer').classList.add('smoking-selected');toast('💨 Зажми кнопку затяжки');return;}
+    if(n===2){inventory.selected=2;inventory.mounted=null;player.hasRifle=false;refreshInventoryUI();document.getElementById('gameContainer').classList.add('smoking-selected');syncWallBuildControls();toast('💨 Зажми кнопку затяжки');return;}
     if(n===5&&inventory.grenades<1){toast('Гранаты можно найти в домах',true);return;}
     if(n===6&&inventory.molotovs<1){toast('Коктейли Молотова можно найти в домах',true);return;}
     if(n===1&&!inventory.pistol){toast('Пистолет пока не найден',true);return;}
@@ -1971,6 +1994,7 @@
     else if(n===4){inventory.selected=4;inventory.mounted=null;player.hasRifle=false;toast('Строительство: нажми кнопку стены или B');}
     else if(n===5||n===6){inventory.selected=n;inventory.mounted=null;player.hasRifle=false;toast(n===5?'Выбрана граната':'Выбран коктейль Молотова');}
     refreshInventoryUI();
+    syncWallBuildControls();
   }
   var smokePressStarted = 0, smokePressTimer = null;
   function useCigarette(heldSeconds){
@@ -2046,8 +2070,16 @@
     var best=-1,bd=player.r+48;for(var i=0;i<playerWalls.length;i++){var w=playerWalls[i],d=Math.hypot(w.x-player.x,w.y-player.y);if(d<bd){var a=Math.atan2(w.y-player.y,w.x-player.x),diff=Math.abs(Math.atan2(Math.sin(a-player.dir),Math.cos(a-player.dir)));if(diff<1.15){bd=d;best=i;}}}if(best>=0){requestWallDamage(best,damage,'melee');return true;}return false;
   }
   var wallPlacementAngle=Math.PI/2;
+  function syncWallBuildControls(){
+    var game=document.getElementById('gameContainer');
+    if(game)game.classList.toggle('wall-build-mode',currentScreen==='game'&&player.hp>0&&!inventory.mounted&&inventory.selected===4);
+    var horizontal=document.getElementById('wallHorizontalBtn'),vertical=document.getElementById('wallVerticalBtn');
+    if(horizontal)horizontal.classList.toggle('active',wallPlacementAngle===0);
+    if(vertical)vertical.classList.toggle('active',wallPlacementAngle!==0);
+  }
   function setWallPlacementAngle(angle){
     wallPlacementAngle=angle===0?0:Math.PI/2;
+    syncWallBuildControls();
     var horizontal=document.getElementById('wallHorizontalBtn'),vertical=document.getElementById('wallVerticalBtn');
     if(horizontal)horizontal.classList.toggle('active',wallPlacementAngle===0);
     if(vertical)vertical.classList.toggle('active',wallPlacementAngle!==0);
@@ -2807,10 +2839,12 @@
       var wallPreview=getWallPlacementPreview();
       if(wallPreview&&inView(wallPreview.x,wallPreview.y,70)){
         var canBuildPreview=wallPreview.valid&&(inventory.wood>=3||adminState.freeBuild);
-        ctx.save();ctx.translate(wallPreview.x,wallPreview.y);ctx.rotate(wallPreview.angle);ctx.globalAlpha=.58;
-        ctx.fillStyle=canBuildPreview?'#8cff9a':'#ff7777';ctx.fillRect(-29,-8,58,16);
-        ctx.strokeStyle=canBuildPreview?'#d8ffe0':'#ffe0e0';ctx.lineWidth=2;ctx.setLineDash([5,3]);ctx.strokeRect(-29,-8,58,16);ctx.setLineDash([]);
-        ctx.globalAlpha=1;ctx.fillStyle=canBuildPreview?'#baffc2':'#ffb0a8';ctx.font='bold 11px sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(canBuildPreview?'СТЕНА':'НЕЛЬЗЯ',0,-20);ctx.restore();
+        ctx.save();ctx.translate(wallPreview.x,wallPreview.y);ctx.rotate(wallPreview.angle);ctx.globalAlpha=.9;
+        ctx.fillStyle='rgba(0,0,0,.72)';ctx.fillRect(-39,-15,78,30);
+        ctx.fillStyle=canBuildPreview?'#65ff83':'#ff4f55';ctx.fillRect(-36,-12,72,24);
+        ctx.strokeStyle=canBuildPreview?'#eaffed':'#fff0f0';ctx.lineWidth=3;ctx.setLineDash([7,3]);ctx.strokeRect(-36,-12,72,24);ctx.setLineDash([]);
+        ctx.globalAlpha=1;ctx.strokeStyle='#ffffff';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(-44,0);ctx.lineTo(44,0);ctx.moveTo(0,-20);ctx.lineTo(0,20);ctx.stroke();
+        ctx.fillStyle='#fff';ctx.font='bold 12px sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.shadowColor='#000';ctx.shadowBlur=5;ctx.fillText(canBuildPreview?'ПРЕДПРОСМОТР СТЕНЫ':'МЕСТО ЗАНЯТО',0,-29);ctx.restore();
       }
     }
     for (var i = 0; i < chests.length; i++) {
@@ -3221,6 +3255,7 @@
   window.addEventListener('keyup', function(e) { keys[e.key.toLowerCase()] = false; });
 
   loadSave();
+  syncWallBuildControls();
   applyChatVisibility();
   refreshInventoryUI();
   resize();
