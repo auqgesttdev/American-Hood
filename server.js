@@ -94,7 +94,6 @@ const WORLD_LIST_LIMITS = {
   armors: 80,
   vehicles: 100,
   playerWalls: 250,
-  driftMarks: 60,
   thrownItems: 120,
   firePatches: 100,
   smokeClouds: 160,
@@ -418,7 +417,6 @@ function restoreReconnectPlayer(uid, roomId, basePlayer, socketId) {
     ...basePlayer, ...saved.player,
     id: socketId, userId: uid,
     nickname: basePlayer.nickname, skin: basePlayer.skin,
-    lastMeleeAt: 0, lastBulletAt: 0, lastPickupAt: 0, lastDriftMarkAt: 0
   };
 }
 
@@ -1072,7 +1070,7 @@ io.on('connection', socket => {
         nickname: profile.nickname, skin: profile.currentSkin,
         x: SPAWN_SAFE_X, y: SPAWN_SAFE_Y, dir: 0, hp: 100, armor: 0,
         alive: true, moving: false, smoking: false, mounted: null, selected: 0,
-        dance: 0, danceUntil: 0, bikeStunt: false, bicycleStunt: false, driftActive: false,
+        dance: 0, danceUntil: 0, bikeStunt: false, bicycleStunt: false,
         lastMeleeAt: 0, lastBulletAt: 0
       }, socket.id);
 
@@ -1130,7 +1128,7 @@ io.on('connection', socket => {
         nickname: profile.nickname, skin: profile.currentSkin,
         x: SPAWN_SAFE_X, y: SPAWN_SAFE_Y, dir: 0, hp: 100, armor: 0, alive: true,
         moving: false, smoking: false, mounted: null, selected: 0,
-        dance: 0, danceUntil: 0, bikeStunt: false, bicycleStunt: false, driftActive: false,
+        dance: 0, danceUntil: 0, bikeStunt: false, bicycleStunt: false,
         lastMeleeAt: 0, lastBulletAt: 0
       }, socket.id);
       if (!room.hostId) room.hostId = socket.id;
@@ -1175,7 +1173,6 @@ io.on('connection', socket => {
       p.danceUntil = p.dance ? Math.min(Date.now()+7000, num(data.danceUntil, Date.now(), Date.now()+7000, Date.now())) : 0;
       p.bikeStunt = data.bikeStunt === true && p.mounted === 'bike';
       p.bicycleStunt = data.bicycleStunt === true && p.mounted === 'bicycle';
-      p.driftActive = data.driftActive === true && p.mounted === 'car';
 
       for (const other of Object.values(room.players)) {
         if (other.id === p.id || !other.alive) continue;
@@ -1348,16 +1345,8 @@ io.on('connection', socket => {
       const room = rooms.get(socket.roomId);
       if (!room || !room.players[socket.id]) return;
       const allowed = new Set(['treeCut','vehicleFound','chestOpened','houseSearched',
-        'wallPlaced','thrownItem','coinCollected','medkitCollected','enemyState','smokeCloud','playerBullet','playerMelee','houseCrateLooted','driftMark']);
+        'wallPlaced','thrownItem','coinCollected','medkitCollected','enemyState','smokeCloud','playerBullet','playerMelee','houseCrateLooted']);
       if (!allowed.has(data.type)) return;
-      if(data.type==='driftMark'){
-        const player=room.players[socket.id],item=data.item||{},now=Date.now();
-        if(!player||!player.alive||player.mounted!=='car'||!player.driftActive||!player.moving)return;
-        if(now-(player.lastDriftMarkAt||0)<240)return;
-        const x=Number(item.x),y=Number(item.y),dir=Number(item.dir);
-        if(!Number.isFinite(x)||!Number.isFinite(y)||!Number.isFinite(dir)||Math.hypot(x-player.x,y-player.y)>85)return;
-        player.lastDriftMarkAt=now;data={type:'driftMark',item:{x,y,dir,createdAt:now}};
-      }
       const encoded = JSON.stringify(data);
       if (!encoded || Buffer.byteLength(encoded, 'utf8') > 8000) return;
       io.to(socket.roomId).emit('worldAction', { ...data, actorId: socket.id });
@@ -1647,7 +1636,6 @@ io.on('connection', socket => {
         target.mounted = null;
         target.bikeStunt = false;
         target.bicycleStunt = false;
-        target.driftActive = false;
         targetSocket.emit('adminTeleport', { x: target.x, y: target.y });
         broadcastPlayer(socket.roomId, target);
         return;
