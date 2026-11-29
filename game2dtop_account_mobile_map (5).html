@@ -1587,6 +1587,7 @@
     var raw=String(lastDamageCause||'неизвестная причина');
     if(raw.indexOf('player|')===0){var parts=raw.split('|');return 'Убит игроком: '+(parts[1]||'неизвестный игрок')+(parts[2]?' · '+parts[2]:'');}
     if(/курен/i.test(raw))return 'Смерть от курения';
+    if(/молн/i.test(raw))return 'Погиб от удара молнии';
     if(/босс/i.test(raw))return 'Убит боссом';
     if(/пистолета бота/i.test(raw))return 'Убит ботом из пистолета';
     if(/бот/i.test(raw))return 'Убит ботом'+(raw==='бот'?'':' · '+raw);
@@ -1749,6 +1750,11 @@
       addChatMessage(msg.nickname, msg.text);
       addChatFeed(msg.nickname, msg.text);
     });
+    socket.on('environmentEffect', function(data) {
+      if(!data||data.type!=='lightning'||data.targetId===mySocketId)return;
+      var ex=Number(data.x),ey=Number(data.y);
+      if(Number.isFinite(ex)&&Number.isFinite(ey)){addParticles(ex,ey,'#fff3a6',24,230);addParticles(ex,ey,'#f5d76e',14,150);}
+    });
     socket.on('playerDamaged', function(data) {
       if (data.targetId === mySocketId) {
         player.hp = Math.max(0, Number(data.hp) || 0); player.armor=Math.max(0,Math.min(100,Number(data.armor)||0));
@@ -1875,7 +1881,7 @@
       lakes: lakes, enemies: enemies, trees: trees, bushes: bushes, chests: chests, fishBobbers: fishBobbers,
       groundCoins: groundCoins, medkits: medkits, armors: armors, vehicles: vehicles,
       playerWalls: playerWalls, thrownItems: thrownItems,
-      firePatches: firePatches, smokeClouds: smokeClouds,
+      firePatches: firePatches, smokeClouds: smokeClouds, bloodPools: bloodPools,
       buildings: buildings, enemyBullets: enemyBullets,
       dayPhase: dayPhase, currentWeather: currentWeather,
       weatherTimer: weatherTimer, weatherDuration: weatherDuration
@@ -1889,6 +1895,7 @@
     if (Array.isArray(data.bushes)) bushes = data.bushes;
     if (Array.isArray(data.chests)) chests = data.chests;
     if (Array.isArray(data.fishBobbers)) fishBobbers = data.fishBobbers.filter(function(b){return b&&Number.isFinite(Number(b.x))&&Number.isFinite(Number(b.y))&&Date.now()-Number(b.createdAt||0)<20000;});
+    if (Array.isArray(data.bloodPools)) bloodPools = data.bloodPools.filter(function(b){return b&&Number.isFinite(Number(b.x))&&Number.isFinite(Number(b.y))&&Date.now()-Number(b.createdAt||0)<5000;}).slice(-40);
     if (Array.isArray(data.groundCoins)) groundCoins = data.groundCoins;
     if (Array.isArray(data.medkits)) medkits = data.medkits;
     if (Array.isArray(data.armors)) armors = data.armors;
@@ -2309,7 +2316,7 @@
     smokeClouds.push(smokeCloud);
     sendWorldAction('smokeCloud',{item:smokeCloud});
     addParticles(sx,sy,'#cbd2d0',Math.round(14+duration*10),Math.round(35+duration*48));
-    if(Math.random()<0.375){if(!adminState.godMode){lastDamageCause='курения';applyLocalDamage(10);player.damageFlash=.35;playDamage();}toast(adminState.godMode?'💨 Затяжка · урон отключён':'⚠️ Не повезло: -10 HP от курения',!adminState.godMode);}
+    if(Math.random()<0.375){if(!adminState.godMode){lastDamageCause='курения';if(isCoopMode&&socket&&socket.connected){player.hp=Math.max(0,player.hp-10);socket.emit('environmentDamage',{kind:'smoking'});}else applyLocalDamage(10);player.damageFlash=.35;playDamage();}toast(adminState.godMode?'💨 Затяжка · урон отключён':'⚠️ Не повезло: -10 HP от курения',!adminState.godMode);}
     else toast('💨 Затяжка · '+duration.toFixed(1)+' сек.');
   }
   function startSmokeHold(){
@@ -2686,6 +2693,7 @@
           player.damageFlash = 0.55;
           addParticles(player.x, player.y, '#fff3a6', 24, 230);
           addParticles(player.x, player.y, '#f5d76e', 14, 150);
+          if(isCoopMode&&socket&&socket.connected)socket.emit('environmentDamage',{kind:'lightning'});
           playDamage();
           toast('⚡ В вас ударила молния: -50 HP', true);
         }
