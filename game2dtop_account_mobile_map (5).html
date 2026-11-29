@@ -3366,7 +3366,7 @@
   var smokeBtn=document.getElementById('smokeHoldButton');
   smokeBtn.addEventListener('pointerdown',function(e){e.preventDefault();smokeBtn.setPointerCapture&&smokeBtn.setPointerCapture(e.pointerId);startSmokeHold();});
   ['pointerup','pointercancel','lostpointercapture'].forEach(function(ev){smokeBtn.addEventListener(ev,function(){endSmokeHold();});});
-  document.querySelectorAll('#inventoryBar .inv-slot').forEach(function(btn){btn.addEventListener('pointerdown',function(e){e.preventDefault();selectInventorySlot(Number(btn.getAttribute('data-slot')));});});
+  document.querySelectorAll('#inventoryBar .inv-slot').forEach(function(btn){btn.addEventListener('click',function(e){e.preventDefault();selectInventorySlot(Number(btn.getAttribute('data-slot')));});});
   document.getElementById('miniMapToggle').addEventListener('click',function(){document.getElementById('fullMapOverlay').classList.add('active');paintMap(document.getElementById('fullMapCanvas'),true);});
   document.getElementById('closeFullMap').addEventListener('click',function(){document.getElementById('fullMapOverlay').classList.remove('active');});
   document.getElementById('fullMapOverlay').addEventListener('click',function(e){if(e.target===this)this.classList.remove('active');});
