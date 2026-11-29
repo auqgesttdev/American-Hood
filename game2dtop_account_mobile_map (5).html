@@ -748,7 +748,7 @@
   var enemies = [], trees = [], bushes = [], chests = [], bullets = [];
   var grasses = [], flowers = [], rocks = [], buildings = [];
   var groundCoins = [], medkits = [], armors = [], floatTexts = [], particles = [];
-  var vehicles = [], playerWalls = [], enemyBullets = [], driftMarks = [];
+  var vehicles = [], playerWalls = [], enemyBullets = [];
   var lakes = [], fishBobbers = [], lastFishingAt = 0;
   var fishingGame = null, fishingControls = {left:false,right:false};
   var shops = [{id:'west',name:'Западный магазин',icon:'🏪',x:2100,y:2500},{id:'east',name:'Восточный магазин',icon:'🛍️',x:7900,y:2500},{id:'south',name:'Южный магазин',icon:'🏬',x:5000,y:8200}];
@@ -1259,7 +1259,7 @@
       rp.mounted = data.mounted === 'bike' || data.mounted === 'bicycle' || data.mounted === 'car' ? data.mounted : null;
       rp.selected = Number(data.selected) || 0;
       rp.dance = Number(data.dance)||0; rp.danceUntil=Number(data.danceUntil)||0;
-      rp.bikeStunt=!!data.bikeStunt; rp.bicycleStunt=!!data.bicycleStunt; rp.driftActive=!!data.driftActive;
+      rp.bikeStunt=!!data.bikeStunt; rp.bicycleStunt=!!data.bicycleStunt;
       rp.lastSeen = Date.now();
     });
     socket.on('chatMessage', function(msg) {
@@ -1329,7 +1329,6 @@
     else if (data.type === 'wallPlaced' && data.item && Number.isFinite(Number(data.item.x)) && Number.isFinite(Number(data.item.y))) playerWalls.push(data.item);
     else if (data.type === 'wallDamaged' && Number.isInteger(i) && playerWalls[i]) { if(data.destroyed||Number(data.hp)<=0)playerWalls.splice(i,1);else playerWalls[i].hp=Math.max(0,Number(data.hp)||0); }
     else if (data.type === 'fishingCast' && Number.isFinite(Number(data.x)) && Number.isFinite(Number(data.y))) fishBobbers.push({x:Number(data.x),y:Number(data.y),waterX:Number(data.waterX),waterY:Number(data.waterY),createdAt:Date.now(),nickname:String(data.nickname||'Игрок')});
-    else if (data.type === 'driftMark' && data.item && Number.isFinite(Number(data.item.x)) && Number.isFinite(Number(data.item.y))) { driftMarks.push({x:Number(data.item.x),y:Number(data.item.y),dir:Number(data.item.dir)||0,createdAt:Date.now()});if(driftMarks.length>90)driftMarks.shift(); }
     else if (data.type === 'thrownItem' && data.item && Number.isFinite(Number(data.item.x)) && Number.isFinite(Number(data.item.y))) thrownItems.push(data.item);
     else if (data.type === 'smokeCloud' && data.item && Number.isFinite(Number(data.item.x)) && Number.isFinite(Number(data.item.y))) smokeClouds.push(data.item);
     else if (data.type === 'playerBullet' && data.item && Number.isFinite(Number(data.item.x)) && Number.isFinite(Number(data.item.y))) remoteBullets.push(Object.assign({},data.item,{life:Number(data.item.life)||1.5}));
@@ -1371,7 +1370,7 @@
     return {
       lakes: lakes, enemies: enemies, trees: trees, bushes: bushes, chests: chests,
       groundCoins: groundCoins, medkits: medkits, armors: armors, vehicles: vehicles,
-      playerWalls: playerWalls, thrownItems: thrownItems, driftMarks: driftMarks,
+      playerWalls: playerWalls, thrownItems: thrownItems,
       firePatches: firePatches, smokeClouds: smokeClouds,
       buildings: buildings, enemyBullets: enemyBullets,
       dayPhase: dayPhase, currentWeather: currentWeather,
@@ -1390,7 +1389,6 @@
     if (Array.isArray(data.armors)) armors = data.armors;
     if (Array.isArray(data.vehicles)) vehicles = data.vehicles;
     if (Array.isArray(data.playerWalls)) playerWalls = data.playerWalls;
-    if (Array.isArray(data.driftMarks)) driftMarks = data.driftMarks.slice(-60);
 
     if (Array.isArray(data.thrownItems)) thrownItems = data.thrownItems;
     if (Array.isArray(data.firePatches)) firePatches = data.firePatches;
@@ -1781,7 +1779,7 @@
     if(n===3&&(inventory.bike+inventory.car+inventory.bicycle)<1){toast('Транспорт пока не найден',true);return;}
     if(n===0){inventory.selected=0;inventory.mounted=null;player.hasRifle=false;toast('Выбрана бита');}
     else if(n===1){inventory.selected=1;inventory.mounted=null;player.hasRifle=true;player.ammo=Math.max(player.ammo,1);toast('Выбран пистолет');}
-    else if(n===3){inventory.selected=3;player.hasRifle=false;var ownedTypes=[];if(inventory.bike>0)ownedTypes.push('bike');if(inventory.bicycle>0)ownedTypes.push('bicycle');if(inventory.car>0)ownedTypes.push('car');if(inventory.mounted){var currentIndex=ownedTypes.indexOf(inventory.mounted);if(ownedTypes.length>1){inventory.mounted=ownedTypes[(currentIndex+1)%ownedTypes.length];toast('Транспорт: '+(inventory.mounted==='bicycle'?'велосипед':inventory.mounted==='bike'?'мотоцикл':'машина'));}else{inventory.mounted=null;player.bikeStunt=false;player.bicycleStunt=false;player.driftActive=false;toast('Вы вышли из транспорта');}}else{var type=ownedTypes.indexOf(inventory.lastFoundVehicle)>=0?inventory.lastFoundVehicle:(ownedTypes[0]||null);inventory.mounted=type;if(type)toast('Вы сели: '+(type==='bicycle'?'велосипед':type==='bike'?'мотоцикл':'машина'));}}
+    else if(n===3){inventory.selected=3;player.hasRifle=false;var ownedTypes=[];if(inventory.bike>0)ownedTypes.push('bike');if(inventory.bicycle>0)ownedTypes.push('bicycle');if(inventory.car>0)ownedTypes.push('car');if(inventory.mounted){var currentIndex=ownedTypes.indexOf(inventory.mounted);if(ownedTypes.length>1){inventory.mounted=ownedTypes[(currentIndex+1)%ownedTypes.length];toast('Транспорт: '+(inventory.mounted==='bicycle'?'велосипед':inventory.mounted==='bike'?'мотоцикл':'машина'));}else{inventory.mounted=null;player.bikeStunt=false;player.bicycleStunt=false;toast('Вы вышли из транспорта');}}else{var type=ownedTypes.indexOf(inventory.lastFoundVehicle)>=0?inventory.lastFoundVehicle:(ownedTypes[0]||null);inventory.mounted=type;if(type)toast('Вы сели: '+(type==='bicycle'?'велосипед':type==='bike'?'мотоцикл':'машина'));}}
     else if(n===4){inventory.selected=4;inventory.mounted=null;player.hasRifle=false;toast('Строительство: нажми кнопку стены или B');}
     else if(n===5||n===6){inventory.selected=n;inventory.mounted=null;player.hasRifle=false;toast(n===5?'Выбрана граната':'Выбран коктейль Молотова');}
     refreshInventoryUI();
@@ -1917,16 +1915,14 @@
     for(var si=smokeClouds.length-1;si>=0;si--)if(Date.now()-smokeClouds[si].created>smokeClouds[si].life*1000)smokeClouds.splice(si,1);
     if(inventory.interactCooldown<=0 && player.hp>0) interactWorld(true);
     if(keys['b']&&inventory.actionCooldown<=0){placeBuildWall();inventory.actionCooldown=.35;}
-    if(keys['v']&&inventory.actionCooldown<=0){if(inventory.mounted){inventory.mounted=null;player.driftActive=false;player.bikeStunt=false;player.bicycleStunt=false;toast('Вы вышли из транспорта');}else{var ownedTypes=[];if(inventory.bike>0)ownedTypes.push('bike');if(inventory.bicycle>0)ownedTypes.push('bicycle');if(inventory.car>0)ownedTypes.push('car');inventory.mounted=ownedTypes.indexOf(inventory.lastFoundVehicle)>=0?inventory.lastFoundVehicle:(ownedTypes[0]||null);if(inventory.mounted)toast('Вы сели: '+(inventory.mounted==='bicycle'?'велосипед':inventory.mounted==='bike'?'мотоцикл':'машина'));}inventory.actionCooldown=.35;}
+    if(keys['v']&&inventory.actionCooldown<=0){if(inventory.mounted){inventory.mounted=null;player.bikeStunt=false;player.bicycleStunt=false;toast('Вы вышли из транспорта');}else{var ownedTypes=[];if(inventory.bike>0)ownedTypes.push('bike');if(inventory.bicycle>0)ownedTypes.push('bicycle');if(inventory.car>0)ownedTypes.push('car');inventory.mounted=ownedTypes.indexOf(inventory.lastFoundVehicle)>=0?inventory.lastFoundVehicle:(ownedTypes[0]||null);if(inventory.mounted)toast('Вы сели: '+(inventory.mounted==='bicycle'?'велосипед':inventory.mounted==='bike'?'мотоцикл':'машина'));}inventory.actionCooldown=.35;}
     if(inventory.mounted==='bike')player.speed=390;
     else if(inventory.mounted==='bicycle')player.speed=340;
     else if(inventory.mounted==='car')player.speed=460;
     else player.speed=165;
     updateMobileVehicleAction();updateMobileFishingAction();
     if(keys['f']&&inventory.actionCooldown<=0){startFishing();inventory.actionCooldown=.6;}
-    if(inventory.mounted==='car'&&player.driftActive&&player.isMoving&&Date.now()-(player.lastDriftMarkAt||0)>320){var movedSinceMark=Math.hypot(player.x-(player.lastDriftMarkX||player.x),player.y-(player.lastDriftMarkY||player.y));if(movedSinceMark>=8){player.lastDriftMarkAt=Date.now();player.lastDriftMarkX=player.x;player.lastDriftMarkY=player.y;var mark={x:player.x-Math.cos(player.dir)*17,y:player.y-Math.sin(player.dir)*17,dir:player.dir,createdAt:now};driftMarks.push(mark);if(driftMarks.length>60)driftMarks.shift();sendWorldAction('driftMark',{item:mark});}}
-    for(var dci=driftMarks.length-1;dci>=0;dci--)if(now-driftMarks[dci].createdAt>=5000)driftMarks.splice(dci,1);
-    if(adminState.speedBoost)player.speed*=2;
+        if(adminState.speedBoost)player.speed*=2;
     for(var wi=playerWalls.length-1;wi>=0;wi--){
       var w=playerWalls[wi];
       if(Math.hypot(w.x-player.x,w.y-player.y)>WORLD_W)playerWalls.splice(wi,1);
@@ -1936,7 +1932,7 @@
     player.x = WORLD_W/2; player.y = WORLD_H/2;
     player.hp = player.maxHp; player.armor=0;
     player.hasRifle = false; player.ammo = 0;
-    inventory.pistol=false; inventory.bike=save.ownedVehicles.indexOf('bike')!==-1?1:0; inventory.bicycle=save.ownedVehicles.indexOf('bicycle')!==-1?1:0; inventory.car=save.ownedVehicles.indexOf('car')!==-1?1:0; inventory.wood=0;inventory.grenades=0;inventory.molotovs=0;thrownItems=[];firePatches=[];driftMarks=[]; inventory.cigarette=true; inventory.smokeStreak=0; inventory.lastSmokeAt=0; inventory.lastFoundVehicle='car'; inventory.selected=0; smokeClouds=[]; inventory.mounted=null; player.driftActive=false;player.bikeStunt=false;player.bicycleStunt=false;enemyBullets=[]; refreshInventoryUI();
+    inventory.pistol=false; inventory.bike=save.ownedVehicles.indexOf('bike')!==-1?1:0; inventory.bicycle=save.ownedVehicles.indexOf('bicycle')!==-1?1:0; inventory.car=save.ownedVehicles.indexOf('car')!==-1?1:0; inventory.wood=0;inventory.grenades=0;inventory.molotovs=0;thrownItems=[];firePatches=[]; inventory.cigarette=true; inventory.smokeStreak=0; inventory.lastSmokeAt=0; inventory.lastFoundVehicle='car'; inventory.selected=0; smokeClouds=[]; inventory.mounted=null; player.bikeStunt=false;player.bicycleStunt=false;enemyBullets=[]; refreshInventoryUI();
     player.dir = 0; player.visualDir = 0;
     player.attackCooldown = 0; player.interactCooldown = 0;
     player.meleeAnim = 0; player.muzzleFlash = 0; player.damageFlash = 0;
@@ -1950,6 +1946,12 @@
     spawnBoss();
     camera.x = Math.max(0, Math.min(WORLD_W - W, player.x - W/2));
     camera.y = Math.max(0, Math.min(WORLD_H - H, player.y - H/2));
+  }
+  function projectileHitsBuilding(x1,y1,x2,y2){
+    var dx=x2-x1,dy=y2-y1,dist=Math.hypot(dx,dy),steps=Math.max(1,Math.ceil(dist/8));
+    for(var si=1;si<=steps;si++){var t=si/steps;if(collidesWithBuilding(x1+dx*t,y1+dy*t,3))return true;}
+    for(var wi=0;wi<playerWalls.length;wi++){var wall=playerWalls[wi];if(Math.hypot(x2-wall.x,y2-wall.y)<28)return true;}
+    return false;
   }
   function collidesWithBuilding(x, y, radius) {
     if(isInLake(x,y,radius||0))return true;
@@ -2246,7 +2248,7 @@
         smokeFaceLevel: Math.max(smokeHeldVisual,smokeFaceLevel),
         mounted: inventory.mounted || null, selected: inventory.selected,
         dance: player.danceUntil>Date.now()?player.dance||0:0, danceUntil: player.danceUntil||0,
-        bikeStunt: !!player.bikeStunt, bicycleStunt: !!player.bicycleStunt, driftActive: !!player.driftActive
+        bikeStunt: !!player.bikeStunt, bicycleStunt: !!player.bicycleStunt
       });
       lastSyncTime = now;
     }
@@ -2285,8 +2287,8 @@
     }
 
     if (!isCoopMode || isWorldHost) {
-      for(var eb=enemyBullets.length-1;eb>=0;eb--){var shot=enemyBullets[eb];shot.x+=shot.dx*shot.speed*dt;shot.y+=shot.dy*shot.speed*dt;shot.life-=dt;
-        if(shot.life<=0){enemyBullets.splice(eb,1);continue;}
+      for(var eb=enemyBullets.length-1;eb>=0;eb--){var shot=enemyBullets[eb],prevShotX=shot.x,prevShotY=shot.y;shot.x+=shot.dx*shot.speed*dt;shot.y+=shot.dy*shot.speed*dt;shot.life-=dt;
+        if(shot.life<=0||projectileHitsBuilding(prevShotX,prevShotY,shot.x,shot.y)){enemyBullets.splice(eb,1);continue;}
         var hitTarget=false;
         if(player.hp>0&&Math.hypot(shot.x-player.x,shot.y-player.y)<player.r+shot.r+(inventory.mounted==='car'?22:inventory.mounted==='bike'?10:inventory.mounted==='bicycle'?5:0)&&!isInSpawnSafeZone(player.x,player.y)){
           if(!adminState.godMode){applyLocalDamage(shot.damage);lastDamageCause='пистолета бота';player.damageFlash=.2;playDamage();}
@@ -2521,7 +2523,6 @@
     for(var ldi=0;ldi<lakes.length;ldi++){var lake=lakes[ldi];if(!inView(lake.x,lake.y,Math.max(lake.rx,lake.ry)+20))continue;ctx.save();ctx.fillStyle='#267fa8';ctx.strokeStyle='#8bd9e8';ctx.lineWidth=12;ctx.beginPath();ctx.ellipse(lake.x,lake.y,lake.rx+7,lake.ry+7,0,0,Math.PI*2);ctx.fill();ctx.stroke();ctx.fillStyle='#2388b5';ctx.beginPath();ctx.ellipse(lake.x,lake.y,lake.rx,lake.ry,0,0,Math.PI*2);ctx.fill();ctx.strokeStyle='rgba(190,240,245,.45)';ctx.lineWidth=3;for(var wr=0;wr<3;wr++){ctx.beginPath();ctx.ellipse(lake.x,lake.y,lake.rx*(.35+wr*.18),lake.ry*(.35+wr*.18),0,0,Math.PI*2);ctx.stroke();}ctx.restore();}
     for(var fbi=fishBobbers.length-1;fbi>=0;fbi--){var fb=fishBobbers[fbi],fage=Date.now()-fb.createdAt;if(fage>2600){fishBobbers.splice(fbi,1);continue;}ctx.save();ctx.strokeStyle='rgba(245,245,230,.8)';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(fb.x,fb.y);ctx.lineTo(fb.waterX,fb.waterY);ctx.stroke();ctx.fillStyle='#ff6257';ctx.beginPath();ctx.arc(fb.waterX,fb.waterY,5+Math.sin(fage/120)*1.5,0,Math.PI*2);ctx.fill();ctx.restore();}
     if(player.hp>0&&!inventory.mounted&&(inventory.selected===5||inventory.selected===6||inventory.selected===1&&inventory.pistol)){var weaponAim=inventory.selected===1,trajectoryLength=weaponAim?760:(inventory.selected===5?300:165);ctx.save();ctx.strokeStyle=weaponAim?'rgba(170,220,255,.82)':inventory.selected===5?'rgba(180,235,170,.8)':'rgba(255,175,105,.85)';ctx.lineWidth=weaponAim?2:3;ctx.setLineDash(weaponAim?[5,9]:[8,7]);ctx.beginPath();ctx.moveTo(player.x+Math.cos(player.dir)*22,player.y+Math.sin(player.dir)*22);ctx.lineTo(player.x+Math.cos(player.dir)*trajectoryLength,player.y+Math.sin(player.dir)*trajectoryLength);ctx.stroke();ctx.setLineDash([]);ctx.fillStyle=weaponAim?'#b9e5ff':inventory.selected===5?'#a9d8a1':'#ffb078';ctx.beginPath();ctx.arc(player.x+Math.cos(player.dir)*trajectoryLength,player.y+Math.sin(player.dir)*trajectoryLength,weaponAim?3:5,0,Math.PI*2);ctx.fill();ctx.restore();}
-    for(var dmi=driftMarks.length-1;dmi>=0;dmi--){var dm=driftMarks[dmi],age=Date.now()-dm.createdAt;if(age>=5000||!inView(dm.x,dm.y,35))continue;ctx.save();ctx.globalAlpha=Math.max(0,1-age/5000)*.62;ctx.translate(dm.x,dm.y);ctx.rotate(dm.dir||0);ctx.strokeStyle='#252525';ctx.lineWidth=4;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(-7,-12);ctx.lineTo(7,-12);ctx.moveTo(-7,12);ctx.lineTo(7,12);ctx.stroke();ctx.restore();}
 
     if (inView(SPAWN_X, SPAWN_Y, SPAWN_SAFE_RADIUS + 20)) {
       ctx.fillStyle = 'rgba(46, 204, 113, 0.12)';
@@ -2707,7 +2708,7 @@
       var rSkin = getSkin(rp.skin || 'default');
       var rFaceLevel=Number(rp.smokeFaceLevel)||0;var rFaceTint=rFaceLevel>6?'#754078':rFaceLevel>3.5?'#d85b62':null;
       var rBob = rp.moving ? Math.sin(Date.now()/100)*1.5 : 0;
-      if(rp.mounted){ctx.save();ctx.translate(rp.x,rp.y);if(rp.mounted==='bike'&&rp.bikeStunt){ctx.rotate(0.52);ctx.translate(-9,-5);}else if(rp.mounted==='bicycle'&&rp.bicycleStunt){ctx.rotate(-0.48);ctx.translate(-8,3);}else if(rp.mounted==='car'&&rp.driftActive){ctx.rotate(0.12);}ctx.font=rp.mounted==='bicycle'?'27px sans-serif':rp.mounted==='bike'?'34px sans-serif':'38px sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(rp.mounted==='bicycle'?'🚲':rp.mounted==='bike'?'🏍️':'🚗',0,0);ctx.restore();}
+      if(rp.mounted){ctx.save();ctx.translate(rp.x,rp.y);if(rp.mounted==='bike'&&rp.bikeStunt){ctx.rotate(0.52);ctx.translate(-9,-5);}else if(rp.mounted==='bicycle'&&rp.bicycleStunt){ctx.rotate(0.48);ctx.translate(-8,-3);}ctx.font=rp.mounted==='bicycle'?'27px sans-serif':rp.mounted==='bike'?'34px sans-serif':'38px sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(rp.mounted==='bicycle'?'🚲':rp.mounted==='bike'?'🏍️':'🚗',0,0);ctx.restore();}
       else {drawHumanSprite(rp.x,rp.y,rp.dir||0,rSkin,1,!!rp.moving,rFaceTint,!!rp.smoking,rp.danceUntil>Date.now()?rp.dance:0);if(rp.selected===1)drawPistolInHand(rp.x,rp.y,rp.dir||0);if(rp.smoking)drawCigaretteInHand(rp.x,rp.y);}
       if(rp.meleeAt&&Date.now()-rp.meleeAt<MELEE_DURATION*1000){var ma=rp.meleeDir||rp.dir||0;ctx.strokeStyle='rgba(255,255,200,.75)';ctx.lineWidth=5;ctx.beginPath();ctx.arc(rp.x,rp.y,38,ma-Math.PI*.55,ma+Math.PI*.55);ctx.stroke();}
       ctx.fillStyle = '#000'; ctx.fillRect(rp.x - 15, rp.y + rBob - 27, 30, 4);
@@ -2725,7 +2726,7 @@
     for(var sci=0;sci<smokeClouds.length;sci++){var sc=smokeClouds[sci],age=(Date.now()-sc.created)/1000,fade=Math.max(0,1-age/sc.life),pow=sc.strength||1;if(!inView(sc.x,sc.y,150))continue;ctx.save();ctx.globalAlpha=.24*fade;ctx.fillStyle='#d5dcda';for(var puff=0;puff<Math.ceil(pow*2);puff++){var drift=age*(9+puff*3),rad=(10+puff*4+age*5)*pow*.72;ctx.beginPath();ctx.arc(sc.x+Math.sin(age*1.7+puff)*12+drift*.25,sc.y-drift-puff*9,rad,0,Math.PI*2);ctx.fill();}ctx.restore();}
     drawAuraGlow();
     if (player.hp > 0) {
-      if(inventory.mounted){ctx.save();ctx.translate(player.x,player.y);if(inventory.mounted==='bike'&&player.bikeStunt){ctx.rotate(0.52);ctx.translate(-9,-5);}else if(inventory.mounted==='bicycle'&&player.bicycleStunt){ctx.rotate(-0.48);ctx.translate(-8,3);}else if(inventory.mounted==='car'&&player.driftActive){ctx.rotate(0.12);}ctx.font=inventory.mounted==='bicycle'?'27px sans-serif':inventory.mounted==='bike'?'34px sans-serif':'38px sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(inventory.mounted==='bicycle'?'🚲':inventory.mounted==='bike'?'🏍️':'🚗',0,0);ctx.restore();}
+      if(inventory.mounted){ctx.save();ctx.translate(player.x,player.y);if(inventory.mounted==='bike'&&player.bikeStunt){ctx.rotate(0.52);ctx.translate(-9,-5);}else if(inventory.mounted==='bicycle'&&player.bicycleStunt){ctx.rotate(0.48);ctx.translate(-8,-3);}ctx.font=inventory.mounted==='bicycle'?'27px sans-serif':inventory.mounted==='bike'?'34px sans-serif':'38px sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(inventory.mounted==='bicycle'?'🚲':inventory.mounted==='bike'?'🏍️':'🚗',0,0);ctx.restore();}
       var skin = getSkin(save.currentSkin);
       var bob = 0;
       var px = player.x, py = player.y;
@@ -2946,7 +2947,7 @@
     else { joystick.dx = dx / maxDist; joystick.dy = dy / maxDist; }
   }
   function startDance(type){if(inventory.mounted){toast('Выйди из транспорта, чтобы танцевать',true);return;}player.dance=Math.max(1,Math.min(5,Math.floor(type)||1));player.danceUntil=Date.now()+6500;toast(['','🕺 Танец 1','💃 Танец 2','🪩 Танец 3','🤸 Танец 4','🎉 Танец 5'][player.dance]);}
-  var mobileVehicleActionState='';function updateMobileVehicleAction(){var b=document.getElementById('mobileVehicleAction');if(!b)return;var state=inventory.mounted==='bicycle'?(player.bicycleStunt?'bicycle-on':'bicycle-off'):inventory.mounted==='bike'?(player.bikeStunt?'bike-on':'bike-off'):inventory.mounted==='car'?(player.driftActive?'car-on':'car-off'):'hidden';if(state===mobileVehicleActionState)return;mobileVehicleActionState=state;if(state==='bicycle-on'||state==='bicycle-off'){b.style.display='flex';b.innerHTML='🚲<small>'+(player.bicycleStunt?'На заднем':'Станты')+'</small>';}else if(state==='bike-on'||state==='bike-off'){b.style.display='flex';b.innerHTML=(player.bikeStunt?'🛞':'🏍️')+'<small>'+(player.bikeStunt?'Станты ВКЛ':'Станты')+'</small>';}else if(state==='car-on'||state==='car-off'){b.style.display='flex';b.innerHTML=(player.driftActive?'💨':'🚗')+'<small>'+(player.driftActive?'Дрифт ВКЛ':'Дрифт')+'</small>';}else b.style.display='none';}
+  var mobileVehicleActionState='';function updateMobileVehicleAction(){var b=document.getElementById('mobileVehicleAction');if(!b)return;var state=inventory.mounted==='bicycle'?(player.bicycleStunt?'bicycle-on':'bicycle-off'):inventory.mounted==='bike'?(player.bikeStunt?'bike-on':'bike-off'):'hidden';if(state===mobileVehicleActionState)return;mobileVehicleActionState=state;if(state==='bicycle-on'||state==='bicycle-off'){b.style.display='flex';b.innerHTML='🚲<small>'+(player.bicycleStunt?'На заднем':'Станты')+'</small>';}else if(state==='bike-on'||state==='bike-off'){b.style.display='flex';b.innerHTML=(player.bikeStunt?'🛞':'🏍️')+'<small>'+(player.bikeStunt?'Станты ВКЛ':'Станты')+'</small>';}else b.style.display='none';}
   document.getElementById('mobileFish').addEventListener('pointerdown',function(e){e.preventDefault();startFishing();});
   [['fishLeft','left'],['fishRight','right']].forEach(function(pair){var btn=document.getElementById(pair[0]),side=pair[1];btn.addEventListener('pointerdown',function(e){e.preventDefault();fishingControls[side]=true;btn.setPointerCapture&&btn.setPointerCapture(e.pointerId);});['pointerup','pointercancel','lostpointercapture','pointerleave'].forEach(function(ev){btn.addEventListener(ev,function(){fishingControls[side]=false;});});});
   var mobileAttack=document.getElementById('mobileAttack');
@@ -2957,7 +2958,7 @@
   document.getElementById('mobileEmotes').addEventListener('pointerdown',function(e){e.preventDefault();emoteMenu.style.display=emoteMenu.style.display==='flex'?'none':'flex';});
   emoteMenu.querySelectorAll('[data-emote]').forEach(function(btn){btn.addEventListener('pointerdown',function(e){e.preventDefault();startDance(Number(btn.getAttribute('data-emote')));emoteMenu.style.display='none';});});
   var mobileVehicleAction=document.getElementById('mobileVehicleAction');
-  mobileVehicleAction.addEventListener('pointerdown',function(e){e.preventDefault();if(inventory.mounted==='bicycle'){player.bicycleStunt=!player.bicycleStunt;toast(player.bicycleStunt?'🚲 Велосипед встал на заднее колесо!':'🚲 Обычная езда');}else if(inventory.mounted==='bike'){player.bikeStunt=!player.bikeStunt;toast(player.bikeStunt?'🏍️ Станты включены':'🏍️ Обычная езда');}else if(inventory.mounted==='car'){player.driftActive=!player.driftActive;toast(player.driftActive?'🚗 Дрифт включён':'🚗 Дрифт выключен');}});
+  mobileVehicleAction.addEventListener('pointerdown',function(e){e.preventDefault();if(inventory.mounted==='bicycle'){player.bicycleStunt=!player.bicycleStunt;toast(player.bicycleStunt?'🚲 Велосипед встал на заднее колесо!':'🚲 Обычная езда');}else if(inventory.mounted==='bike'){player.bikeStunt=!player.bikeStunt;toast(player.bikeStunt?'🏍️ Станты включены':'🏍️ Обычная езда');}});
   var smokeBtn=document.getElementById('smokeHoldButton');
   smokeBtn.addEventListener('pointerdown',function(e){e.preventDefault();smokeBtn.setPointerCapture&&smokeBtn.setPointerCapture(e.pointerId);startSmokeHold();});
   ['pointerup','pointercancel','lostpointercapture'].forEach(function(ev){smokeBtn.addEventListener(ev,function(){endSmokeHold();});});
