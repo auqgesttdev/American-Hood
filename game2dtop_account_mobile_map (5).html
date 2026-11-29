@@ -3129,11 +3129,10 @@
   canvas.addEventListener('mousedown', ensureAudio);
   window.addEventListener('keydown', function(e) {
     if (document.activeElement === chatInput) return;
+    if(document.getElementById('inventoryOverlay').classList.contains('active')){if(e.key==='Escape'){closeInventory();e.preventDefault();}return;}
     if(/^Digit[1-7]$/.test(e.code)){selectInventorySlot(Number(e.code.slice(5))-1);e.preventDefault();}
     if(e.key.toLowerCase()==='f'&&currentScreen==='game'){startFishing();e.preventDefault();}
     if(e.key.toLowerCase()==='e'&&currentScreen==='game'){var market=nearestMarketShop(125);if(market){openFieldShop(market);e.preventDefault();}}
-    if(e.key==='Escape'&&document.getElementById('inventoryOverlay').classList.contains('active')){closeInventory();e.preventDefault();return;}
-    if(document.getElementById('inventoryOverlay').classList.contains('active'))return;
     if(e.key==='Escape')closeFieldShop();
     ensureAudio(); keys[e.key.toLowerCase()] = true;
   });
