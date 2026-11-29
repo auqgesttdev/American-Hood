@@ -3364,18 +3364,19 @@
   }
 
   function drawCigaretteInHand(x, y, dir) {
-    // Сигарета движется вместе с кистью: затяжка — к лицу, выдох — обратно.
+    // Сигарета находится у пальцев; при затяжке кисть поднимается к губам.
     var lift=getSmokeDrawPulse(),side=Math.cos(Number(dir)||0)<0?-1:1;
     ctx.save();
-    ctx.translate(x + side*(12-5*lift), y - 19 - 8*lift);
+    ctx.translate(x + side*(7-3*lift), y - 12 - 5*lift);
     ctx.scale(.78,.78);
-    ctx.lineCap = 'round';
-    ctx.strokeStyle = '#f2ead8'; ctx.lineWidth = 2.5;
-    ctx.beginPath(); ctx.moveTo(-1, 0); ctx.lineTo(9, 0); ctx.stroke();
-    ctx.strokeStyle = '#c58b58'; ctx.lineWidth = 1.7;
-    ctx.beginPath(); ctx.moveTo(1, 0); ctx.lineTo(3, 0); ctx.stroke();
-    ctx.fillStyle = '#ff6b35';
-    ctx.beginPath(); ctx.arc(10, 0, 1.7 + Math.sin(Date.now() / 75) * 0.4, 0, Math.PI * 2); ctx.fill();
+    ctx.lineCap='round';
+    ctx.strokeStyle='#f2ead8';ctx.lineWidth=2.5;
+    // Фильтр ближе ко рту, тлеющий кончик — снаружи, со стороны пальцев.
+    ctx.beginPath();ctx.moveTo(-side*7,0);ctx.lineTo(side*2,0);ctx.stroke();
+    ctx.strokeStyle='#c58b58';ctx.lineWidth=1.7;
+    ctx.beginPath();ctx.moveTo(-side*7,0);ctx.lineTo(-side*4,0);ctx.stroke();
+    ctx.fillStyle='#ff6b35';
+    ctx.beginPath();ctx.arc(side*2,0,1.7+Math.sin(Date.now()/75)*.35,0,Math.PI*2);ctx.fill();
     ctx.restore();
   }
 
@@ -3490,7 +3491,7 @@
     roundRect(-8,-7+bodyY,16,17,5);ctx.fill();ctx.stroke();
     ctx.strokeStyle=skin.body;ctx.lineWidth=4;ctx.beginPath();
     ctx.moveTo(-7,-3+bodyY);ctx.lineTo(-12,armL+bodyY);
-    if(smoking){var smokeHandX=12-5*smokeLift,smokeHandY=-12-8*smokeLift;ctx.moveTo(7,-3+bodyY);ctx.lineTo(smokeHandX,-5+bodyY-3*smokeLift);ctx.lineTo(smokeHandX,smokeHandY+bodyY);}
+    if(smoking){var smokeHandX=7-3*smokeLift,smokeHandY=-5-5*smokeLift;ctx.moveTo(7,-3+bodyY);ctx.lineTo(smokeHandX+2,-5+bodyY);ctx.lineTo(smokeHandX,smokeHandY+bodyY);}
     else{ctx.moveTo(7,-3+bodyY);ctx.lineTo(12,armR+bodyY);}
     ctx.stroke();
     // Голова направлена по ходу движения: вниз — лицо, вверх — затылок,
@@ -3514,6 +3515,13 @@
       if(sideView){ctx.arc(cosProfileEye(angle),headY,1.15,0,Math.PI*2);}
       else{ctx.arc(-3,headY,1,0,Math.PI*2);ctx.arc(3,headY,1,0,Math.PI*2);}
       ctx.fill();
+      // Небольшой рот виден на всех открытых лицах; маска закрывает его ниже.
+      if(skin.accessory!=='mask'&&skin.accessory!=='respirator'){
+        ctx.strokeStyle='#633d35';ctx.lineWidth=1.15;ctx.lineCap='round';ctx.beginPath();
+        if(sideView){var mx=cosProfileEye(angle);ctx.moveTo(mx-1,headY+3.2);ctx.quadraticCurveTo(mx,headY+4.1,mx+1,headY+3.2);}
+        else{ctx.moveTo(-2,headY+3.1);ctx.quadraticCurveTo(0,headY+4.5,2,headY+3.1);}
+        ctx.stroke();
+      }
       if(skin.accessory==='glasses'||skin.accessory==='shades'){
         ctx.strokeStyle=skin.accessory==='shades'?'#111820':'#252525';ctx.fillStyle=skin.accessory==='shades'?'#202a33':'rgba(190,225,240,.3)';ctx.lineWidth=1;
         if(sideView){ctx.beginPath();ctx.arc(cosProfileEye(angle),headY,2.4,0,Math.PI*2);ctx.fill();ctx.stroke();}
