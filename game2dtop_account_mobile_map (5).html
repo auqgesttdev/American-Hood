@@ -2301,8 +2301,7 @@
   var smokePressStarted = 0, smokePressTimer = null;
   function useCigarette(heldSeconds){
     if(isEmoteLocked()||!inventory.cigarette||inventory.smokeCooldown>0)return;
-    var now=Date.now(); if(now-inventory.lastSmokeAt>10000)inventory.smokeStreak=0;
-    inventory.lastSmokeAt=now; inventory.smokeStreak++; inventory.smokeCooldown=1.15;
+    var now=Date.now(); inventory.lastSmokeAt=now; inventory.smokeCooldown=1.15;
     var duration=Math.max(.25,Math.min(8,heldSeconds||.5));
     var strength=Math.min(4.2,.75+duration*.82)*.875;
     var sx=player.x+Math.cos(player.dir)*19+10,sy=player.y+Math.sin(player.dir)*19-7;
@@ -2310,7 +2309,7 @@
     smokeClouds.push(smokeCloud);
     sendWorldAction('smokeCloud',{item:smokeCloud});
     addParticles(sx,sy,'#cbd2d0',Math.round(14+duration*10),Math.round(35+duration*48));
-    if(inventory.smokeStreak>=5){if(!adminState.godMode){applyLocalDamage(10);player.damageFlash=.35;lastDamageCause='частого курения';playDamage();}toast('⚠️ Пятая затяжка подряд: -10 HP',true);inventory.smokeStreak=0;}
+    if(Math.random()<0.375){if(!adminState.godMode){lastDamageCause='курения';applyLocalDamage(10);player.damageFlash=.35;playDamage();}toast(adminState.godMode?'💨 Затяжка · урон отключён':'⚠️ Не повезло: -10 HP от курения',!adminState.godMode);}
     else toast('💨 Затяжка · '+duration.toFixed(1)+' сек.');
   }
   function startSmokeHold(){
