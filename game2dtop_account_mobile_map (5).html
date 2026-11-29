@@ -1860,11 +1860,12 @@
   function placeBuildWall(){
     if(inventory.wood<3&&!adminState.freeBuild){toast('Нужно 3 дерева для стены',true);return;}
     var base=Number.isFinite(player.dir)?player.dir:player.visualDir,found=null;
+    var wallAngle=base+Math.PI/2;
     var offsets=[0,.28,-.28,.56,-.56,.86,-.86,1.15,-1.15,Math.PI];
     var distances=[54,68,82];
     for(var di=0;di<distances.length&&!found;di++)for(var ai=0;ai<offsets.length;ai++){
       var ang=base+offsets[ai],wx=player.x+Math.cos(ang)*distances[di],wy=player.y+Math.sin(ang)*distances[di];
-      if(canPlaceWallAt(wx,wy,base)){found={x:wx,y:wy,angle:base,hp:120};break;}
+      if(canPlaceWallAt(wx,wy,wallAngle)){found={x:wx,y:wy,angle:wallAngle,hp:120};break;}
     }
     if(!found){toast('Рядом нет свободного места для стены',true);return;}
     if(!adminState.freeBuild)inventory.wood-=3;
