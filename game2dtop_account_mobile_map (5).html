@@ -94,7 +94,8 @@
   #fieldShopOverlay.active{display:flex}
   .field-shop-modal{width:min(100%,480px);max-height:88dvh;overflow-y:auto;background:linear-gradient(145deg,#263d2b,#101c14);border:2px solid #d6b85d;border-radius:17px;padding:15px;box-shadow:0 12px 40px #000b}
   .field-shop-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px;color:#ffe08a;font-weight:bold;font-size:19px}
-  .field-shop-row{display:flex;align-items:center;gap:9px;padding:10px;margin:7px 0;background:#0006;border:1px solid #ffffff20;border-radius:11px}
+  .field-shop-row{display:flex;align-items:center;gap:10px;padding:10px;margin:7px 0;background:#0006;border:1px solid #ffffff20;border-radius:11px}
+  .field-shop-icon{width:44px;height:44px;flex:0 0 44px;display:grid;place-items:center;border-radius:12px;background:linear-gradient(145deg,#ffffff22,#0008);border:1px solid #ffe08a55;box-shadow:inset 0 1px 5px #fff2;font-size:27px}
   .field-shop-row .desc{flex:1;min-width:0;font-size:13px;line-height:1.35}.field-shop-row .desc b{display:block;font-size:15px;color:#fff}
   .field-shop-row .price{color:#ffe08a;font-size:12px;margin-top:3px}.field-shop-row button{min-width:92px;padding:9px 10px;font-size:12px;margin:0}
   #mobileShop{display:none}
@@ -704,7 +705,7 @@
   var RESPAWN_TIME = 30000, MEDKIT_RESPAWN = 45000;
   var BOSS_RESPAWN_TIME = 60000;
   var MELEE_DURATION = 0.25, MUZZLE_DURATION = 0.1;
-  var SYNC_INTERVAL = 50, STALE_TIMEOUT = 8000;
+  var SYNC_INTERVAL = 100, STALE_TIMEOUT = 8000;
   var DAY_CYCLE_DURATION = 240;
   var ENEMY_NICKS = ['Гриша','Петро','Семён','Иван','Кузьма','Фома','Прохор','Тихон',
     'Ерофей','Захар','Макар','Демьян','Аким','Гордей','Мирон','Устин','Фрол',
@@ -1819,7 +1820,7 @@
   function lootHouseCrate(target){if(!target||!target.crate)return;target.crate.looted=true;target.crate.respawnAt=Date.now()+90000;if(isCoopMode)sendWorldAction('houseCrateLooted',{buildingIndex:target.buildingIndex,crateIndex:target.crateIndex,respawnAt:target.crate.respawnAt});applyHouseCrateLoot(rollHouseCrateLoot());}
   function requestCoopCrate(target){if(!target)return false;return requestCoopObject('crateRequest','crate:'+target.buildingIndex+':'+target.crateIndex,{buildingIndex:target.buildingIndex,crateIndex:target.crateIndex});}
   function nearestMarketShop(maxDist){var best=null,bd=maxDist||110;for(var si=0;si<shops.length;si++){var sh=shops[si],d=Math.hypot(sh.x-player.x,sh.y-player.y);if(d<bd){bd=d;best=sh;}}return best;}
-  function renderFieldShop(){var list=document.getElementById('fieldShopList');if(!list)return;document.getElementById('fieldShopCoins').textContent=save.coins+' 🪙';var items=[['ammo','🔫','Патроны · 40 шт.','Для пистолета',100],['medkit','🩹','Аптечка · +40 HP','Восстанавливает здоровье',100],['armor','🛡️','Броня · 100 ед.','Поглощает входящий урон',250],['wood','🪵','Дерево · 15 шт.','Материалы для стен',100],['pistol','🔫','Пистолет','Оружие для боя',650],['grenade','💣','Гранаты · 2 шт.','Метательное оружие',180],['molotov','🔥','Коктейли Молотова · 2 шт.','Метательное оружие',150],['bike','🏍️','Мотоцикл','Навсегда за аккаунтом',2500],['bicycle','🚲','Велосипед','Навсегда за аккаунтом',1000],['car','🚗','Машина','Навсегда за аккаунтом',5000]];list.innerHTML=items.map(function(it){var owned=(it[0]==='bike'||it[0]==='car'||it[0]==='bicycle')&&save.ownedVehicles.indexOf(it[0])!==-1;return '<div class="field-shop-row"><span style="font-size:26px">'+it[1]+'</span><div class="desc"><b>'+it[2]+'</b>'+it[3]+'<div class="price">'+it[4]+' монет</div></div><button class="btn btn-buy" data-market-item="'+it[0]+'" '+(owned?'disabled':'')+'>'+(owned?'Куплено':'Купить')+'</button></div>';}).join('');}
+  function renderFieldShop(){var list=document.getElementById('fieldShopList');if(!list)return;document.getElementById('fieldShopCoins').textContent=save.coins+' 🪙';var items=[['ammo','🎯','Патроны · 40 шт.','Для пистолета',100],['medkit','🩹','Аптечка · +40 HP','Восстанавливает здоровье',100],['armor','🛡️','Броня · 100 ед.','Поглощает входящий урон',250],['wood','🪵','Дерево · 15 шт.','Материалы для стен',100],['pistol','🔫','Пистолет','Оружие для боя',650],['grenade','💣','Гранаты · 2 шт.','Метательное оружие',180],['molotov','🧪','Коктейли Молотова · 2 шт.','Метательное оружие',150],['bike','🏍️','Мотоцикл','Навсегда за аккаунтом',2500],['bicycle','🚲','Велосипед','Навсегда за аккаунтом',1000],['car','🚗','Машина','Навсегда за аккаунтом',5000]];list.innerHTML=items.map(function(it){var owned=(it[0]==='bike'||it[0]==='car'||it[0]==='bicycle')&&save.ownedVehicles.indexOf(it[0])!==-1;return '<div class="field-shop-row"><span class="field-shop-icon" aria-hidden="true">'+it[1]+'</span><div class="desc"><b>'+it[2]+'</b>'+it[3]+'<div class="price">'+it[4]+' монет</div></div><button class="btn btn-buy" data-market-item="'+it[0]+'" '+(owned?'disabled':'')+'>'+(owned?'Куплено':'Купить')+'</button></div>';}).join('');}
   function openFieldShop(shop){if(!shop)return;document.getElementById('fieldShopTitle').textContent='🛒 '+shop.name;renderFieldShop();document.getElementById('fieldShopOverlay').classList.add('active');}
   function closeFieldShop(){document.getElementById('fieldShopOverlay').classList.remove('active');}
   async function purchaseMarketItem(itemId){if(itemId==='medkit'&&player.hp>=player.maxHp){toast('Здоровье уже полное');return;}if(itemId==='armor'&&player.armor>=100){toast('Броня уже полная');return;}document.querySelectorAll('[data-market-item]').forEach(function(b){b.disabled=true;});try{var result=await apiRequest('/api/market/purchase','POST',{item:itemId});if(result.profile)applyServerProfile(result.profile);var g=result.grant||{};if(g.ammo)player.ammo+=Number(g.ammo);if(g.armor){player.armor=Math.min(100,player.armor+Number(g.armor));addFloatText(player.x,player.y-22,'+'+Number(g.armor)+' 🛡️','#7dd3fc');}if(g.heal){player.hp=Math.min(player.maxHp,player.hp+Number(g.heal));addFloatText(player.x,player.y-22,'+'+Number(g.heal)+' HP','#2ecc71');playHeal();}if(g.wood)inventory.wood+=Number(g.wood);if(g.pistol){inventory.pistol=true;player.hasRifle=true;}if(g.grenades)inventory.grenades+=Number(g.grenades);if(g.molotovs)inventory.molotovs+=Number(g.molotovs);if(result.vehicle){if(itemId==='bike'){inventory.bike=1;inventory.lastFoundVehicle='bike';}if(itemId==='bicycle'){inventory.bicycle=1;inventory.lastFoundVehicle='bicycle';}if(itemId==='car'){inventory.car=1;inventory.lastFoundVehicle='car';}if(save.ownedVehicles.indexOf(itemId)<0)save.ownedVehicles.push(itemId);}writeSave();refreshInventoryUI();updateMenuInfo();renderFieldShop();renderShop();toast(result.vehicle?(itemId==='bike'?'🏍️ Мотоцикл теперь навсегда ваш!':itemId==='bicycle'?'🚲 Велосипед теперь навсегда ваш!':'🚗 Машина теперь навсегда ваша!'):g.heal?'🩹 Аптечка использована: +40 HP':'Покупка успешна!');}catch(e){toast(e.message||'Не удалось купить товар',true);}finally{renderFieldShop();renderShop();}}
@@ -1923,7 +1924,7 @@
     else player.speed=165;
     updateMobileVehicleAction();updateMobileFishingAction();
     if(keys['f']&&inventory.actionCooldown<=0){startFishing();inventory.actionCooldown=.6;}
-    if(inventory.mounted==='car'&&player.driftActive&&player.isMoving&&Date.now()-(player.lastDriftMarkAt||0)>280){var movedSinceMark=Math.hypot(player.x-(player.lastDriftMarkX||player.x),player.y-(player.lastDriftMarkY||player.y));if(movedSinceMark>=8){player.lastDriftMarkAt=Date.now();player.lastDriftMarkX=player.x;player.lastDriftMarkY=player.y;var mark={x:player.x-Math.cos(player.dir)*17,y:player.y-Math.sin(player.dir)*17,dir:player.dir,createdAt:now};driftMarks.push(mark);if(driftMarks.length>60)driftMarks.shift();sendWorldAction('driftMark',{item:mark});}}
+    if(inventory.mounted==='car'&&player.driftActive&&player.isMoving&&Date.now()-(player.lastDriftMarkAt||0)>320){var movedSinceMark=Math.hypot(player.x-(player.lastDriftMarkX||player.x),player.y-(player.lastDriftMarkY||player.y));if(movedSinceMark>=8){player.lastDriftMarkAt=Date.now();player.lastDriftMarkX=player.x;player.lastDriftMarkY=player.y;var mark={x:player.x-Math.cos(player.dir)*17,y:player.y-Math.sin(player.dir)*17,dir:player.dir,createdAt:now};driftMarks.push(mark);if(driftMarks.length>60)driftMarks.shift();sendWorldAction('driftMark',{item:mark});}}
     for(var dci=driftMarks.length-1;dci>=0;dci--)if(now-driftMarks[dci].createdAt>=5000)driftMarks.splice(dci,1);
     if(adminState.speedBoost)player.speed*=2;
     for(var wi=playerWalls.length-1;wi>=0;wi--){
@@ -2249,7 +2250,7 @@
       });
       lastSyncTime = now;
     }
-    if (isCoopMode && socket && socket.connected && isWorldHost && now - lastWorldSnapshotAt >= 500) {
+    if (isCoopMode && socket && socket.connected && isWorldHost && now - lastWorldSnapshotAt >= 1000) {
       socket.emit('worldState', makeWorldSnapshot());
       lastWorldSnapshotAt = now;
     }
