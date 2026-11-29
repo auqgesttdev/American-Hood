@@ -1664,6 +1664,13 @@
     socket.on('roomError', function(data){ currentRoomId = null; currentSpaceMode = ''; remotePlayers = {}; showCoopSection(); toast(data.message || 'Ошибка комнаты', true); });
     socket.on('adminError', function(data){ toast(data.message || 'Нет прав администратора', true); });
     socket.on('ownerMonitorData', function(data){ if (isOwner() && ownerMonitorOpen) renderOwnerMonitor(data); });
+    socket.on('petHeal', function(data){
+      if (!data || !isCoopMode || !coopCat || coopCat.ownerId !== mySocketId) return;
+      var healedHp = Number(data.hp);
+      if (!Number.isFinite(healedHp)) return;
+      player.hp = Math.max(0, Math.min(player.maxHp, healedHp));
+      if (Number(data.amount) > 0) addFloatText(player.x, player.y - 28, '+' + Number(data.amount) + ' HP', '#7dff9b');
+    });
     socket.on('petState', function(data){
       if (!data || data.type !== 'cat') return;
       if (data.active) {
