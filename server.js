@@ -81,7 +81,7 @@ const MELEE_RANGE = 92;
 const BULLET_MAX_RANGE = 760;
 
 // Синхронизация общего состояния комнаты.
-const WORLD_SYNC_MIN_INTERVAL_MS = 400;
+const WORLD_SYNC_MIN_INTERVAL_MS = 900;
 const WORLD_SYNC_MAX_BYTES = 300000;
 const WORLD_LIST_LIMITS = {
   lakes: 8,
@@ -1379,10 +1379,12 @@ io.on('connection', socket => {
         return;
       }
 
+      // Сначала ограничиваем массивы до допустимых размеров, и только потом
+      // сериализуем компактный снимок. Так не тратим CPU на лишние элементы.
+      const clean = cleanWorldSnapshot(data);
       let encoded;
-
       try {
-        encoded = JSON.stringify(data);
+        encoded = JSON.stringify(clean);
       } catch (_) {
         return;
       }
@@ -1390,8 +1392,6 @@ io.on('connection', socket => {
       if (!encoded || Buffer.byteLength(encoded, 'utf8') > WORLD_SYNC_MAX_BYTES) {
         return;
       }
-
-      const clean = cleanWorldSnapshot(data);
 
       room.worldState = clean;
       room.worldRevision = (room.worldRevision || 0) + 1;
