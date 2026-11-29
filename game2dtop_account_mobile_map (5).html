@@ -1015,6 +1015,8 @@
   };
 
   var enemies = [], trees = [], bushes = [], chests = [], bullets = [];
+  // Не допускаем повторной выдачи награды за одну и ту же смерть NPC при повторных coop-снимках.
+  var enemyDeathLocks = Object.create(null);
   var grasses = [], flowers = [], rocks = [], buildings = [];
   var groundCoins = [], medkits = [], armors = [], floatTexts = [], particles = [], bloodPools = [];
   var vehicles = [], playerWalls = [], enemyBullets = [];
@@ -1897,7 +1899,17 @@
   function applyWorldSnapshot(data) {
     if (!data || typeof data !== 'object') return;
     if (Array.isArray(data.lakes)) lakes = data.lakes;
-    if (Array.isArray(data.enemies)) enemies = data.enemies;
+    if (Array.isArray(data.enemies)) {
+      var snapshotNow = Date.now();
+      enemies = data.enemies.map(function(incoming, index) {
+        var lockedUntil = Number(enemyDeathLocks[index]) || 0;
+        if (lockedUntil > snapshotNow) {
+          return Object.assign({}, incoming, { hp:0, respawnAt:lockedUntil, state:'idle' });
+        }
+        if (lockedUntil && snapshotNow >= lockedUntil && Number(incoming && incoming.hp) > 0) delete enemyDeathLocks[index];
+        return incoming;
+      });
+    }
     if (Array.isArray(data.trees)) trees = data.trees;
     if (Array.isArray(data.bushes)) bushes = data.bushes;
     if (Array.isArray(data.chests)) chests = data.chests;
@@ -2589,12 +2601,19 @@
   }
   function handleEnemyDeath(e) {
     if (isCoopMode && !isWorldHost) { e.hp = 0; return; }
+    var deathIndex = enemies.indexOf(e);
+    var existingDeathLock = deathIndex >= 0 ? Number(enemyDeathLocks[deathIndex]) || 0 : 0;
+    if (existingDeathLock > Date.now()) {
+      e.hp = 0; e.respawnAt = existingDeathLock; e.state = 'idle';
+      return;
+    }
     awardEnemyExperience(!!e.isBoss);
     addBloodPool(e.x,e.y,!!e.isBoss);
     if(isCoopMode&&socket&&socket.connected&&isWorldHost)sendWorldAction('enemyBlood',{x:e.x,y:e.y,boss:!!e.isBoss});
     if (isCoopMode && socket && socket.connected) socket.emit('playerKill', { target: e.isBoss ? 'босса' : (e.nickname || 'бота') });
     if (e.isBoss) {
       e.respawnAt = Date.now() + BOSS_RESPAWN_TIME;
+      if (deathIndex >= 0) enemyDeathLocks[deathIndex] = e.respawnAt;
       e.state = 'idle';
       save.totalKills++; markDirty();
       addParticles(e.x, e.y, '#c0392b', 30, 280);
@@ -2612,6 +2631,7 @@
       return;
     }
     e.respawnAt = Date.now() + RESPAWN_TIME;
+    if (deathIndex >= 0) enemyDeathLocks[deathIndex] = e.respawnAt;
     e.state = 'idle';
     save.totalKills++; markDirty();
     addParticles(e.x, e.y, '#c0392b', 12, 180);
@@ -2623,6 +2643,8 @@
     }
   }
   function respawnEnemy(e) {
+    var respawnIndex = enemies.indexOf(e);
+    if (respawnIndex >= 0) delete enemyDeathLocks[respawnIndex];
     if (e.isBoss) {
       e.hp = e.maxHp; e.state = 'idle'; e.attackCooldown = 0; e.respawnAt = 0;
       for (var tries = 0; tries < 50; tries++) {
