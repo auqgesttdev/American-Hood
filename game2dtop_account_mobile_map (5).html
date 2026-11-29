@@ -559,6 +559,9 @@
       <div style="display:flex; justify-content:space-between; align-items:center;background:rgba(0,0,0,0.4);padding:12px 16px;border-radius:10px;">
         <span>💬 Скрыть чат</span><div class="toggle" id="toggleHideChat"></div>
       </div>
+      <div style="display:flex; justify-content:space-between; align-items:center;background:rgba(0,0,0,0.4);padding:12px 16px;border-radius:10px;">
+        <span>🌑 Тени объектов</span><div class="toggle on" id="toggleObjectShadows"></div>
+      </div>
     </div>
   </div>
 
@@ -862,7 +865,7 @@
     unlockedSkins:['default'], currentSkin:'default', character:Object.assign({},CHARACTER_DEFAULTS),
     unlockedAuras:['none'], currentAura:'none',
     totalKills:0, totalExp:0, level:0,
-    settings: { sound: true, music: false, showCoords: false, notifications: true, hideChat: false }
+    settings: { sound: true, music: false, showCoords: false, notifications: true, hideChat: false, objectShadows: true }
   };
   var save = JSON.parse(JSON.stringify(DEFAULT_SAVE));
   var saveDirty = false, lastWriteTime = 0;
@@ -1137,6 +1140,7 @@
       if(chatFeed) chatFeed.innerHTML='';
     }
   }
+  document.getElementById('toggleObjectShadows').onclick=function(){save.settings.objectShadows=save.settings.objectShadows===false;this.classList.toggle('on',save.settings.objectShadows);markDirty();writeSave();};
   document.getElementById('toggleHideChat').onclick=function(){
     save.settings.hideChat=!save.settings.hideChat;
     this.classList.toggle('on',save.settings.hideChat);
@@ -1340,6 +1344,7 @@
 
   function openSettings(from) {
     settingsReturnScreen = from;
+    document.getElementById('toggleObjectShadows').classList.toggle('on', save.settings.objectShadows !== false);
     document.getElementById('toggleSound').classList.toggle('on', save.settings.sound);
     document.getElementById('toggleMusic').classList.toggle('on', save.settings.music);
     document.getElementById('toggleCoords').classList.toggle('on', save.settings.showCoords);
@@ -2903,14 +2908,14 @@
     for (var i = 0; i < rocks.length; i++) {
       var r = rocks[i];
       if (!inView(r.x, r.y, 20)) continue;
+      drawObjectShadow(r.x,r.y+r.r*.45,r.r*.9,r.r*.32,.14);
       ctx.fillStyle = '#7a7a7a'; ctx.beginPath(); ctx.arc(r.x, r.y, r.r, 0, Math.PI*2); ctx.fill();
     }
     // КУСТЫ - КРУПНЕЕ И С ТЕНЬЮ
     for (var i = 0; i < bushes.length; i++) {
       var b = bushes[i];
       if (!inView(b.x, b.y, b.r + 10)) continue;
-      ctx.fillStyle = 'rgba(0,0,0,0.2)';
-      ctx.beginPath(); ctx.ellipse(b.x + 3, b.y + 4, b.r, b.r*0.6, 0, 0, Math.PI*2); ctx.fill();
+      drawObjectShadow(b.x,b.y+b.r*.28,b.r*1.05,b.r*.48,.18);
       ctx.fillStyle = b.shore?'#315f35':'#2e5a1e'; ctx.beginPath(); ctx.arc(b.x, b.y, b.r, 0, Math.PI*2); ctx.fill();
       if(b.shore){ctx.strokeStyle='#8caa58';ctx.lineWidth=2;for(var reed=0;reed<3;reed++){ctx.beginPath();ctx.moveTo(b.x-b.r*.45+reed*b.r*.35,b.y+b.r*.25);ctx.lineTo(b.x-b.r*.5+reed*b.r*.35,b.y-b.r*.55);ctx.stroke();}}
       ctx.fillStyle = b.shore?'#56864a':'#3d6e2a';
@@ -2922,17 +2927,19 @@
       var t = trees[i];
       if (!inView(t.x, t.y, t.r + 10)) continue;
       if(t.cut){ctx.fillStyle='#8b5a2b';ctx.fillRect(t.x-7,t.y-7,14,18);ctx.fillStyle='#c89b5b';ctx.beginPath();ctx.ellipse(t.x,t.y-7,7,4,0,0,Math.PI*2);ctx.fill();continue;}
+      drawObjectShadow(t.x,t.y+t.r*.62,t.r*.92,t.r*.42,.2);
       ctx.fillStyle = '#5a3a1a'; ctx.fillRect(t.x - t.r*0.18, t.y - t.r*0.1, t.r*0.36, t.r*0.5);
       ctx.fillStyle = '#2e6b1e'; ctx.beginPath(); ctx.arc(t.x, t.y, t.r, 0, Math.PI*2); ctx.fill();
       ctx.fillStyle = '#3d8526';
       ctx.beginPath(); ctx.arc(t.x - t.r*0.3, t.y - t.r*0.3, t.r*0.65, 0, Math.PI*2); ctx.fill();
     }
-    for(var si=0;si<shops.length;si++){var sh=shops[si];if(!inView(sh.x,sh.y,90))continue;ctx.save();ctx.translate(sh.x,sh.y);ctx.fillStyle='rgba(0,0,0,.4)';ctx.fillRect(-50,27,100,13);ctx.fillStyle='#5b351d';ctx.fillRect(-46,-29,92,58);ctx.fillStyle='#8a572e';ctx.fillRect(-42,-25,84,50);for(var sp=-18;sp<=18;sp+=9){ctx.strokeStyle=sp%2?'#704321':'#a66c3b';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(-41,sp);ctx.lineTo(41,sp);ctx.stroke();}ctx.fillStyle='#d5a45b';ctx.fillRect(-14,-4,28,29);ctx.fillStyle='#4b2b18';ctx.fillRect(-11,1,22,24);ctx.fillStyle='#f3d16b';ctx.fillRect(-33,-17,18,15);ctx.fillRect(15,-17,18,15);ctx.strokeStyle='#e7c18a';ctx.lineWidth=2;ctx.strokeRect(-33,-17,18,15);ctx.strokeRect(15,-17,18,15);ctx.fillStyle='#8c2f25';ctx.beginPath();ctx.moveTo(-56,-29);ctx.lineTo(0,-59);ctx.lineTo(56,-29);ctx.closePath();ctx.fill();ctx.strokeStyle='#f7d77c';ctx.lineWidth=3;ctx.stroke();ctx.strokeStyle='#d9ad69';ctx.lineWidth=2;for(var roof=-38;roof<=38;roof+=12){ctx.beginPath();ctx.moveTo(roof,-31);ctx.lineTo(roof*.55,-53);ctx.stroke();}ctx.fillStyle='#fff0b0';ctx.font='bold 13px sans-serif';ctx.textAlign='center';ctx.fillText(sh.icon||'🏪',0,-67);ctx.font='bold 11px sans-serif';ctx.fillText('МАГАЗИН',0,-84);ctx.fillStyle='#5a351d';ctx.fillRect(-58,23,10,12);ctx.fillRect(48,23,10,12);ctx.restore();}
+    for(var si=0;si<shops.length;si++){var sh=shops[si];if(!inView(sh.x,sh.y,90))continue;ctx.save();ctx.translate(sh.x,sh.y);drawObjectShadow(0,29,53,13,.22);ctx.fillStyle='#5b351d';ctx.fillRect(-46,-29,92,58);ctx.fillStyle='#8a572e';ctx.fillRect(-42,-25,84,50);for(var sp=-18;sp<=18;sp+=9){ctx.strokeStyle=sp%2?'#704321':'#a66c3b';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(-41,sp);ctx.lineTo(41,sp);ctx.stroke();}ctx.fillStyle='#d5a45b';ctx.fillRect(-14,-4,28,29);ctx.fillStyle='#4b2b18';ctx.fillRect(-11,1,22,24);ctx.fillStyle='#f3d16b';ctx.fillRect(-33,-17,18,15);ctx.fillRect(15,-17,18,15);ctx.strokeStyle='#e7c18a';ctx.lineWidth=2;ctx.strokeRect(-33,-17,18,15);ctx.strokeRect(15,-17,18,15);ctx.fillStyle='#8c2f25';ctx.beginPath();ctx.moveTo(-56,-29);ctx.lineTo(0,-59);ctx.lineTo(56,-29);ctx.closePath();ctx.fill();ctx.strokeStyle='#f7d77c';ctx.lineWidth=3;ctx.stroke();ctx.strokeStyle='#d9ad69';ctx.lineWidth=2;for(var roof=-38;roof<=38;roof+=12){ctx.beginPath();ctx.moveTo(roof,-31);ctx.lineTo(roof*.55,-53);ctx.stroke();}ctx.fillStyle='#fff0b0';ctx.font='bold 13px sans-serif';ctx.textAlign='center';ctx.fillText(sh.icon||'🏪',0,-67);ctx.font='bold 11px sans-serif';ctx.fillText('МАГАЗИН',0,-84);ctx.fillStyle='#5a351d';ctx.fillRect(-58,23,10,12);ctx.fillRect(48,23,10,12);ctx.restore();}
     for (var i = 0; i < buildings.length; i++) {
       var b = buildings[i];
       if (b.x + b.w < camera.x - 20 || b.x > camera.x + W + 20) continue;
       if (b.y + b.h < camera.y - 20 || b.y > camera.y + H + 20) continue;
-      ctx.fillStyle = 'rgba(0,0,0,0.3)'; ctx.fillRect(b.x + 8, b.y + 8, b.w, b.h);
+      drawObjectShadow(b.x+b.w/2,b.y+b.h*.82,b.w*.58,Math.max(8,b.h*.18),.2);
+      ctx.fillStyle = 'rgba(0,0,0,0.12)'; ctx.fillRect(b.x + 8, b.y + 8, b.w, b.h);
       ctx.fillStyle = b.color; ctx.fillRect(b.x, b.y, b.w, b.h);
       var ix=b.x,iy=b.y,iw=b.w,ih=b.h,style=b.interiorStyle||0;var floorColors=['#a88962','#777c68','#b18a59','#746b60','#92765c','#66818a'];ctx.fillStyle=floorColors[style%6];ctx.fillRect(ix+7,iy+7,iw-14,ih-14);ctx.strokeStyle='rgba(48,34,22,.32)';ctx.lineWidth=1;for(var plank=1;plank<6;plank++){var py=iy+7+(ih-14)*plank/6;ctx.beginPath();ctx.moveTo(ix+8,py);ctx.lineTo(ix+iw-8,py);ctx.stroke();}
       if(style===0){ctx.fillStyle='#70472e';ctx.fillRect(ix+iw*.12,iy+ih*.16,iw*.30,ih*.27);ctx.fillStyle='#d9c6a0';ctx.fillRect(ix+iw*.15,iy+ih*.19,iw*.24,ih*.21);ctx.fillStyle='#503727';ctx.fillRect(ix+iw*.59,iy+ih*.18,iw*.25,ih*.16);ctx.fillStyle='#c19a62';ctx.fillRect(ix+iw*.62,iy+ih*.21,iw*.19,ih*.10);ctx.fillStyle='#393d39';ctx.fillRect(ix+iw*.68,iy+ih*.62,25,25);}
@@ -2947,7 +2954,7 @@
       var houseCrates=b.lootCrates||[];for(var hci=0;hci<houseCrates.length;hci++){var hc=houseCrates[hci];if(hc.looted&&Date.now()<Number(hc.respawnAt||0))continue;ctx.save();ctx.translate(hc.x,hc.y);ctx.fillStyle='rgba(0,0,0,.25)';ctx.fillRect(-12,5,26,8);ctx.fillStyle='#86502b';ctx.fillRect(-12,-8,24,16);ctx.strokeStyle='#e0ad63';ctx.lineWidth=2;ctx.strokeRect(-12,-8,24,16);ctx.beginPath();ctx.moveTo(-7,-7);ctx.lineTo(-7,7);ctx.moveTo(7,-7);ctx.lineTo(7,7);ctx.stroke();ctx.fillStyle='#f6d47c';ctx.fillRect(-2,-3,4,6);ctx.restore();}
     }
         // Найденный транспорт и построенные игроком стены рисуются в render-проходе
-    for(var vi=0;vi<vehicles.length;vi++){var vehicle=vehicles[vi];if(vehicle.found||!inView(vehicle.x,vehicle.y,45))continue;ctx.save();ctx.translate(vehicle.x,vehicle.y);ctx.font='30px sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(vehicle.type==='bike'?'🏍️':'🚗',0,0);ctx.restore();}
+    for(var vi=0;vi<vehicles.length;vi++){var vehicle=vehicles[vi];if(vehicle.found||!inView(vehicle.x,vehicle.y,45))continue;drawObjectShadow(vehicle.x,vehicle.y+13,17,9,.2);ctx.save();ctx.translate(vehicle.x,vehicle.y);ctx.font='30px sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(vehicle.type==='bike'?'🏍️':'🚗',0,0);ctx.restore();}
     for(var wi=0;wi<playerWalls.length;wi++){var wall=playerWalls[wi];if(!inView(wall.x,wall.y,60))continue;ctx.save();ctx.translate(wall.x,wall.y);ctx.rotate(Number(wall.angle)||0);var wallHp=Math.max(0,Math.min(120,Number(wall.hp)||120));ctx.fillStyle='rgba(0,0,0,.38)';ctx.fillRect(-31,-10,62,20);ctx.fillStyle='#b8793e';ctx.fillRect(-29,-8,58,16);ctx.strokeStyle='#f0c080';ctx.lineWidth=3;ctx.strokeRect(-29,-8,58,16);ctx.strokeStyle='#603819';ctx.lineWidth=2;for(var plank=-18;plank<=18;plank+=12){ctx.beginPath();ctx.moveTo(plank,-7);ctx.lineTo(plank,7);ctx.stroke();}if(wallHp<90){ctx.strokeStyle='#3b2115';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(-20,-6);ctx.lineTo(-8,2);ctx.lineTo(2,-5);ctx.lineTo(15,5);ctx.stroke();}if(wallHp<45){ctx.beginPath();ctx.moveTo(8,-6);ctx.lineTo(18,4);ctx.lineTo(26,-5);ctx.stroke();}ctx.fillStyle='#24180f';ctx.fillRect(-30,-15,60,3);ctx.fillStyle=wallHp>75?'#65c96e':wallHp>35?'#e4b64d':'#d95a45';ctx.fillRect(-30,-15,60*(wallHp/120),3);ctx.restore();}
     if(currentScreen==='game'&&player.hp>0&&!inventory.mounted&&inventory.selected===5){
       var wallPreview=getWallPlacementPreview();
@@ -2964,16 +2971,18 @@
     for (var i = 0; i < chests.length; i++) {
       var c = chests[i];
       if (!inView(c.x, c.y, 40)) continue;
+      drawObjectShadow(c.x,c.y+c.r*.65,c.r*1.15,c.r*.48,.18);
       ctx.fillStyle = c.opened ? '#75634a' : (c.rare ? '#9b48c7' : '#d4a03a');
       ctx.fillRect(c.x - c.r, c.y - c.r, c.r*2, c.r*2);
       ctx.strokeStyle = c.rare ? '#f0b5ff' : '#5a3a1a'; ctx.lineWidth = c.rare ? 4 : 3; ctx.strokeRect(c.x - c.r, c.y - c.r, c.r*2, c.r*2);
       if (!c.opened) { ctx.fillStyle = c.rare ? '#f3d0ff' : '#ffd700'; ctx.fillRect(c.x - 4, c.y - 4, 8, 8); }
     }
-    for(var ai=0;ai<armors.length;ai++){var ar=armors[ai];if(!ar.active||!inView(ar.x,ar.y,32))continue;var ay=ar.y+Math.sin(Date.now()/330+ar.x)*3;ctx.save();ctx.fillStyle='rgba(20,80,130,.28)';ctx.beginPath();ctx.arc(ar.x,ay,17,0,Math.PI*2);ctx.fill();ctx.font='25px sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText('🛡️',ar.x,ay);ctx.restore();}
+    for(var ai=0;ai<armors.length;ai++){var ar=armors[ai];if(!ar.active||!inView(ar.x,ar.y,32))continue;var ay=ar.y+Math.sin(Date.now()/330+ar.x)*3;drawObjectShadow(ar.x,ay+10,13,6,.16);ctx.save();ctx.fillStyle='rgba(20,80,130,.28)';ctx.beginPath();ctx.arc(ar.x,ay,17,0,Math.PI*2);ctx.fill();ctx.font='25px sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText('🛡️',ar.x,ay);ctx.restore();}
     for (var i = 0; i < medkits.length; i++) {
       var m = medkits[i];
       if (!m.active || !inView(m.x, m.y, 30)) continue;
       var my = m.y + Math.sin(Date.now() / 300 + m.x) * 3;
+      drawObjectShadow(m.x,my+9,12,5,.16);
       ctx.fillStyle = '#fff'; ctx.fillRect(m.x - 10, my - 10, 20, 20);
       ctx.strokeStyle = '#333'; ctx.lineWidth = 2; ctx.strokeRect(m.x - 10, my - 10, 20, 20);
       ctx.fillStyle = '#e74c3c'; ctx.fillRect(m.x - 2, my - 7, 4, 14); ctx.fillRect(m.x - 7, my - 2, 14, 4);
@@ -3250,6 +3259,12 @@
     ctx.fillStyle='#263f48';roundRect(-3,-10,11,18,1.5);ctx.fill();ctx.fillStyle='#75d9df';ctx.fillRect(-1,-8,7,2);ctx.fillStyle='#d5f4e8';ctx.fillRect(-1,-3,7,1.5);
     ctx.fillStyle='#7fa7a4';ctx.beginPath();ctx.arc(2.5,10,1.2,0,Math.PI*2);ctx.fill();ctx.restore();
   }
+  function drawObjectShadow(x,y,rx,ry,alpha){
+    if(!save.settings || save.settings.objectShadows===false)return;
+    ctx.save();ctx.fillStyle='rgba(0,0,0,'+(alpha==null?0.16:alpha)+')';
+    ctx.beginPath();ctx.ellipse(x+3,y+5,Math.max(2,rx),Math.max(1,ry),0,0,Math.PI*2);ctx.fill();ctx.restore();
+  }
+
   function drawDirectionalVehicle(x,y,dir,type,stunt){
     ctx.save();ctx.translate(x,y);
     // Опорная точка транспорта — середина его колёсной базы на земле.
