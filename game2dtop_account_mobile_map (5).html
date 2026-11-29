@@ -241,7 +241,7 @@
     <button type="button" id="mobileFish" aria-label="Рыбачить" style="display:none">🎣<small>Рыбачить</small></button>
   </div>
   <div id="fishingGameOverlay" aria-label="Мини-игра рыбалка"><div class="fishing-panel"><div class="fishing-title">🎣 Рыбалка</div><div class="fishing-instruction">Веди крючок к монете и обходи водоросли</div><div id="fishingWater"><div class="fishing-water-shine"></div><div id="fishingCoin">🪙</div><div id="fishingAlgae"></div><div id="fishingHook">🪝</div></div><div id="fishingStatus">Крючок опускается…</div><div class="fishing-controls"><button type="button" id="fishLeft">◀</button><button type="button" id="fishRight">▶</button></div><div class="fishing-help">Управление: кнопки или A / D</div></div></div><div id="emoteMenu" aria-label="Выбор эмоции">
-    <button type="button" data-emote="1">🕺 Танец 1</button><button type="button" data-emote="2">💃 Танец 2</button><button type="button" data-emote="3">🪩 Танец 3</button><button type="button" data-emote="4">🤸 Танец 4</button><button type="button" data-emote="5">🎉 Танец 5</button>
+    <button type="button" data-emote="1">🕺 Танец 1</button><button type="button" data-emote="2">💃 Танец 2</button><button type="button" data-emote="3">🪩 Танец 3</button><button type="button" data-emote="4">🤸 Танец 4</button><button type="button" data-emote="5">🎉 Танец 5</button><button type="button" data-emote="6">🙌 Six Seven</button>
   </div>
   <button type="button" id="smokeHoldButton" aria-label="Зажать для затяжки">💨<small>Зажми · затяжка</small></button>
   <button type="button" id="miniMapToggle" aria-label="Открыть карту"><canvas id="miniMapCanvas" width="180" height="180"></canvas><span>КАРТА</span></button>
@@ -2154,7 +2154,7 @@
       if (keys['w'] || keys['arrowup']) my -= 1;
       if (keys['s'] || keys['arrowdown']) my += 1;
       mx += joystick.dx; my += joystick.dy;
-      if(fishingGame){mx=0;my=0;}
+      if(fishingGame||player.danceUntil>Date.now()){mx=0;my=0;}
       var mlen = Math.hypot(mx, my);
       if (mlen > 1) { mx /= mlen; my /= mlen; }
       player.isMoving = mlen > 0.1;
@@ -2868,10 +2868,10 @@
   function drawPistolInHand(x,y,dir){ctx.save();ctx.translate(x+8,y-4);ctx.rotate(Number(dir)||0);ctx.lineJoin='round';ctx.fillStyle='rgba(0,0,0,.35)';ctx.fillRect(-1,-1,22,9);ctx.fillStyle='#252a2d';ctx.strokeStyle='#090d10';ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(-2,-4);ctx.lineTo(14,-4);ctx.lineTo(19,-2);ctx.lineTo(19,1);ctx.lineTo(8,1);ctx.lineTo(6,8);ctx.lineTo(1,8);ctx.lineTo(0,1);ctx.lineTo(-2,1);ctx.closePath();ctx.fill();ctx.stroke();ctx.fillStyle='#59636a';ctx.fillRect(1,-3,10,2);ctx.fillStyle='#171b1e';ctx.fillRect(15,-3,6,3);ctx.fillStyle='#8b633d';ctx.fillRect(1,2,4,5);ctx.strokeStyle='#c3cbd0';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(4,-4);ctx.lineTo(4,-6);ctx.lineTo(10,-6);ctx.stroke();ctx.restore();}
 
   function drawHumanSprite(x,y,dir,skin,scale,moving,faceColor,smoking,danceType){
-    scale=scale||1;var phase=Date.now()/150,active=danceType>=1&&danceType<=5,bob=active?Math.sin(phase*(danceType===3?1.8:1.2))*3:0;
+    scale=scale||1;var phase=Date.now()/150,active=danceType>=1&&danceType<=6,bob=active?Math.sin(phase*(danceType===3?1.8:1.2))*3:0;
     ctx.save();ctx.translate(x,y+bob);ctx.scale(scale,scale);
     var stride=moving?Math.sin(Date.now()/85)*3.2:0,armL=5,armR=5,legL=-stride,legR=stride,tilt=0;
-    if(active){var wave=Math.sin(phase);if(danceType===1){armL=-13-wave*3;armR=-13+wave*3;legL=wave*5;legR=-wave*5;}else if(danceType===2){armL=-15;armR=10+wave*7;legL=-wave*7;legR=wave*7;tilt=wave*.12;}else if(danceType===3){armL=-8-wave*9;armR=-8+wave*9;legL=Math.sin(phase*2)*8;legR=-Math.sin(phase*2)*8;}else if(danceType===4){armL=12+wave*5;armR=12-wave*5;legL=wave*9;legR=-wave*9;tilt=Math.sin(phase*2)*.18;}else{armL=-16;armR=-16;legL=Math.sin(phase*2)*10;legR=-Math.sin(phase*2+Math.PI)*10;tilt=Math.sin(phase)*.1;}}
+    if(active){var wave=Math.sin(phase);if(danceType===1){armL=-13-wave*3;armR=-13+wave*3;legL=wave*5;legR=-wave*5;}else if(danceType===2){armL=-15;armR=10+wave*7;legL=-wave*7;legR=wave*7;tilt=wave*.12;}else if(danceType===3){armL=-8-wave*9;armR=-8+wave*9;legL=Math.sin(phase*2)*8;legR=-Math.sin(phase*2)*8;}else if(danceType===4){armL=12+wave*5;armR=12-wave*5;legL=wave*9;legR=-wave*9;tilt=Math.sin(phase*2)*.18;}else if(danceType===5){armL=-16;armR=-16;legL=Math.sin(phase*2)*10;legR=-Math.sin(phase*2+Math.PI)*10;tilt=Math.sin(phase)*.1;}else{var pump=Math.sin(phase*2.7);armL=-17-pump*13;armR=-17+pump*13;legL=Math.sin(phase*2)*4;legR=-Math.sin(phase*2)*4;tilt=Math.sin(phase*1.35)*.08;}}
     ctx.rotate(tilt);ctx.strokeStyle='#282421';ctx.lineWidth=5;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(-3,7);ctx.lineTo(-5+legL,15);ctx.moveTo(4,7);ctx.lineTo(6+legR,15);ctx.stroke();
     ctx.fillStyle=skin.accent;ctx.fillRect(-8+legL,13,7,4);ctx.fillRect(3+legR,13,7,4);
     ctx.fillStyle=skin.body;ctx.strokeStyle=skin.outline;ctx.lineWidth=1.8;roundRect(-8,-7,16,17,5);ctx.fill();ctx.stroke();
@@ -2947,7 +2947,7 @@
     if (dist < 8) { joystick.dx = 0; joystick.dy = 0; }
     else { joystick.dx = dx / maxDist; joystick.dy = dy / maxDist; }
   }
-  function startDance(type){if(inventory.mounted){toast('Выйди из транспорта, чтобы танцевать',true);return;}player.dance=Math.max(1,Math.min(5,Math.floor(type)||1));player.danceUntil=Date.now()+6500;toast(['','🕺 Танец 1','💃 Танец 2','🪩 Танец 3','🤸 Танец 4','🎉 Танец 5'][player.dance]);}
+  function startDance(type){if(inventory.mounted){toast('Выйди из транспорта, чтобы танцевать',true);return;}if(fishingGame){toast('Сначала закончи рыбалку',true);return;}player.dance=Math.max(1,Math.min(6,Math.floor(type)||1));player.danceUntil=Date.now()+10000;player.isMoving=false;toast(['','🕺 Танец 1','💃 Танец 2','🪩 Танец 3','🤸 Танец 4','🎉 Танец 5','🙌 Six Seven'][player.dance]);}
   var mobileVehicleActionState='';function updateMobileVehicleAction(){var b=document.getElementById('mobileVehicleAction');if(!b)return;var state=inventory.mounted==='bicycle'?(player.bicycleStunt?'bicycle-on':'bicycle-off'):inventory.mounted==='bike'?(player.bikeStunt?'bike-on':'bike-off'):'hidden';if(state===mobileVehicleActionState)return;mobileVehicleActionState=state;if(state==='bicycle-on'||state==='bicycle-off'){b.style.display='flex';b.innerHTML='🚲<small>'+(player.bicycleStunt?'На заднем':'Станты')+'</small>';}else if(state==='bike-on'||state==='bike-off'){b.style.display='flex';b.innerHTML=(player.bikeStunt?'🛞':'🏍️')+'<small>'+(player.bikeStunt?'Станты ВКЛ':'Станты')+'</small>';}else b.style.display='none';}
   document.getElementById('mobileFish').addEventListener('pointerdown',function(e){e.preventDefault();startFishing();});
   [['fishLeft','left'],['fishRight','right']].forEach(function(pair){var btn=document.getElementById(pair[0]),side=pair[1];btn.addEventListener('pointerdown',function(e){e.preventDefault();fishingControls[side]=true;btn.setPointerCapture&&btn.setPointerCapture(e.pointerId);});['pointerup','pointercancel','lostpointercapture','pointerleave'].forEach(function(ev){btn.addEventListener(ev,function(){fishingControls[side]=false;});});});
