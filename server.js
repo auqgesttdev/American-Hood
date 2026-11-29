@@ -157,6 +157,24 @@ function safeJson(value, fallback) {
   }
 }
 
+
+const CHARACTER_DEFAULTS = {skinColor:'#c58b62',hairStyle:'short',hairColor:'#39271f',eyeColor:'#2b211b',shirt:'#426b45',pants:'#35465b',hat:'none',accessory:'none'};
+const CHARACTER_ALLOWED = {
+skinColor:['#f1c9a5','#e6b18a','#d6a078','#bd8058','#a96f4d','#925b3e','#70452f','#4b3027','#e8b3a5','#a9c5d8'],
+hairStyle:['short','spiky','long','mohawk','curly','bald','ponytail','bob','fringe'],
+hairColor:['#211b1a','#39271f','#70452f','#b85b2a','#e3c36c','#a7a9a8','#e7e5df','#bd3d45','#3977c8','#8852b8','#43834b'],
+eyeColor:['#553323','#55b8e8','#54a96a','#aab4bd','#d99a36','#a56bc9','#d34b4b','#171717'],
+shirt:['#426b45','#65733b','#a43d3d','#356b9b','#292d32','#e5e5dc','#c69b32','#704b91','#328d87','#c66b32','#bd7190','#59644a'],
+pants:['#35465b','#282b30','#b39a69','#43583a','#777d83','#67452f','#315b88','#d6d6d0','#713b48'],
+hat:['none','cap','beanie','cowboy','helmet','crown','hood','beret','panama'],
+accessory:['none','glasses','shades','mask','scarf','bandana','headphones','earring','respirator']
+};
+function sanitizeCharacter(input,fallback){
+ const src=input&&typeof input==='object'?input:{},old=fallback&&typeof fallback==='object'?fallback:{},out={...CHARACTER_DEFAULTS};
+ for(const key of Object.keys(CHARACTER_DEFAULTS)){const value=src[key]!==undefined?src[key]:old[key];if(CHARACTER_ALLOWED[key].includes(value))out[key]=value;}
+ return out;
+}
+
 function publicProfile(row) {
   return {
     id: Number(row.id),
@@ -357,12 +375,14 @@ function sanitizeProfileInput(body, old) {
   });
 
   const settings = { ...oldSettings };
+  settings.character = sanitizeCharacter(oldSettings.character, CHARACTER_DEFAULTS);
 
   if (body.settings && typeof body.settings === 'object') {
     for (const key of validSettings) {
-      if (typeof body.settings[key] === 'boolean') {
-        settings[key] = body.settings[key];
-      }
+      if (typeof body.settings[key] === 'boolean') settings[key] = body.settings[key];
+    }
+    if (body.settings.character && typeof body.settings.character === 'object') {
+      settings.character = sanitizeCharacter(body.settings.character, settings.character);
     }
   }
 
@@ -854,12 +874,14 @@ const server = http.createServer(async (req, res) => {
       });
 
       const settings = { ...oldSettings };
+      settings.character = sanitizeCharacter(oldSettings.character, CHARACTER_DEFAULTS);
 
       if (body.settings && typeof body.settings === 'object') {
         for (const key of validSettings) {
-          if (typeof body.settings[key] === 'boolean') {
-            settings[key] = body.settings[key];
-          }
+          if (typeof body.settings[key] === 'boolean') settings[key] = body.settings[key];
+        }
+        if (body.settings.character && typeof body.settings.character === 'object') {
+          settings.character = sanitizeCharacter(body.settings.character, settings.character);
         }
       }
 
@@ -1171,7 +1193,7 @@ io.on('connection', socket => {
       socket.roomId = roomId;
 
       room.players[socket.id] = restoreReconnectPlayer(uid, roomId, {
-        nickname: profile.nickname, skin: profile.currentSkin,
+        nickname: profile.nickname, skin: profile.currentSkin, character: sanitizeCharacter(profile.settings && profile.settings.character),
         x: SPAWN_SAFE_X, y: SPAWN_SAFE_Y, dir: 0, hp: 100, armor: 0,
         alive: true, moving: false, smoking: false, mounted: null, selected: 0,
         dance: 0, danceUntil: 0, bikeStunt: false, bicycleStunt: false,
@@ -1273,6 +1295,7 @@ io.on('connection', socket => {
       p.dir = num(data.dir, -Math.PI * 2, Math.PI * 2, p.dir);
       p.moving = !wasDancing && data.moving === true;
       p.smoking = data.smoking === true;
+      p.character = sanitizeCharacter(data.character, p.character);
       p.mounted = data.mounted === 'bike' || data.mounted === 'bicycle' || data.mounted === 'car'
         ? data.mounted
         : null;
