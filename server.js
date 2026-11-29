@@ -640,6 +640,7 @@ const server = http.createServer(async (req, res) => {
         grenade: { price: 180, grant: { grenades: 2 } },
         molotov: { price: 150, grant: { molotovs: 2 } },
         bike: { price: 2500, vehicle: 'bike', grant: {} },
+        bicycle: { price: 1000, vehicle: 'bicycle', grant: {} },
         car: { price: 5000, vehicle: 'car', grant: {} }
       };
       const itemId = String(body.item || '');
@@ -1061,7 +1062,7 @@ io.on('connection', socket => {
         smoking: false,
         mounted: null,
         selected: 0,
-        dance: 0, danceUntil: 0, bikeStunt: false, driftActive: false,
+        dance: 0, danceUntil: 0, bikeStunt: false, bicycleStunt: false, driftActive: false,
         lastMeleeAt: 0,
         lastBulletAt: 0
       };
@@ -1120,7 +1121,7 @@ io.on('connection', socket => {
         id: socket.id, userId: uid, nickname: profile.nickname, skin: profile.currentSkin,
         x: SPAWN_SAFE_X, y: SPAWN_SAFE_Y, dir: 0, hp: 100, armor: 0, alive: true,
         moving: false, smoking: false, mounted: null, selected: 0,
-        dance: 0, danceUntil: 0, bikeStunt: false, driftActive: false,
+        dance: 0, danceUntil: 0, bikeStunt: false, bicycleStunt: false, driftActive: false,
         lastMeleeAt: 0, lastBulletAt: 0
       };
       if (!room.hostId) room.hostId = socket.id;
@@ -1156,7 +1157,7 @@ io.on('connection', socket => {
       p.dir = num(data.dir, -Math.PI * 2, Math.PI * 2, p.dir);
       p.moving = data.moving === true;
       p.smoking = data.smoking === true;
-      p.mounted = data.mounted === 'bike' || data.mounted === 'car'
+      p.mounted = data.mounted === 'bike' || data.mounted === 'bicycle' || data.mounted === 'car'
         ? data.mounted
         : null;
       p.selected = num(data.selected, 0, 7, p.selected || 0);
@@ -1164,11 +1165,12 @@ io.on('connection', socket => {
       p.dance = num(data.dance, 0, 5, p.dance || 0);
       p.danceUntil = p.dance ? Math.min(Date.now()+7000, num(data.danceUntil, Date.now(), Date.now()+7000, Date.now())) : 0;
       p.bikeStunt = data.bikeStunt === true && p.mounted === 'bike';
+      p.bicycleStunt = data.bicycleStunt === true && p.mounted === 'bicycle';
       p.driftActive = data.driftActive === true && p.mounted === 'car';
 
       for (const other of Object.values(room.players)) {
         if (other.id === p.id || !other.alive) continue;
-        const minDistance = (p.mounted === 'car' ? 25 : p.mounted === 'bike' ? 21 : 16) + (other.mounted === 'car' ? 25 : other.mounted === 'bike' ? 21 : 16);
+        const minDistance = (p.mounted === 'car' ? 25 : p.mounted === 'bike' ? 21 : p.mounted === 'bicycle' ? 18 : 16) + (other.mounted === 'car' ? 25 : other.mounted === 'bike' ? 21 : other.mounted === 'bicycle' ? 18 : 16);
         const dx = p.x - other.x, dy = p.y - other.y, distance = Math.hypot(dx, dy);
         if (distance < minDistance) {
           const angle = distance > 0.001 ? Math.atan2(dy, dx) : 0;
@@ -1502,7 +1504,7 @@ io.on('connection', socket => {
       target.hp = Math.max(0, target.hp - (damage-absorbed));
       let knockback = null;
       if (kind === 'melee') {
-        const push = target.mounted === 'car' ? 8 : target.mounted === 'bike' ? 13 : 22;
+        const push = target.mounted === 'car' ? 8 : target.mounted === 'bike' ? 13 : target.mounted === 'bicycle' ? 17 : 22;
         const angle = Math.atan2(target.y - attacker.y, target.x - attacker.x);
         const nx = Math.max(16, Math.min(9984, target.x + Math.cos(angle) * push));
         const ny = Math.max(16, Math.min(9984, target.y + Math.sin(angle) * push));
@@ -1637,6 +1639,7 @@ io.on('connection', socket => {
         target.dir = Number(adminPlayer.dir) || 0;
         target.mounted = null;
         target.bikeStunt = false;
+        target.bicycleStunt = false;
         target.driftActive = false;
         targetSocket.emit('adminTeleport', { x: target.x, y: target.y });
         broadcastPlayer(socket.roomId, target);
