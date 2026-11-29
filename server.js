@@ -987,7 +987,8 @@ io.use(async (socket, next) => {
     next();
   } catch (error) {
     console.error('Socket authentication error:', error);
-    next(new Error('AUTH_REQUIRED'));
+    // Ошибка БД/временный сбой сервера — не повод разлогинивать игрока.
+    next(new Error('SERVER_UNAVAILABLE'));
   }
 });
 
