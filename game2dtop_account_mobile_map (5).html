@@ -344,27 +344,6 @@
     <button type="button" class="inv-slot" data-slot="6"><b>7</b><span>💣</span><small>Граната</small><em id="grenadeCount">0</em></button>
     <button type="button" class="inv-slot" data-slot="7"><b>8</b><span>🔥</span><small>Молотов</small><em id="molotovCount">0</em></button>
   </div>
-  <button class="game-hud-btn" id="inventoryOpenBtn" aria-label="Открыть рюкзак" title="Рюкзак">🎒</button>
-  <div id="inventoryOverlay" aria-label="Рюкзак" aria-hidden="true">
-    <section class="inventory-window">
-      <header class="inventory-head">
-        <div><div class="inventory-kicker">СНАРЯЖЕНИЕ</div><h2>🎒 Рюкзак</h2><p>Все твои предметы и ресурсы в одном месте</p></div>
-        <button type="button" id="inventoryCloseBtn" aria-label="Закрыть рюкзак">✕</button>
-      </header>
-      <div class="inventory-section-title"><span>Предметы</span><small>Нажми, чтобы выбрать</small></div>
-      <div id="inventoryGrid">
-        <button type="button" class="bag-item" data-bag-slot="0"><span class="bag-icon">🪓</span><span class="bag-name">Бита</span><strong class="bag-count">∞</strong><small class="bag-detail">Ближний бой</small></button>
-        <button type="button" class="bag-item" data-bag-slot="1"><span class="bag-icon">🔫</span><span class="bag-name">Пистолет</span><strong class="bag-count">—</strong><small class="bag-detail">Не найден</small></button>
-        <button type="button" class="bag-item" data-bag-slot="2"><span class="bag-icon">🏍️</span><span class="bag-name">Транспорт</span><strong class="bag-count">0</strong><small class="bag-detail">Не найден</small></button>
-        <button type="button" class="bag-item" data-bag-slot="3"><span class="bag-icon">🚬</span><span class="bag-name">Сигарета</span><strong class="bag-count">∞</strong><small class="bag-detail">Удерживай затяжку</small></button>
-        <button type="button" class="bag-item" data-bag-slot="4"><span class="bag-icon">📱</span><span class="bag-name">Телефон</span><strong class="bag-count">∞</strong><small class="bag-detail">Змейка и тир</small></button>
-        <button type="button" class="bag-item" data-bag-slot="5"><span class="bag-icon">🧱</span><span class="bag-name">Строительство</span><strong class="bag-count">0 🪵</strong><small class="bag-detail">3 дерева на стену</small></button>
-        <button type="button" class="bag-item" data-bag-slot="6"><span class="bag-icon">💣</span><span class="bag-name">Гранаты</span><strong class="bag-count">0</strong><small class="bag-detail">Метательное оружие</small></button>
-        <button type="button" class="bag-item" data-bag-slot="7"><span class="bag-icon">🔥</span><span class="bag-name">Молотов</span><strong class="bag-count">0</strong><small class="bag-detail">Зажигательная смесь</small></button>
-      </div>
-      <div class="inventory-bottom"><span>⚡ Быстрые слоты: 1–8</span><span>Выбран: <b id="inventorySelectedName">Бита</b></span></div>
-    </section>
-  </div>
   <button class="game-hud-btn" id="pauseBtn">☰</button>
   <button class="game-hud-btn" id="chatBtn">💬</button>
   <button class="game-hud-btn" id="adminQuickBtn">🔧</button>
@@ -1307,8 +1286,6 @@
       joystick.baseX = 100; joystick.baseY = H - 150;
       joystick.knobX = joystick.baseX; joystick.knobY = joystick.baseY;
     }
-    var inventoryOpenBtn=document.getElementById('inventoryOpenBtn');if(inventoryOpenBtn)inventoryOpenBtn.classList.toggle('visible',name==='game');
-    if(name!=='game'){var inventoryOverlayEl=document.getElementById('inventoryOverlay');if(inventoryOverlayEl)inventoryOverlayEl.classList.remove('active');}
     pauseBtn.classList.toggle('visible', name === 'game');
     var showChat = name === 'game' && isCoopMode && !save.settings.hideChat;
     chatBtn.classList.toggle('visible', showChat);
@@ -1977,24 +1954,9 @@
     var vl=document.getElementById('vehicleLabel');if(vl)vl.textContent=inventory.mounted==='car'?'Машина':inventory.mounted==='bicycle'?'Велосипед':inventory.mounted==='bike'?'Мотоцикл':'Транспорт';
     var ws=document.getElementById('wallSlotLabel');if(ws)ws.textContent='Стена · '+inventory.wood+'🪵';
     var gcnt=document.getElementById('grenadeCount'),mcnt=document.getElementById('molotovCount');if(gcnt)gcnt.textContent=inventory.grenades;if(mcnt)mcnt.textContent=inventory.molotovs;
-    refreshBagInventoryUI();var wallMode=inventory.selected===5&&currentScreen==='game';
+    var wallMode=inventory.selected===5&&currentScreen==='game';
     var wh=document.getElementById('wallHorizontalBtn'),wv=document.getElementById('wallVerticalBtn');if(wh)wh.style.display=wallMode?'flex':'none';if(wv)wv.style.display=wallMode?'flex':'none';
     if(wh)wh.classList.toggle('active',wallPlacementAngle===0);if(wv)wv.classList.toggle('active',wallPlacementAngle!==0);
-  }
-  function refreshBagInventoryUI(){
-    var grid=document.getElementById('inventoryGrid');if(!grid)return;var total=inventory.bike+inventory.car+inventory.bicycle;
-    var details=[
-      {count:'∞',detail:'Ближний бой',disabled:false},
-      {count:inventory.pistol?String(player.ammo||0)+' патр.':'—',detail:inventory.pistol?'Боезапас':'Не найден',disabled:!inventory.pistol},
-      {count:String(total),detail:inventory.mounted==='car'?'Сейчас: машина':inventory.mounted==='bike'?'Сейчас: мотоцикл':inventory.mounted==='bicycle'?'Сейчас: велосипед':total?'Есть транспорт':'Не найден',disabled:total<1},
-      {count:'∞',detail:'Удерживай затяжку',disabled:false},
-      {count:'∞',detail:'Змейка и тир',disabled:false},
-      {count:String(inventory.wood)+' 🪵',detail:'3 дерева на стену',disabled:false},
-      {count:String(inventory.grenades),detail:'Метательное оружие',disabled:inventory.grenades<1},
-      {count:String(inventory.molotovs),detail:'Зажигательная смесь',disabled:inventory.molotovs<1}
-    ];
-    var cards=grid.querySelectorAll('.bag-item');for(var i=0;i<cards.length;i++){var d=details[i];cards[i].classList.toggle('active',inventory.selected===i);cards[i].disabled=d.disabled;cards[i].querySelector('.bag-count').textContent=d.count;cards[i].querySelector('.bag-detail').textContent=d.detail;}
-    var selected=document.getElementById('inventorySelectedName');if(selected){var names=['Бита','Пистолет','Транспорт','Сигарета','Телефон','Строительство','Гранаты','Молотов'];selected.textContent=names[inventory.selected]||'—';}
   }
   function selectInventorySlot(n){
     if(isEmoteLocked()){toast('Во время эмоции нельзя использовать предметы',true);return;}
@@ -2976,7 +2938,7 @@
       var rFaceLevel=Number(rp.smokeFaceLevel)||0;var rFaceTint=rFaceLevel>6?'#754078':rFaceLevel>3.5?'#d85b62':null;
       var rBob = rp.moving ? Math.sin(Date.now()/100)*1.5 : 0;
       if(rp.mounted){ctx.save();ctx.translate(rp.x,rp.y);if(rp.mounted==='bike'&&rp.bikeStunt){ctx.rotate(0.52);ctx.translate(-9,-5);}else if(rp.mounted==='bicycle'&&rp.bicycleStunt){ctx.rotate(0.48);ctx.translate(-8,-3);}ctx.font=rp.mounted==='bicycle'?'27px sans-serif':rp.mounted==='bike'?'34px sans-serif':'38px sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(rp.mounted==='bicycle'?'🚲':rp.mounted==='bike'?'🏍️':'🚗',0,0);ctx.restore();}
-      else {drawHumanSprite(rp.x,rp.y,rp.dir||0,rSkin,1,!!rp.moving,rFaceTint,!!rp.smoking,rp.danceUntil>Date.now()?rp.dance:0);if(rp.selected===1)drawPistolInHand(rp.x,rp.y,rp.dir||0);else if(rp.selected===4)drawPhoneInHand(rp.x,rp.y,rp.dir||0);else drawBatInHand(rp.x,rp.y,rp.dir||0);if(rp.smoking||rp.selected===3)drawCigaretteInHand(rp.x,rp.y,rp.dir||0);}
+      else {drawHumanSprite(rp.x,rp.y,rp.dir||0,rSkin,1,!!rp.moving,rFaceTint,!!rp.smoking,rp.danceUntil>Date.now()?rp.dance:0);if(rp.selected===1)drawPistolInHand(rp.x,rp.y,rp.dir||0);else if(rp.selected===4)drawPhoneInHand(rp.x,rp.y,rp.dir||0);else if(rp.selected===0)drawBatInHand(rp.x,rp.y,rp.dir||0);if(rp.smoking||rp.selected===3)drawCigaretteInHand(rp.x,rp.y,rp.dir||0);}
       if(rp.meleeAt&&Date.now()-rp.meleeAt<MELEE_DURATION*1000){var ma=rp.meleeDir||rp.dir||0;ctx.strokeStyle='rgba(255,255,200,.75)';ctx.lineWidth=5;ctx.beginPath();ctx.arc(rp.x,rp.y,38,ma-Math.PI*.55,ma+Math.PI*.55);ctx.stroke();}
       ctx.fillStyle = '#000'; ctx.fillRect(rp.x - 15, rp.y + rBob - 27, 30, 4);
       ctx.fillStyle = '#2ecc71';
@@ -3011,7 +2973,7 @@
       if(!inventory.mounted) drawHumanSprite(px,py,player.visualDir,humanSkin,1,!!player.isMoving,faceTint,inventory.selected===3,player.danceUntil>Date.now()?player.dance:0);
       if(!inventory.mounted){
         if(inventory.selected===1&&inventory.pistol)drawPistolInHand(px,py,player.visualDir);
-        else if(inventory.selected!==4)drawBatInHand(px,py,player.visualDir);
+        else if(inventory.selected===0)drawBatInHand(px,py,player.visualDir);
         if(inventory.selected===3)drawCigaretteInHand(px,py,player.visualDir);if(inventory.selected===4)drawPhoneInHand(px,py,player.visualDir);
       }
       ctx.fillStyle = '#000'; ctx.fillRect(px - player.r, py - player.r - 12, player.r*2, 4);
@@ -3245,7 +3207,7 @@
   function showPhoneGame(app){document.getElementById('phoneHome').style.display='none';document.getElementById('phoneGamePanel').style.display='block';document.getElementById('phoneSnakeArea').style.display=app==='snake'?'block':'none';document.getElementById('phoneAimArea').style.display=app==='aim'?'block':'none';document.getElementById('phoneGameTitle').textContent=app==='snake'?'🐍 Змейка':'🎯 Тир';stopPhoneGames();if(app==='snake')drawPhoneSnakeIdle();if(app==='aim'){document.getElementById('phoneAimScore').textContent='Попади по мишеням за 20 секунд!';document.getElementById('phoneAimTarget').style.display='none';}}
   function drawPhoneSnake(){var c=document.getElementById('phoneSnakeCanvas'),g=c.getContext('2d'),cell=15;g.fillStyle='#10251f';g.fillRect(0,0,240,240);g.strokeStyle='rgba(180,220,190,.08)';for(var q=0;q<=16;q++){g.beginPath();g.moveTo(q*cell,0);g.lineTo(q*cell,240);g.moveTo(0,q*cell);g.lineTo(240,q*cell);g.stroke();}if(!phoneSnake)return;g.fillStyle='#f6d75a';g.fillRect(phoneSnake.food.x*cell+2,phoneSnake.food.y*cell+2,cell-4,cell-4);for(var i=0;i<phoneSnake.body.length;i++){g.fillStyle=i===0?'#9cf078':'#43b96b';g.fillRect(phoneSnake.body[i].x*cell+1,phoneSnake.body[i].y*cell+1,cell-2,cell-2);}}
   function drawPhoneSnakeIdle(){phoneSnake={body:[{x:8,y:8},{x:7,y:8},{x:6,y:8}],dir:'right',next:'right',food:{x:12,y:8},score:0,over:true};drawPhoneSnake();document.getElementById('phoneSnakeScore').textContent='Очки: 0 · Нажми «Старт»';}
-  function startPhoneSnake(){stopPhoneGames();phoneSnake={body:[{x:8,y:8},{x:7,y:8},{x:6,y:8}],dir:'right',next:'right',food:{x:12,y:8},score:0,over:false};document.getElementById('phoneSnakeScore').textContent='Очки: 0';drawPhoneSnake();phoneSnakeTimer=setInterval(function(){if(!phoneSnake||phoneSnake.over)return;phoneSnake.dir=phoneSnake.next;var head={x:phoneSnake.body[0].x+(phoneSnake.dir==='right'?1:phoneSnake.dir==='left'?-1:0),y:phoneSnake.body[0].y+(phoneSnake.dir==='down'?1:phoneSnake.dir==='up'?-1:0)};if(head.x<0||head.x>=16||head.y<0||head.y>=16||phoneSnake.body.some(function(p,i){return i>0&&p.x===head.x&&p.y===head.y;})){phoneSnake.over=true;clearInterval(phoneSnakeTimer);phoneSnakeTimer=null;document.getElementById('phoneSnakeScore').textContent='Игра окончена · очки: '+phoneSnake.score;return;}phoneSnake.body.unshift(head);if(head.x===phoneSnake.food.x&&head.y===phoneSnake.food.y){phoneSnake.score++;var fx,fy;do{fx=Math.floor(Math.random()*16);fy=Math.floor(Math.random()*16);}while(phoneSnake.body.some(function(p){return p.x===fx&&p.y===fy;}));phoneSnake.food={x:fx,y:fy};}else phoneSnake.body.pop();document.getElementById('phoneSnakeScore').textContent='Очки: '+phoneSnake.score;drawPhoneSnake();},145);}
+  function startPhoneSnake(){stopPhoneGames();phoneSnake={body:[{x:8,y:8},{x:7,y:8},{x:6,y:8}],dir:'right',next:'right',food:{x:12,y:8},score:0,over:false};document.getElementById('phoneSnakeScore').textContent='Очки: 0';drawPhoneSnake();phoneSnakeTimer=setInterval(function(){if(!phoneSnake||phoneSnake.over)return;phoneSnake.dir=phoneSnake.next;var head={x:phoneSnake.body[0].x+(phoneSnake.dir==='right'?1:phoneSnake.dir==='left'?-1:0),y:phoneSnake.body[0].y+(phoneSnake.dir==='down'?1:phoneSnake.dir==='up'?-1:0)};if(head.x<0||head.x>=16||head.y<0||head.y>=16||phoneSnake.body.some(function(p,i){return i>0&&p.x===head.x&&p.y===head.y;})){phoneSnake.over=true;clearInterval(phoneSnakeTimer);phoneSnakeTimer=null;document.getElementById('phoneSnakeScore').textContent='Игра окончена · очки: '+phoneSnake.score;return;}phoneSnake.body.unshift(head);if(head.x===phoneSnake.food.x&&head.y===phoneSnake.food.y){phoneSnake.score++;var fx,fy;do{fx=Math.floor(Math.random()*16);fy=Math.floor(Math.random()*16);}while(phoneSnake.body.some(function(p){return p.x===fx&&p.y===fy;}));phoneSnake.food={x:fx,y:fy};}else phoneSnake.body.pop();document.getElementById('phoneSnakeScore').textContent='Очки: '+phoneSnake.score;drawPhoneSnake();},230);}
   function setPhoneSnakeDir(d){if(!phoneSnake||phoneSnake.over)return;var opposite={up:'down',down:'up',left:'right',right:'left'};if(opposite[d]!==phoneSnake.dir)phoneSnake.next=d;}
   function movePhoneAimTarget(){var t=document.getElementById('phoneAimTarget');t.style.left=(12+Math.random()*76)+'%';t.style.top=(14+Math.random()*72)+'%';t.style.display='block';}
   function startPhoneAim(){stopPhoneGames();phoneAimRunning=true;phoneAimSeconds=20;var score=0;document.getElementById('phoneAimScore').textContent='Время: 20 · Попадания: 0';movePhoneAimTarget();phoneAimTimer=setInterval(function(){phoneAimSeconds--;document.getElementById('phoneAimScore').textContent='Время: '+phoneAimSeconds+' · Попадания: '+score;if(phoneAimSeconds<=0){stopPhoneGames();document.getElementById('phoneAimTarget').style.display='none';document.getElementById('phoneAimScore').textContent='Готово! Попаданий: '+score+' за 20 секунд';}},1000);document.getElementById('phoneAimTarget').onclick=function(){if(!phoneAimRunning)return;score++;document.getElementById('phoneAimScore').textContent='Время: '+phoneAimSeconds+' · Попадания: '+score;movePhoneAimTarget();};}
@@ -3269,14 +3231,6 @@
   smokeBtn.addEventListener('pointerdown',function(e){e.preventDefault();smokeBtn.setPointerCapture&&smokeBtn.setPointerCapture(e.pointerId);startSmokeHold();});
   ['pointerup','pointercancel','lostpointercapture'].forEach(function(ev){smokeBtn.addEventListener(ev,function(){endSmokeHold();});});
   document.querySelectorAll('#inventoryBar .inv-slot').forEach(function(btn){btn.addEventListener('pointerdown',function(e){e.preventDefault();selectInventorySlot(Number(btn.getAttribute('data-slot')));});});
-  var inventoryOverlay=document.getElementById('inventoryOverlay');
-  function closeInventory(){if(inventoryOverlay){inventoryOverlay.classList.remove('active');inventoryOverlay.setAttribute('aria-hidden','true');}}
-  function openInventory(){if(isEmoteLocked()){toast('Во время эмоции нельзя использовать предметы',true);return;}if(currentScreen!=='game'||!inventoryOverlay)return;keys={};joystick.active=false;joystick.touchId=null;joystick.dx=0;joystick.dy=0;joystick.knobX=joystick.baseX;joystick.knobY=joystick.baseY;btnState.attack=false;attackTouchId=null;refreshBagInventoryUI();inventoryOverlay.classList.add('active');inventoryOverlay.setAttribute('aria-hidden','false');}
-  document.getElementById('inventoryOpenBtn').addEventListener('click',openInventory);
-  document.getElementById('inventoryCloseBtn').addEventListener('click',closeInventory);
-  inventoryOverlay.addEventListener('click',function(e){if(e.target===inventoryOverlay)closeInventory();});
-  inventoryOverlay.querySelectorAll('.bag-item').forEach(function(btn){btn.addEventListener('click',function(){if(btn.disabled)return;var slot=Number(btn.getAttribute('data-bag-slot'));selectInventorySlot(slot);refreshBagInventoryUI();if(!btn.disabled)closeInventory();});});
-
   document.getElementById('miniMapToggle').addEventListener('click',function(){document.getElementById('fullMapOverlay').classList.add('active');paintMap(document.getElementById('fullMapCanvas'),true);});
   document.getElementById('closeFullMap').addEventListener('click',function(){document.getElementById('fullMapOverlay').classList.remove('active');});
   document.getElementById('fullMapOverlay').addEventListener('click',function(e){if(e.target===this)this.classList.remove('active');});
@@ -3288,7 +3242,6 @@
   window.addEventListener('keydown', function(e) {
     if (document.activeElement === chatInput) return;
     if(phoneOverlay&&phoneOverlay.classList.contains('active')){if(e.key==='Escape'){closePhoneMenu();e.preventDefault();return;}if(document.getElementById('phoneSnakeArea').style.display==='block'){var dirs={ArrowUp:'up',ArrowDown:'down',ArrowLeft:'left',ArrowRight:'right'};if(dirs[e.key]){setPhoneSnakeDir(dirs[e.key]);e.preventDefault();}}return;}
-    if(document.getElementById('inventoryOverlay').classList.contains('active')){if(e.key==='Escape'){closeInventory();e.preventDefault();}return;}
     if(/^Digit[1-8]$/.test(e.code)){selectInventorySlot(Number(e.code.slice(5))-1);e.preventDefault();}
     if(e.key.toLowerCase()==='f'&&currentScreen==='game'){startFishing();e.preventDefault();}
     if(e.key.toLowerCase()==='e'&&currentScreen==='game'){var market=nearestMarketShop(125);if(market){openFieldShop(market);e.preventDefault();}}
