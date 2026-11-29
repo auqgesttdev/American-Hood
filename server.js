@@ -986,16 +986,34 @@ const server = http.createServer(async (req, res) => {
       }
 
       const body = await readBody(req);
-      const amount = boundedInt(body.amount, 1, 10000, 1000);
+      const amount = boundedInt(body.amount, 1, 100000000, 1000);
+      await pool.query('UPDATE users SET coins=LEAST(coins + $1, 100000000) WHERE id=$2', [amount, user.id]);
+      return sendJson(res, 200, { profile: publicProfile(await findUserById(user.id)) });
+    }
 
-      await pool.query(
-        'UPDATE users SET coins=LEAST(coins + $1, 100000000) WHERE id=$2',
-        [amount, user.id]
-      );
+    if (req.method === 'POST' && url.pathname === '/api/admin/grant-self-exp') {
+      const user = await authUser(req);
+      if (!user || !user.is_admin) return sendJson(res, 403, { error: 'Недостаточно прав' });
+      const body = await readBody(req);
+      const amount = boundedInt(body.amount, 1, 1000000000, 100);
+      await pool.query('UPDATE users SET total_exp=LEAST(total_exp + $1, 9007199254740991) WHERE id=$2', [amount, user.id]);
+      return sendJson(res, 200, { profile: publicProfile(await findUserById(user.id)) });
+    }
 
-      return sendJson(res, 200, {
-        profile: publicProfile(await findUserById(user.id))
-      });
+    if (req.method === 'POST' && url.pathname === '/api/admin/grant-user') {
+      const admin = await authUser(req);
+      if (!admin || !admin.is_admin) return sendJson(res, 403, { error: 'Недостаточно прав' });
+      const body = await readBody(req);
+      const nickname = normalizeNick(body.nickname);
+      const key = nicknameKey(nickname);
+      const amount = boundedInt(body.amount, 1, 100000000, 100);
+      const kind = body.kind === 'exp' ? 'exp' : 'coins';
+      if (!/^[\\p{L}\\p{N}_-]{3,16}$/u.test(nickname)) return sendJson(res, 400, { error: 'Укажи точный ник игрока' });
+      const target = await findUserByNick(key);
+      if (!target) return sendJson(res, 404, { error: 'Игрок не найден' });
+      if (kind === 'exp') await pool.query('UPDATE users SET total_exp=LEAST(total_exp + $1, 9007199254740991) WHERE id=$2', [amount, target.id]);
+      else await pool.query('UPDATE users SET coins=LEAST(coins + $1, 100000000) WHERE id=$2', [amount, target.id]);
+      return sendJson(res, 200, { profile: publicProfile(await findUserById(target.id)), message: 'Награда выдана игроку ' + target.nickname });
     }
 
     if (req.method === 'POST' && url.pathname === '/api/admin/unlock-auras') {
@@ -1916,24 +1934,12 @@ io.on('connection', socket => {
         return;
       }
 
-      if (data.action === 'giveCoins') {
-        const amount = boundedInt(data.amount, 1, 10000, 100);
-
-        await pool.query(
-          'UPDATE users SET coins=LEAST(coins + $1, 100000000) WHERE id=$2',
-          [amount, target.userId]
-        );
-
-        const updated = publicProfile(
-          await findUserById(target.userId)
-        );
-
-        if (targetSocket) {
-          targetSocket.emit('profileUpdated', {
-            profile: updated,
-            message: `Владелец выдал вам ${amount} монет`
-          });
-        }
+      if (data.action === 'giveCoins' || data.action === 'giveExp') {
+        const amount = boundedInt(data.amount, 1, 1000000000, 100);
+        if (data.action === 'giveExp') await pool.query('UPDATE users SET total_exp=LEAST(total_exp + $1, 9007199254740991) WHERE id=$2', [amount, target.userId]);
+        else await pool.query('UPDATE users SET coins=LEAST(coins + $1, 100000000) WHERE id=$2', [amount, target.userId]);
+        const updated = publicProfile(await findUserById(target.userId));
+        if (targetSocket) targetSocket.emit('profileUpdated', { profile: updated, message: data.action === 'giveExp' ? `Владелец выдал вам ${amount} EXP` : `Владелец выдал вам ${amount} монет` });
       } else if (data.action === 'kick') {
         if (targetSocket) {
           targetSocket.emit('adminKicked', {
