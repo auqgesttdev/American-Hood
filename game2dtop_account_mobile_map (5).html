@@ -2058,8 +2058,10 @@
     var vl=document.getElementById('vehicleLabel');if(vl)vl.textContent=inventory.mounted==='car'?'Машина':inventory.mounted==='bicycle'?'Велосипед':inventory.mounted==='bike'?'Мотоцикл':'Транспорт';
     var ws=document.getElementById('wallSlotLabel');if(ws)ws.textContent='Стена · '+inventory.wood+'🪵';
     var gcnt=document.getElementById('grenadeCount'),mcnt=document.getElementById('molotovCount');if(gcnt)gcnt.textContent=inventory.grenades;if(mcnt)mcnt.textContent=inventory.molotovs;
-    var wallMode=inventory.selected===5&&currentScreen==='game';
-    var wh=document.getElementById('wallHorizontalBtn'),wv=document.getElementById('wallVerticalBtn');if(wh)wh.style.display=wallMode?'flex':'none';if(wv)wv.style.display=wallMode?'flex':'none';
+    var wallMode=inventory.selected===5&&currentScreen==='game'&&!inventory.mounted&&player.hp>0;
+    var wb=document.getElementById('mobileBuild'),wh=document.getElementById('wallHorizontalBtn'),wv=document.getElementById('wallVerticalBtn');
+    if(wb)wb.style.display=wallMode?'flex':'none';
+    if(wh)wh.style.display=wallMode?'flex':'none';if(wv)wv.style.display=wallMode?'flex':'none';
     if(wh)wh.classList.toggle('active',wallPlacementAngle===0);if(wv)wv.classList.toggle('active',wallPlacementAngle!==0);
   }
   function selectInventorySlot(n){
@@ -2155,7 +2157,9 @@
   var wallPlacementAngle=Math.PI/2;
   function syncWallBuildControls(){
     var game=document.getElementById('gameContainer');
-    if(game)game.classList.toggle('wall-build-mode',currentScreen==='game'&&player.hp>0&&!inventory.mounted&&inventory.selected===5);
+    var wallMode=currentScreen==='game'&&player.hp>0&&!inventory.mounted&&inventory.selected===5;
+    if(game)game.classList.toggle('wall-build-mode',wallMode);
+    var build=document.getElementById('mobileBuild');if(build)build.style.display=wallMode?'flex':'none';
     var horizontal=document.getElementById('wallHorizontalBtn'),vertical=document.getElementById('wallVerticalBtn');
     if(horizontal)horizontal.classList.toggle('active',wallPlacementAngle===0);
     if(vertical)vertical.classList.toggle('active',wallPlacementAngle!==0);
@@ -2179,6 +2183,8 @@
     return first;
   }
   function placeBuildWall(){
+    if(inventory.selected!==5){toast('Сначала выбери предмет «Стена»',true);return;}
+    if(inventory.mounted||player.hp<=0)return;
     if(inventory.wood<3&&!adminState.freeBuild){toast('Нужно 3 дерева для стены',true);return;}
     var preview=getWallPlacementPreview(),found=preview&&preview.valid?preview:null;
     if(!found){toast('Рядом нет свободного места для стены',true);return;}
@@ -2232,7 +2238,7 @@
     for(var si=smokeClouds.length-1;si>=0;si--)if(Date.now()-smokeClouds[si].created>smokeClouds[si].life*1000)smokeClouds.splice(si,1);
     if(inventory.interactCooldown<=0 && player.hp>0) interactWorld(true);
     var danceActionLocked=player.danceUntil>Date.now();
-    if(!danceActionLocked&&keys['b']&&inventory.actionCooldown<=0){placeBuildWall();inventory.actionCooldown=.35;}
+    if(!danceActionLocked&&keys['b']&&inventory.selected===5&&inventory.actionCooldown<=0){placeBuildWall();inventory.actionCooldown=.35;}
     if(!danceActionLocked&&keys['v']&&inventory.actionCooldown<=0){if(inventory.mounted){inventory.mounted=null;player.bikeStunt=false;player.bicycleStunt=false;toast('Вы вышли из транспорта');}else{var ownedTypes=[];if(inventory.bike>0)ownedTypes.push('bike');if(inventory.bicycle>0)ownedTypes.push('bicycle');if(inventory.car>0)ownedTypes.push('car');inventory.mounted=ownedTypes.indexOf(inventory.lastFoundVehicle)>=0?inventory.lastFoundVehicle:(ownedTypes[0]||null);if(inventory.mounted)toast('Вы сели: '+(inventory.mounted==='bicycle'?'велосипед':inventory.mounted==='bike'?'мотоцикл':'машина'));}inventory.actionCooldown=.35;}
     if(inventory.mounted==='bike')player.speed=390;
     else if(inventory.mounted==='bicycle')player.speed=340;
@@ -3228,7 +3234,7 @@
   }
 
   function drawPhoneInHand(x,y,dir){
-    ctx.save();ctx.translate(x+13,y-8);ctx.rotate((Number(dir)||0)-.22);ctx.shadowColor='rgba(0,0,0,.65)';ctx.shadowBlur=4;
+    ctx.save();ctx.translate(x+13,y-11);ctx.rotate((Number(dir)||0)-.18);ctx.shadowColor='rgba(0,0,0,.65)';ctx.shadowBlur=4;
     ctx.fillStyle='#111820';ctx.strokeStyle='#87949a';ctx.lineWidth=1.6;roundRect(-5,-13,15,25,3);ctx.fill();ctx.stroke();ctx.shadowBlur=0;
     ctx.fillStyle='#263f48';roundRect(-3,-10,11,18,1.5);ctx.fill();ctx.fillStyle='#75d9df';ctx.fillRect(-1,-8,7,2);ctx.fillStyle='#d5f4e8';ctx.fillRect(-1,-3,7,1.5);
     ctx.fillStyle='#7fa7a4';ctx.beginPath();ctx.arc(2.5,10,1.2,0,Math.PI*2);ctx.fill();ctx.restore();
@@ -3325,7 +3331,7 @@
     else { joystick.dx = dx / maxDist; joystick.dy = dy / maxDist; }
   }
   function isEmoteLocked(){return player.danceUntil>Date.now();}
-  function startDance(type){if(inventory.mounted){toast('Выйди из транспорта, чтобы танцевать',true);return;}if(fishingGame){toast('Сначала закончи рыбалку',true);return;}if(smokePressStarted){smokePressStarted=0;smokeHeldVisual=0;var smokeButton=document.getElementById('smokeHoldButton');if(smokeButton)smokeButton.classList.remove('holding');}player.dance=Math.max(1,Math.min(6,Math.floor(type)||1));player.danceUntil=Date.now()+5000;player.danceAnchorX=player.x;player.danceAnchorY=player.y;player.isMoving=false;keys={};joystick.active=false;joystick.touchId=null;joystick.dx=0;joystick.dy=0;joystick.knobX=joystick.baseX;joystick.knobY=joystick.baseY;btnState.attack=false;attackTouchId=null;toast(['','🕺 Танец 1','💃 Танец 2','🪩 Танец 3','🤸 Танец 4','🎉 Танец 5','🙌 Six Seven'][player.dance]);}
+  function startDance(type){if(inventory.mounted){toast('Выйди из транспорта, чтобы танцевать',true);return;}if(inventory.selected===0||inventory.selected===4){toast('Убери биту или телефон, чтобы танцевать',true);return;}if(fishingGame){toast('Сначала закончи рыбалку',true);return;}if(smokePressStarted){smokePressStarted=0;smokeHeldVisual=0;var smokeButton=document.getElementById('smokeHoldButton');if(smokeButton)smokeButton.classList.remove('holding');}player.dance=Math.max(1,Math.min(6,Math.floor(type)||1));player.danceUntil=Date.now()+5000;player.danceAnchorX=player.x;player.danceAnchorY=player.y;player.isMoving=false;keys={};joystick.active=false;joystick.touchId=null;joystick.dx=0;joystick.dy=0;joystick.knobX=joystick.baseX;joystick.knobY=joystick.baseY;btnState.attack=false;attackTouchId=null;toast(['','🕺 Танец 1','💃 Танец 2','🪩 Танец 3','🤸 Танец 4','🎉 Танец 5','🙌 Six Seven'][player.dance]);}
   var mobileVehicleActionState='';function updateMobileVehicleAction(){var b=document.getElementById('mobileVehicleAction');if(!b)return;var state=inventory.mounted==='bicycle'?(player.bicycleStunt?'bicycle-on':'bicycle-off'):inventory.mounted==='bike'?(player.bikeStunt?'bike-on':'bike-off'):'hidden';if(state===mobileVehicleActionState)return;mobileVehicleActionState=state;if(state==='bicycle-on'||state==='bicycle-off'){b.style.display='flex';b.innerHTML='🚲<small>'+(player.bicycleStunt?'На заднем':'Станты')+'</small>';}else if(state==='bike-on'||state==='bike-off'){b.style.display='flex';b.innerHTML=(player.bikeStunt?'🛞':'🏍️')+'<small>'+(player.bikeStunt?'Станты ВКЛ':'Станты')+'</small>';}else b.style.display='none';}
   document.getElementById('mobileFish').addEventListener('pointerdown',function(e){e.preventDefault();startFishing();});
   [['fishLeft','left'],['fishRight','right']].forEach(function(pair){var btn=document.getElementById(pair[0]),side=pair[1];btn.addEventListener('pointerdown',function(e){e.preventDefault();fishingControls[side]=true;btn.setPointerCapture&&btn.setPointerCapture(e.pointerId);});['pointerup','pointercancel','lostpointercapture','pointerleave'].forEach(function(ev){btn.addEventListener(ev,function(){fishingControls[side]=false;});});});
