@@ -3071,7 +3071,7 @@
       var rSkin = rp.character ? getCharacterLook(rp.character) : getSkin(rp.skin || 'default');
       var rFaceLevel=Number(rp.smokeFaceLevel)||0;var rFaceTint=rFaceLevel>6?'#754078':rFaceLevel>3.5?'#d85b62':null;
       var rBob = rp.moving ? Math.sin(Date.now()/100)*1.5 : 0;
-      if(rp.mounted){drawDirectionalVehicle(rp.x,rp.y,rp.dir,rp.mounted,rp.mounted==='bike'?rp.bikeStunt:rp.mounted==='bicycle'?rp.bicycleStunt:false);if(rp.mounted!=='car'){ctx.save();ctx.translate(rp.x,rp.y-9);ctx.rotate(rp.mounted==='bike'&&rp.bikeStunt?0.22:rp.mounted==='bicycle'&&rp.bicycleStunt?0.18:0);drawHumanSprite(0,0,rp.dir||0,rSkin,.82,!!rp.moving,rFaceTint,false,0);ctx.restore();}}
+      if(rp.mounted){drawDirectionalVehicle(rp.x,rp.y,rp.dir,rp.mounted,rp.mounted==='bike'?rp.bikeStunt:rp.mounted==='bicycle'?rp.bicycleStunt:false);if(rp.mounted!=='car'){ctx.save();ctx.translate(rp.x,rp.y-9);ctx.rotate(rp.mounted==='bike'&&rp.bikeStunt?0.22:rp.mounted==='bicycle'&&rp.bicycleStunt?0.18:0);drawHumanSprite(0,0,rp.dir||0,rSkin,.82,!!rp.moving,rFaceTint,false,0,rp.mounted==='bike'?!!rp.bikeStunt:rp.mounted==='bicycle'?!!rp.bicycleStunt:false);ctx.restore();}}
       else {drawHumanSprite(rp.x,rp.y,rp.dir||0,rSkin,1,!!rp.moving,rFaceTint,!!rp.smoking,rp.danceUntil>Date.now()?rp.dance:0);if(rp.selected===1)drawPistolInHand(rp.x,rp.y,rp.dir||0);else if(rp.selected===4)drawPhoneInHand(rp.x,rp.y,rp.dir||0);else if(rp.selected===0)drawBatInHand(rp.x,rp.y,rp.dir||0);if(rp.smoking||rp.selected===3)drawCigaretteInHand(rp.x,rp.y,rp.dir||0);}
       if(rp.meleeAt&&Date.now()-rp.meleeAt<MELEE_DURATION*1000){var ma=rp.meleeDir||rp.dir||0;ctx.strokeStyle='rgba(255,255,200,.75)';ctx.lineWidth=5;ctx.beginPath();ctx.arc(rp.x,rp.y,38,ma-Math.PI*.55,ma+Math.PI*.55);ctx.stroke();}
       ctx.fillStyle = '#000'; ctx.fillRect(rp.x - 15, rp.y + rBob - 27, 30, 4);
@@ -3104,7 +3104,7 @@
       }
       var humanSkin=skin;if(player.damageFlash>0)humanSkin=Object.assign({},skin,{body:'#ff6b4a'});
       var faceLevel=Math.max(smokeHeldVisual,smokeFaceLevel);var faceTint=faceLevel>6?'#754078':faceLevel>3.5?'#d85b62':null;
-      if(inventory.mounted&&inventory.mounted!=='car'){ctx.save();ctx.translate(px,py-9);ctx.rotate(inventory.mounted==='bike'&&player.bikeStunt?0.22:inventory.mounted==='bicycle'&&player.bicycleStunt?0.18:0);drawHumanSprite(0,0,player.visualDir,humanSkin,.82,!!player.isMoving,faceTint,false,0);ctx.restore();}
+      if(inventory.mounted&&inventory.mounted!=='car'){ctx.save();ctx.translate(px,py-9);ctx.rotate(inventory.mounted==='bike'&&player.bikeStunt?0.22:inventory.mounted==='bicycle'&&player.bicycleStunt?0.18:0);drawHumanSprite(0,0,player.visualDir,humanSkin,.82,!!player.isMoving,faceTint,false,0,inventory.mounted==='bike'?!!player.bikeStunt:inventory.mounted==='bicycle'?!!player.bicycleStunt:false);ctx.restore();}
       if(!inventory.mounted) drawHumanSprite(px,py,player.visualDir,humanSkin,1,!!player.isMoving,faceTint,inventory.selected===3,player.danceUntil>Date.now()?player.dance:0);
       if(!inventory.mounted){
         if(inventory.selected===1&&inventory.pistol)drawPistolInHand(px,py,player.visualDir);
@@ -3275,30 +3275,78 @@
     ctx.restore();
   }
   
-  function drawHumanSprite(x,y,dir,skin,scale,moving,faceColor,smoking,danceType){
-    scale=scale||1;var phase=Date.now()/150,active=danceType>=1&&danceType<=6,bob=active?Math.sin(phase*(danceType===3?1.8:1.2))*3:0;
-    ctx.save();ctx.translate(x,y+bob);ctx.scale(scale,scale);ctx.rotate((Number(dir)||0)+Math.PI/2);
-    var stride=moving?Math.sin(Date.now()/85)*3.2:0,armL=5,armR=5,legL=-stride,legR=stride,tilt=0;
-    if(active){var wave=Math.sin(phase);if(danceType===1){armL=-13-wave*3;armR=-13+wave*3;legL=wave*5;legR=-wave*5;}else if(danceType===2){armL=-15;armR=10+wave*7;legL=-wave*7;legR=wave*7;tilt=wave*.12;}else if(danceType===3){armL=-8-wave*9;armR=-8+wave*9;legL=Math.sin(phase*2)*8;legR=-Math.sin(phase*2)*8;}else if(danceType===4){armL=12+wave*5;armR=12-wave*5;legL=wave*9;legR=-wave*9;tilt=Math.sin(phase*2)*.18;}else if(danceType===5){armL=-16;armR=-16;legL=Math.sin(phase*2)*10;legR=-Math.sin(phase*2+Math.PI)*10;tilt=Math.sin(phase)*.1;}else{var pump=(Math.sin(phase*2.7)+1)/2;armL=7-pump*34;armR=7-pump*34;legL=Math.sin(phase*2)*3;legR=-Math.sin(phase*2)*3;tilt=Math.sin(phase*1.35)*.035;}}
-    ctx.rotate(tilt);ctx.strokeStyle='#282421';ctx.lineWidth=5;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(-3,7);ctx.lineTo(-5+legL,15);ctx.moveTo(4,7);ctx.lineTo(6+legR,15);ctx.stroke();
-    ctx.fillStyle='#252a2d';ctx.fillRect(-8+legL,13,7,4);ctx.fillRect(3+legR,13,7,4);ctx.fillStyle=skin.pants||'#35465b';ctx.fillRect(-7+legL,7,5,8);ctx.fillRect(2+legR,7,5,8);
-    ctx.fillStyle=skin.accent;ctx.strokeStyle=skin.outline;ctx.lineWidth=1.8;roundRect(-8,-7,16,17,5);ctx.fill();ctx.stroke();
-    ctx.strokeStyle=skin.body;ctx.lineWidth=4;ctx.beginPath();ctx.moveTo(-7,-3);ctx.lineTo(-12,armL);if(smoking){ctx.moveTo(7,-3);ctx.lineTo(12,-5);ctx.lineTo(12,-12);}else{ctx.moveTo(7,-3);ctx.lineTo(12,armR);}ctx.stroke();
-    ctx.fillStyle=faceColor||skin.body||'#bd8968';ctx.beginPath();ctx.arc(0,-13,7,0,Math.PI*2);ctx.fill();ctx.strokeStyle=skin.outline;ctx.lineWidth=1.5;ctx.stroke();
+  function drawHumanSprite(x,y,dir,skin,scale,moving,faceColor,smoking,danceType,stuntPose){
+    scale=scale||1;
+    var angle=Number(dir)||0,phase=Date.now()/175,active=danceType>=1&&danceType<=6;
+    var stride=moving&&!active?Math.sin(phase*1.7)*2.5:0;
+    var wave=Math.sin(phase),armL=5,armR=5,legL=-stride,legR=stride,tilt=0;
+    var rearShift=stuntPose?3:0,headY=-13+rearShift,bodyY=stuntPose?2:0;
+    if(active){
+      if(danceType===1){armL=-13-wave*3;armR=-13+wave*3;legL=wave*5;legR=-wave*5;}
+      else if(danceType===2){armL=-15;armR=10+wave*7;legL=-wave*7;legR=wave*7;tilt=wave*.12;}
+      else if(danceType===3){armL=-8-wave*9;armR=-8+wave*9;legL=Math.sin(phase*2)*8;legR=-Math.sin(phase*2)*8;}
+      else if(danceType===4){armL=12+wave*5;armR=12-wave*5;legL=wave*9;legR=-wave*9;tilt=Math.sin(phase*2)*.18;}
+      else if(danceType===5){armL=-16;armR=-16;legL=Math.sin(phase*2)*10;legR=-Math.sin(phase*2+Math.PI)*10;tilt=Math.sin(phase)*.1;}
+      else{var pump=(Math.sin(phase*2.7)+1)/2;armL=7-pump*34;armR=7-pump*34;legL=Math.sin(phase*2)*3;legR=-Math.sin(phase*2)*3;tilt=Math.sin(phase*1.35)*.035;}
+    }else if(stuntPose){armL=-2;armR=-13;legL=-1;legR=2;}
+    ctx.save();
+    // Тень остаётся на земле: персонаж больше не подпрыгивает всем спрайтом.
+    ctx.fillStyle='rgba(0,0,0,.28)';ctx.beginPath();ctx.ellipse(x,y+8*scale,9*scale,4*scale,0,0,Math.PI*2);ctx.fill();
+    ctx.translate(x,y);ctx.scale(scale,scale);ctx.rotate(angle+Math.PI/2);
+    ctx.rotate(tilt);
+    // Ноги двигаются попеременно, но корпус и точка опоры остаются на месте.
+    ctx.strokeStyle='#282421';ctx.lineWidth=5;ctx.lineCap='round';ctx.beginPath();
+    ctx.moveTo(-3,7+bodyY);ctx.lineTo(-5+legL,15);ctx.moveTo(4,7+bodyY);ctx.lineTo(6+legR,15);ctx.stroke();
+    ctx.fillStyle='#252a2d';ctx.fillRect(-8+legL,13,7,4);ctx.fillRect(3+legR,13,7,4);
+    ctx.fillStyle=skin.pants||'#35465b';ctx.fillRect(-7+legL,7+bodyY,5,8);ctx.fillRect(2+legR,7+bodyY,5,8);
+    ctx.fillStyle=skin.accent;ctx.strokeStyle=skin.outline;ctx.lineWidth=1.8;
+    roundRect(-8,-7+bodyY,16,17,5);ctx.fill();ctx.stroke();
+    ctx.strokeStyle=skin.body;ctx.lineWidth=4;ctx.beginPath();
+    ctx.moveTo(-7,-3+bodyY);ctx.lineTo(-12,armL+bodyY);
+    if(smoking){ctx.moveTo(7,-3+bodyY);ctx.lineTo(12,-5+bodyY);ctx.lineTo(12,-12+bodyY);}
+    else{ctx.moveTo(7,-3+bodyY);ctx.lineTo(12,armR+bodyY);}
+    ctx.stroke();
+    // Голова направлена по ходу движения: вниз — лицо, вверх — затылок,
+    // вбок — профиль; на диагоналях переход получается плавным.
+    ctx.fillStyle=faceColor||skin.body||'#bd8968';ctx.beginPath();ctx.arc(0,headY,7,0,Math.PI*2);ctx.fill();
+    ctx.strokeStyle=skin.outline;ctx.lineWidth=1.5;ctx.stroke();
     var hair=skin.hairColor||'#39271f',hs=skin.hairStyle||'short';ctx.fillStyle=hair;
-    if(hs==='spiky'){ctx.beginPath();ctx.moveTo(-7,-16);ctx.lineTo(-6,-23);ctx.lineTo(-2,-18);ctx.lineTo(1,-25);ctx.lineTo(3,-18);ctx.lineTo(7,-22);ctx.lineTo(7,-14);ctx.closePath();ctx.fill();}
-    else if(hs==='mohawk'){ctx.fillRect(-2,-25,4,10);ctx.fillRect(-4,-17,8,3);}
-    else if(hs==='long'||hs==='bob'||hs==='ponytail'||hs==='fringe'){ctx.beginPath();ctx.arc(0,-16,7,Math.PI,Math.PI*2);ctx.fill();if(hs==='long'||hs==='bob'){ctx.fillRect(-7,-17,3,hs==='long'?14:10);ctx.fillRect(4,-17,3,hs==='long'?14:10);}if(hs==='ponytail')ctx.fillRect(5,-16,4,12);if(hs==='fringe'){ctx.beginPath();ctx.moveTo(-6,-17);ctx.lineTo(5,-16);ctx.lineTo(2,-12);ctx.closePath();ctx.fill();}}
-    else if(hs==='curly'){for(var hc=-5;hc<=5;hc+=5){ctx.beginPath();ctx.arc(hc,-19,4,0,Math.PI*2);ctx.fill();}}
-    else if(hs!=='bald'){ctx.beginPath();ctx.arc(0,-16,7,Math.PI,Math.PI*2);ctx.fill();}
-    if(Math.sin(Number(dir)||0)>-0.35){ctx.fillStyle=skin.eyeColor||'#2b211b';ctx.beginPath();ctx.arc(-3,-13,1,0,Math.PI*2);ctx.arc(3,-13,1,0,Math.PI*2);ctx.fill();}
-    if(skin.accessory==='glasses'||skin.accessory==='shades'){ctx.strokeStyle=skin.accessory==='shades'?'#111820':'#252525';ctx.fillStyle=skin.accessory==='shades'?'#202a33':'rgba(190,225,240,.3)';ctx.lineWidth=1;[-3,3].forEach(function(ex){ctx.beginPath();ctx.arc(ex,-13,2.4,0,Math.PI*2);ctx.fill();ctx.stroke();});ctx.beginPath();ctx.moveTo(-1,-13);ctx.lineTo(1,-13);ctx.stroke();}
-    if(skin.accessory==='mask'||skin.accessory==='respirator'){ctx.fillStyle=skin.accessory==='mask'?'#526b72':'#a7b3b0';roundRect(-5,-11,10,5,2);ctx.fill();if(skin.accessory==='respirator'){ctx.fillStyle='#303c40';ctx.beginPath();ctx.arc(0,-8,2,0,Math.PI*2);ctx.fill();}}
-    if(skin.accessory==='bandana'){ctx.fillStyle='#a53b3b';ctx.fillRect(-7,-18,14,3);}if(skin.accessory==='earring'){ctx.fillStyle='#f2d16b';ctx.beginPath();ctx.arc(7,-10,1.5,0,Math.PI*2);ctx.fill();}
-    if(skin.accessory==='headphones'){ctx.strokeStyle='#24282b';ctx.lineWidth=2;ctx.beginPath();ctx.arc(0,-15,9,Math.PI,Math.PI*2);ctx.stroke();ctx.fillStyle='#7d858b';ctx.fillRect(-9,-16,3,6);ctx.fillRect(6,-16,3,6);}
-    if(skin.accessory==='scarf'){ctx.fillStyle='#a73f45';ctx.fillRect(-7,-6,14,4);ctx.fillRect(3,-3,3,9);}
-    var hats={cap:'🧢',beanie:'🧶',cowboy:'🤠',helmet:'⛑️',crown:'👑',hood:'🧥',beret:'🎨',panama:'👒'};if(hats[skin.hat]){ctx.font='8px sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(hats[skin.hat],0,-24);}ctx.restore();
+    if(hs==='spiky'){ctx.beginPath();ctx.moveTo(-7,headY-3);ctx.lineTo(-6,headY-10);ctx.lineTo(-2,headY-5);ctx.lineTo(1,headY-12);ctx.lineTo(3,headY-5);ctx.lineTo(7,headY-9);ctx.lineTo(7,headY-1);ctx.closePath();ctx.fill();}
+    else if(hs==='mohawk'){ctx.fillRect(-2,headY-12,4,10);ctx.fillRect(-4,headY-4,8,3);}
+    else if(hs==='long'||hs==='bob'||hs==='ponytail'||hs==='fringe'){
+      ctx.beginPath();ctx.arc(0,headY-3,7,Math.PI,Math.PI*2);ctx.fill();
+      if(hs==='long'||hs==='bob'){ctx.fillRect(-7,headY-4,3,hs==='long'?14:10);ctx.fillRect(4,headY-4,3,hs==='long'?14:10);}
+      if(hs==='ponytail')ctx.fillRect(5,headY-3,4,12);
+      if(hs==='fringe'){ctx.beginPath();ctx.moveTo(-6,headY-4);ctx.lineTo(5,headY-3);ctx.lineTo(2,headY+1);ctx.closePath();ctx.fill();}
+    }else if(hs==='curly'){for(var hc=-5;hc<=5;hc+=5){ctx.beginPath();ctx.arc(hc,headY-6,4,0,Math.PI*2);ctx.fill();}}
+    else if(hs!=='bald'){ctx.beginPath();ctx.arc(0,headY-3,7,Math.PI,Math.PI*2);ctx.fill();}
+    var facingScreen=Math.sin(angle),faceAlpha=Math.max(0,Math.min(1,(facingScreen+0.28)/0.62));
+    var sideView=Math.abs(facingScreen)<=.48;
+    if(faceAlpha>0.02){
+      ctx.save();ctx.globalAlpha=faceAlpha;ctx.fillStyle=skin.eyeColor||'#2b211b';ctx.beginPath();
+      if(sideView){ctx.arc(cosProfileEye(angle),headY,1.15,0,Math.PI*2);}
+      else{ctx.arc(-3,headY,1,0,Math.PI*2);ctx.arc(3,headY,1,0,Math.PI*2);}
+      ctx.fill();
+      if(skin.accessory==='glasses'||skin.accessory==='shades'){
+        ctx.strokeStyle=skin.accessory==='shades'?'#111820':'#252525';ctx.fillStyle=skin.accessory==='shades'?'#202a33':'rgba(190,225,240,.3)';ctx.lineWidth=1;
+        if(sideView){ctx.beginPath();ctx.arc(cosProfileEye(angle),headY,2.4,0,Math.PI*2);ctx.fill();ctx.stroke();}
+        else{[-3,3].forEach(function(ex){ctx.beginPath();ctx.arc(ex,headY,2.4,0,Math.PI*2);ctx.fill();ctx.stroke();});ctx.beginPath();ctx.moveTo(-1,headY);ctx.lineTo(1,headY);ctx.stroke();}
+      }
+      ctx.restore();
+    }
+    if(skin.accessory==='mask'||skin.accessory==='respirator'){
+      ctx.save();ctx.globalAlpha=Math.max(.15,faceAlpha);ctx.fillStyle=skin.accessory==='mask'?'#526b72':'#a7b3b0';roundRect(-5,headY+2,10,5,2);ctx.fill();
+      if(skin.accessory==='respirator'){ctx.fillStyle='#303c40';ctx.beginPath();ctx.arc(0,headY+5,2,0,Math.PI*2);ctx.fill();}ctx.restore();
+    }
+    if(skin.accessory==='bandana'){ctx.fillStyle='#a53b3b';ctx.fillRect(-7,headY-5,14,3);}
+    if(skin.accessory==='earring'){ctx.fillStyle='#f2d16b';ctx.beginPath();ctx.arc(7,headY+3,1.5,0,Math.PI*2);ctx.fill();}
+    if(skin.accessory==='headphones'){ctx.strokeStyle='#24282b';ctx.lineWidth=2;ctx.beginPath();ctx.arc(0,headY-2,9,Math.PI,Math.PI*2);ctx.stroke();ctx.fillStyle='#7d858b';ctx.fillRect(-9,headY-3,3,6);ctx.fillRect(6,headY-3,3,6);}
+    if(skin.accessory==='scarf'){ctx.fillStyle='#a73f45';ctx.fillRect(-7,-6+bodyY,14,4);ctx.fillRect(3,-3+bodyY,3,9);}
+    var hats={cap:'🧢',beanie:'🧶',cowboy:'🤠',helmet:'⛑️',crown:'👑',hood:'🧥',beret:'🎨',panama:'👒'};
+    if(hats[skin.hat]){ctx.font='8px sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(hats[skin.hat],0,headY-11);}
+    ctx.restore();
   }
+  function cosProfileEye(a){return Math.cos(a)>=0?3:-3;}
   function drawJoystick() {
     var alpha = joystick.active ? 0.85 : 0.3;
     ctx.fillStyle = 'rgba(255,255,255,' + (alpha*0.22) + ')';
