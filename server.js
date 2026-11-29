@@ -93,7 +93,7 @@ const WORLD_LIST_LIMITS = {
   armors: 80,
   vehicles: 100,
   playerWalls: 250,
-  driftMarks: 90,
+  driftMarks: 60,
   thrownItems: 120,
   firePatches: 100,
   smokeClouds: 160,
@@ -1341,6 +1341,14 @@ io.on('connection', socket => {
       const allowed = new Set(['treeCut','vehicleFound','chestOpened','houseSearched',
         'wallPlaced','thrownItem','coinCollected','medkitCollected','enemyState','smokeCloud','playerBullet','playerMelee','houseCrateLooted','driftMark']);
       if (!allowed.has(data.type)) return;
+      if(data.type==='driftMark'){
+        const player=room.players[socket.id],item=data.item||{},now=Date.now();
+        if(!player||!player.alive||player.mounted!=='car'||!player.driftActive||!player.moving)return;
+        if(now-(player.lastDriftMarkAt||0)<240)return;
+        const x=Number(item.x),y=Number(item.y),dir=Number(item.dir);
+        if(!Number.isFinite(x)||!Number.isFinite(y)||!Number.isFinite(dir)||Math.hypot(x-player.x,y-player.y)>85)return;
+        player.lastDriftMarkAt=now;data={type:'driftMark',item:{x,y,dir,createdAt:now}};
+      }
       const encoded = JSON.stringify(data);
       if (!encoded || Buffer.byteLength(encoded, 'utf8') > 8000) return;
       io.to(socket.roomId).emit('worldAction', { ...data, actorId: socket.id });
@@ -1389,27 +1397,33 @@ io.on('connection', socket => {
     }
   });
 
-  // Рыбалка: сервер проверяет берег озера и подтверждает награду всем клиентам комнаты.
+  // Рыбалка: сервер выдаёт мини-игру и проверяет результат до начисления награды.
   socket.on('fishRequest', data => {
     try {
       const room=socket.roomId&&rooms.get(socket.roomId),player=room&&room.players[socket.id];
       if(!room||!player||!player.alive||player.mounted||!room.worldState||!Array.isArray(room.worldState.lakes))return;
-      const now=Date.now();if(now-(player.lastFishAt||0)<3500)return;
+      const now=Date.now();if(now-(player.lastFishAt||0)<3500||player.fishingSession&&now<player.fishingSession.expiresAt)return;
       let lake=null,best=Infinity;
       for(const l of room.worldState.lakes){if(!l)continue;const rx=Math.max(1,Number(l.rx)||1),ry=Math.max(1,Number(l.ry)||1),dx=player.x-Number(l.x),dy=player.y-Number(l.y),n=Math.sqrt(dx*dx/(rx*rx)+dy*dy/(ry*ry));if(n<0.78||n>1.38)continue;const d=Math.abs(n-1)*Math.min(rx,ry);if(d<best){best=d;lake=l;}}
-      if(!lake||best>125)return;
-      player.lastFishAt=now;
+      if(!lake||best>125)return;player.lastFishAt=now;
       const rx=Math.max(1,Number(lake.rx)||1),ry=Math.max(1,Number(lake.ry)||1),dx=player.x-Number(lake.x),dy=player.y-Number(lake.y),n=Math.sqrt(dx*dx/(rx*rx)+dy*dy/(ry*ry))||1;
-      const waterX=Number(lake.x)+dx/n*.94,waterY=Number(lake.y)+dy/n*.94;
+      const waterX=Number(lake.x)+dx/n*.94,waterY=Number(lake.y)+dy/n*.94,coinX=0.25+Math.random()*0.5,coinY=0.59+Math.random()*0.17,duration=6500;
+      const algae=[{x:0.12+Math.random()*0.76,y:0.25+Math.random()*0.22},{x:0.12+Math.random()*0.76,y:0.80+Math.random()*0.12}],sessionId=String(now)+'-'+Math.random().toString(36).slice(2,10);
+      player.fishingSession={id:sessionId,startedAt:now,expiresAt:now+duration+4000,coinX,coinY,duration};
       io.to(socket.roomId).emit('fishCast',{id:socket.id,nickname:player.nickname,x:player.x,y:player.y,waterX,waterY});
-      setTimeout(()=>{
-        const liveRoom=rooms.get(socket.roomId),livePlayer=liveRoom&&liveRoom.players[socket.id];
-        if(!livePlayer||!livePlayer.alive)return;
-        const fishNames=['Карась','Окунь','Щука','Карп','Лещ'];
-        const fish=fishNames[Math.floor(Math.random()*fishNames.length)],value=10+Math.floor(Math.random()*21);
-        socket.emit('fishCaught',{fish,value});
-      },1800);
+      socket.emit('fishGameStart',{id:sessionId,coinX,coinY,algae,duration});
     }catch(error){console.error('fishRequest error:',error);}
+  });
+  socket.on('fishGameResult', data => {
+    try {
+      const room=socket.roomId&&rooms.get(socket.roomId),player=room&&room.players[socket.id],session=player&&player.fishingSession;
+      if(!player||!session||!data||String(data.sessionId||'')!==session.id)return;player.fishingSession=null;
+      const now=Date.now(),elapsed=now-session.startedAt,hookX=Number(data.hookX),hookY=Number(data.hookY);
+      const success=data.success===true&&elapsed>=Math.max(900,session.duration*session.coinY-900)&&elapsed<=session.duration*session.coinY+1100&&Number.isFinite(hookX)&&Number.isFinite(hookY)&&Math.abs(hookX-session.coinX)<=0.11&&Math.abs(hookY-session.coinY)<=0.075&&now<=session.expiresAt;
+      if(!success){socket.emit('fishGameResolved',{success:false});return;}
+      const fishNames=['Карась','Окунь','Щука','Карп','Лещ'],fish=fishNames[Math.floor(Math.random()*fishNames.length)],value=10+Math.floor(Math.random()*21);
+      socket.emit('fishGameResolved',{success:true,fish,value});
+    }catch(error){console.error('fishGameResult error:',error);}
   });
 
   // Урон от NPC может подтверждать только ведущий общего мира.
