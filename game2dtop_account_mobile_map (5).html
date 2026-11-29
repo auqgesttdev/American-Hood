@@ -2193,6 +2193,17 @@
   }
   function selectInventorySlot(n){
     if(isEmoteLocked()){toast('Во время эмоции нельзя использовать предметы',true);return;}
+    // Повторное нажатие на выбранный НЕтранспортный слот убирает предмет из рук.
+    if(n!==2&&inventory.selected===n){
+      inventory.selected=-1;
+      player.hasRifle=false;
+      if(n===3)endSmokeHold();
+      if(n===4)closePhoneMenu();
+      refreshInventoryUI();
+      syncWallBuildControls();
+      toast('Пустые руки');
+      return;
+    }
     if(n===3){inventory.selected=3;inventory.mounted=null;player.hasRifle=false;refreshInventoryUI();syncWallBuildControls();toast('🚬 Зажми кнопку затяжки');return;}
     if(n===6&&inventory.grenades<1){toast('Гранаты можно найти в домах',true);return;}
     if(n===7&&inventory.molotovs<1){toast('Коктейли Молотова можно найти в домах',true);return;}
