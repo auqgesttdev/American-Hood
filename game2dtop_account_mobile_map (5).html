@@ -672,6 +672,8 @@
 
 <script>
 (function(){
+  window.addEventListener('error',function(e){try{var box=document.getElementById('runtimeErrorPanel');if(!box){box=document.createElement('div');box.id='runtimeErrorPanel';box.style.cssText='position:fixed;left:8px;right:8px;bottom:8px;z-index:99999;background:#651f1f;color:#fff;padding:12px;border:2px solid #ff8c8c;border-radius:10px;font:12px/1.4 monospace;white-space:pre-wrap;max-height:35vh;overflow:auto';document.body.appendChild(box);}box.textContent='ОШИБКА ИГРЫ: '+(e.message||'неизвестная ошибка')+'\nСтрока: '+(e.lineno||'?');}catch(_){}});
+  window.addEventListener('unhandledrejection',function(e){try{var box=document.getElementById('runtimeErrorPanel');if(!box){box=document.createElement('div');box.id='runtimeErrorPanel';box.style.cssText='position:fixed;left:8px;right:8px;bottom:8px;z-index:99999;background:#651f1f;color:#fff;padding:12px;border:2px solid #ff8c8c;border-radius:10px;font:12px/1.4 monospace;white-space:pre-wrap;max-height:35vh;overflow:auto';document.body.appendChild(box);}box.textContent='ОШИБКА ЗАПРОСА: '+String(e.reason||'неизвестная ошибка');}catch(_){}});
   var SERVER_URL = 'https://forest-robbery.onrender.com';
   var authToken = localStorage.getItem('forestRobberToken') || '';
   var authUser = null;
@@ -1302,9 +1304,12 @@
       ownerMonitorButton.textContent = '📊 Панель владельца';
       ownerMonitorButton.style.cssText = 'border:1px solid #e6c65b;background:linear-gradient(135deg,#354a2c,#17291d);color:#ffe28a;';
       ownerMonitorButton.onclick = openOwnerMonitor;
+      ownerMonitorButton.className = 'btn ah-btn';
+      ownerMonitorButton.style.cssText = 'grid-column:1 / -1;width:100%;min-width:0;margin:0 0 8px;padding:12px 13px;border:1px solid #e6c65b;background:linear-gradient(135deg,#354a2c,#17291d);color:#ffe28a;box-shadow:none;';
       var creator = document.getElementById('creatorBtn');
-      if (creator && creator.parentNode === menu) menu.insertBefore(ownerMonitorButton, creator.nextSibling);
-      else menu.appendChild(ownerMonitorButton);
+      var menuGrid = creator && creator.parentNode;
+      if (menuGrid && menuGrid.classList.contains('ah-grid')) menuGrid.insertBefore(ownerMonitorButton, creator.nextSibling);
+      else { var panel = menu.querySelector('.ah-panel'); (panel || menu).appendChild(ownerMonitorButton); }
     }
   }
 
@@ -1662,12 +1667,15 @@
   }
   function showCoopLobby() {
     document.getElementById('coopConnectSection').style.display = 'none';
-    document.getElementById('coopLobbySection').style.display = 'block';
+    var lobby=document.getElementById('coopLobbySection');lobby.style.display='block';
+    if(!document.getElementById('roomCodeDisplay'))lobby.innerHTML='<div style="font-size:13px;color:#b9c9b8">Вы подключены к серверу</div><div class="room-code-display" id="roomCodeDisplay"></div><div class="players-list" id="playersList"></div><button class="btn btn-small btn-back" id="leaveRoomBtn">Выйти</button>';
     document.getElementById('roomCodeDisplay').textContent = currentSpaceMode === 'server' ? 'ОБЩИЙ СЕРВЕР' : (currentRoomId || '----');
+    var leave=document.getElementById('leaveRoomBtn');if(leave)leave.onclick=function(){leaveRoom();showScreen('menu');};
     updatePlayersList();
   }
   function updatePlayersList() {
     var list = document.getElementById('playersList');
+    if(!list)return;
     var html = '<div><b>Игроки:</b></div>';
     html += '<div>👤 ' + escapeHtml(save.nickname || 'Вы') + ' (вы)</div>';
     for (var id in remotePlayers) {
