@@ -557,25 +557,15 @@
       <button class="btn btn-small btn-back" id="coopBack">← Назад</button>
     </div>
     <div class="title">👥 Кооператив</div>
-    <div class="subtitle">Общий сервер — до 10 игроков · комнаты — до 4 игроков</div>
-    <div id="coopModeSection">
-      <button class="btn btn-coop" id="joinPublicServerBtn">🌐 Зайти на сервер</button>
-      <button class="btn" id="openRoomsBtn">🏠 Комнаты</button>
+    <div class="subtitle">Единый общий сервер · до 10 игроков одновременно</div>
+    <div id="coopModeSection" style="display:none"></div>
+    <div id="coopConnectSection" style="display:flex;flex-direction:column;align-items:center;gap:14px;padding:34px 12px">
+      <div style="font-size:42px;animation:fadeIn .6s ease-in-out">🌐</div>
+      <div style="font-size:19px;font-weight:bold;color:#ffe08a">Подключение к общему серверу...</div>
+      <div style="color:#cbd5c0;font-size:13px;text-align:center">Подготавливаем мир и ищем свободное место</div>
+      <button class="btn btn-small btn-back" id="roomsBackBtn">Отмена</button>
     </div>
-    <div id="coopConnectSection" style="display:none">
-      <button class="btn btn-small btn-back" id="roomsBackBtn">← Назад к выбору</button>
-      <button class="btn btn-coop" id="createRoomBtn">➕ Создать комнату</button>
-      <div style="margin:20px 0;color:#ccc;font-size:14px">— или —</div>
-      <input type="text" id="roomCodeInput" maxlength="6" placeholder="КОД">
-      <button class="btn" id="joinRoomBtn">🔗 Присоединиться</button>
-    </div>
-    <div id="coopLobbySection" style="display:none">
-      <div class="subtitle">Поделитесь кодом комнаты:</div>
-      <div class="room-code-display" id="roomCodeDisplay">----</div>
-      <div class="players-list" id="playersList"></div>
-      <button class="btn btn-coop" id="startCoopBtn">▶ Начать игру</button>
-      <button class="btn btn-back btn-small" id="leaveRoomBtn" style="margin-top:10px">Выйти из комнаты</button>
-    </div>
+    <div id="coopLobbySection" style="display:none"></div>
   </div>
 
   <div id="shopScreen" class="screen">
@@ -1034,7 +1024,7 @@
   var adminState = { godMode: false, speedBoost: false, freeBuild: false };
   var settingsReturnScreen = 'menu', adminOverlayOpen = false;
 
-  var socket = null, mySocketId = null, currentRoomId = null, currentSpaceMode = '';
+  var socket = null, mySocketId = null, currentRoomId = null, currentSpaceMode = '', coopAutoStart = false;
   var remotePlayers = {}, isCoopMode = false, lastSyncTime = 0, connecting = false;
   var coopCat = null;
   var isWorldHost = false, lastWorldSnapshotAt = 0, worldRevision = 0;
@@ -1151,7 +1141,7 @@
   document.getElementById('coopBtn').onclick = function() {
     ensureAudio();
     if (!save.nickname || !save.nickname.trim()) { openNicknameScreen('coop'); return; }
-    showCoopSection(); showScreen('coop');
+    joinPublicServer();
   };
   document.getElementById('shopBtn').onclick = function() { ensureAudio(); showScreen('shop'); };
   document.getElementById('settingsBtn').onclick = function() { ensureAudio(); openSettings('menu'); };
@@ -1177,27 +1167,16 @@
   document.getElementById('characterDone').onclick = function(){persistCharacterNow();showScreen('menu');};
   document.getElementById('settingsBack').onclick = function() { showScreen(settingsReturnScreen); };
   document.getElementById('creatorBack').onclick = function() { showScreen('menu'); };
-  document.getElementById('coopBack').onclick = function() { leaveRoom(); showScreen('menu'); };
+  document.getElementById('coopBack').onclick = function() { leaveRoom(); coopAutoStart=false; showScreen('menu'); };
   pauseBtn.onclick = function() { if (currentScreen === 'game') showScreen('pause'); };
   document.getElementById('resumeBtn').onclick = function() { showScreen('game'); };
   document.getElementById('exitMenuBtn').onclick = function() {
     if (isCoopMode) leaveRoom(); else leaveSingleCampaign();
     gameInProgress = false; showScreen('menu');
   };
-  document.getElementById('joinPublicServerBtn').onclick = function() { joinPublicServer(); };
-  document.getElementById('openRoomsBtn').onclick = function() { document.getElementById('coopModeSection').style.display='none'; document.getElementById('coopConnectSection').style.display='block'; };
-  document.getElementById('roomsBackBtn').onclick = function() { showCoopSection(); };
-  document.getElementById('createRoomBtn').onclick = function() { createRoom(); };
-  document.getElementById('joinRoomBtn').onclick = function() {
-    var c = document.getElementById('roomCodeInput').value.trim().toUpperCase();
-    if (c.length < 3) { toast('Введите код комнаты'); return; }
-    joinRoom(c);
-  };
-  document.getElementById('leaveRoomBtn').onclick = function() { leaveRoom(); showCoopSection(); };
-  document.getElementById('startCoopBtn').onclick = function() {
-    if (!currentRoomId) return;
-    leaveSingleCampaign(); isCoopMode = true; startGame();
-  };
+  document.getElementById('roomsBackBtn').onclick = function() { leaveRoom(); coopAutoStart=false; showScreen('menu'); };
+  document.getElementById('leaveRoomBtn').onclick = function() { leaveRoom(); showScreen('menu'); };
+  document.getElementById('startCoopBtn').onclick = function() {};
   document.getElementById('coopDeathRespawnBtn').onclick=startCoopRespawn;
   document.getElementById('coopDeathMenuBtn').onclick=function(){
     hideCoopDeathScreen();player.deathTimer=0;gameInProgress=false;writeSave();
@@ -1669,10 +1648,9 @@
 
   // ============ КООПЕРАТИВ ============
   function showCoopSection() {
-    document.getElementById('coopModeSection').style.display = 'block';
-    document.getElementById('coopConnectSection').style.display = 'none';
+    document.getElementById('coopModeSection').style.display = 'none';
+    document.getElementById('coopConnectSection').style.display = 'flex';
     document.getElementById('coopLobbySection').style.display = 'none';
-    document.getElementById('roomCodeInput').value = '';
   }
   function showCoopLobby() {
     document.getElementById('coopConnectSection').style.display = 'none';
@@ -1711,7 +1689,7 @@
       else if (currentSpaceMode === 'room' && currentRoomId) socket.emit('joinRoom', { roomId: currentRoomId, nickname: save.nickname, skin: save.currentSkin });
     });
     socket.on('connect_error', function(err) { connecting = false; if (err && err.message === 'AUTH_REQUIRED') forceLogout('Сессия истекла. Войдите снова.'); else toast('Сервер недоступен, повтор...', true); });
-    socket.on('roomError', function(data){ currentRoomId = null; currentSpaceMode = ''; remotePlayers = {}; showCoopSection(); toast(data.message || 'Ошибка комнаты', true); });
+    socket.on('roomError', function(data){ currentRoomId = null; currentSpaceMode = ''; remotePlayers = {}; coopAutoStart=false; isCoopMode=false; showScreen('menu'); toast(data.message || 'Ошибка подключения', true); });
     socket.on('adminError', function(data){ toast(data.message || 'Нет прав администратора', true); });
     socket.on('ownerMonitorData', function(data){ if (isOwner() && ownerMonitorOpen) renderOwnerMonitor(data); });
     socket.on('petHeal', function(data){
@@ -1740,14 +1718,20 @@
     socket.on('profileUpdated', function(data){ if (data.profile) { applyServerProfile(data.profile); updateMenuInfo(); renderShop(); } toast(data.message || 'Профиль обновлён'); });
     socket.on('progressUpdated', function(data){ if(data && data.profile){applyServerProfile(data.profile);updateMenuInfo();if(data.awardedExp)toast('+'+data.awardedExp+' EXP · уровень '+save.level);}});
     socket.on('roomState', function(state) {
-      if (state && state.spaceType === 'server') currentSpaceMode = 'server';
-      isWorldHost = !!(state && state.hostId === mySocketId);
-      worldRevision = Number(state && state.worldRevision) || 0;
-      if (state && state.worldState) applyWorldSnapshot(state.worldState);
+      if (!state || state.spaceType !== 'server') return;
+      currentSpaceMode = 'server';
+      isWorldHost = !!(state.hostId === mySocketId);
+      worldRevision = Number(state.worldRevision) || 0;
+      if (coopAutoStart) {
+        coopAutoStart = false;
+        leaveSingleCampaign();
+        isCoopMode = true;
+        startGame();
+      }
+      if (state.worldState) applyWorldSnapshot(state.worldState);
       remotePlayers = {};
-      for (var id in state.players) if (id !== mySocketId) { remotePlayers[id] = state.players[id]; remotePlayers[id].targetX = remotePlayers[id].x; remotePlayers[id].targetY = remotePlayers[id].y; remotePlayers[id].targetDir = remotePlayers[id].dir; remotePlayers[id].lastSeen = Date.now(); }
+      for (var id in (state.players || {})) if (id !== mySocketId) { remotePlayers[id] = state.players[id]; remotePlayers[id].targetX = remotePlayers[id].x; remotePlayers[id].targetY = remotePlayers[id].y; remotePlayers[id].targetDir = remotePlayers[id].dir; remotePlayers[id].lastSeen = Date.now(); }
       coopCat = state.pet && state.pet.type === 'cat' ? { active:true, ownerId:state.pet.ownerId, x:Number(state.pet.x)||0, y:Number(state.pet.y)||0, dir:Number(state.pet.dir)||0, moving:!!state.pet.moving, targetX:Number(state.pet.x)||0, targetY:Number(state.pet.y)||0, targetDir:Number(state.pet.dir)||0 } : null;
-      updatePlayersList();
     });
     socket.on('roomHostChanged', function(data) {
       isWorldHost = !!(data && data.hostId === mySocketId);
@@ -1869,12 +1853,13 @@
     socket.on('disconnect', function() { mySocketId = null; coopCat = null; toast('Отключено, переподключение...', true); });
   }
   function joinPublicServer() {
+    if (connecting || currentSpaceMode === 'server' && socket && socket.connected) return;
+    coopAutoStart = true;
     currentSpaceMode = 'server';
     currentRoomId = 'СЕРВЕР';
+    showScreen('coop');
     connectSocket(function() {
       socket.emit('joinServer');
-      showCoopLobby();
-      toast('Подключаемся к общему серверу');
     });
   }
   function sendEnemyState(enemy) {
