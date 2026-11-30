@@ -2100,6 +2100,108 @@
     }
     return false;
   }
+
+  // ============ СЕКРЕТНЫЙ СЮЖЕТ: ЙЕТИ ============
+  var yetiStory = { stage: Number(save.yetiStoryStage)||0, clues: Array.isArray(save.yetiClues)?save.yetiClues.slice(0,3):[false,false,false], dialog:false, nearby:false };
+  var yetiHunter = {x:7900,y:2220};
+  var yetiClueSpots = [{x:8580,y:1320,name:'Огромные следы'},{x:9140,y:620,name:'Клочок белой шерсти'},{x:9550,y:1450,name:'Сломанная камера'}];
+  var yetiCave = {x:9650,y:650};
+  function saveYetiStory(){save.yetiStoryStage=yetiStory.stage;save.yetiClues=yetiStory.clues.slice();markDirty();writeSave();}
+  function ensureYetiStoryUI(){
+    if(document.getElementById('yetiStoryOverlay'))return;
+    var style=document.createElement('style');style.textContent=
+      '#yetiStoryOverlay{position:absolute;inset:0;z-index:1200;display:none;align-items:center;justify-content:center;padding:18px;background:rgba(3,8,7,.82);backdrop-filter:blur(5px);color:#f4f0e5;font-family:inherit}'+
+      '#yetiStoryCard{width:min(560px,96%);max-height:86%;overflow:auto;background:linear-gradient(145deg,#202a25,#111815);border:1px solid #718477;border-radius:16px;padding:22px;box-shadow:0 18px 70px #000b}'+
+      '#yetiStoryKicker{font-size:11px;letter-spacing:2px;color:#b4c6a9;text-transform:uppercase}#yetiStoryTitle{font-size:23px;font-weight:900;margin:9px 0 12px}#yetiStoryText{font-size:15px;line-height:1.55;white-space:pre-line;color:#e3e5dc}'+
+      '.yetiStoryBtn{width:100%;border:1px solid #9cac8d;background:#506447;color:white;border-radius:10px;padding:13px 12px;font-size:15px;font-weight:800;margin-top:12px}'+
+      '.yetiStoryBtn.alt{background:#493f35;border-color:#9c8068}.yetiStoryObjective{position:absolute;left:50%;top:12%;transform:translateX(-50%);z-index:900;background:rgba(12,20,16,.82);border:1px solid #84947c;border-radius:10px;padding:9px 14px;color:#f4f0e5;font-size:13px;text-align:center;max-width:90%;pointer-events:none;display:none}'+
+      '#yetiTalkBtn{position:absolute;left:50%;bottom:18%;transform:translateX(-50%);z-index:950;display:none;border:1px solid #d5c28c;border-radius:999px;background:#423b28;color:#fff4d2;padding:12px 20px;font-weight:900;font-size:14px}';
+    document.head.appendChild(style);
+    var root=document.createElement('div');root.id='yetiStoryOverlay';root.innerHTML='<div id="yetiStoryCard"><div id="yetiStoryKicker">Секретная история · Старый лес</div><div id="yetiStoryTitle"></div><div id="yetiStoryText"></div><div id="yetiStoryChoices"></div></div>';
+    var game=document.getElementById('gameContainer')||document.body;game.appendChild(root);
+    var objective=document.createElement('div');objective.id='yetiStoryObjective';game.appendChild(objective);
+    var talk=document.createElement('button');talk.id='yetiTalkBtn';talk.textContent='Поговорить с охотником';talk.onclick=function(){yetiTalk();};game.appendChild(talk);
+  }
+  function showYetiDialog(title,body,buttons){
+    ensureYetiStoryUI();var root=document.getElementById('yetiStoryOverlay');
+    document.getElementById('yetiStoryTitle').textContent=title;
+    document.getElementById('yetiStoryText').textContent=body;
+    var choices=document.getElementById('yetiStoryChoices');choices.innerHTML='';
+    buttons.forEach(function(b){var el=document.createElement('button');el.className='yetiStoryBtn'+(b.alt?' alt':'');el.textContent=b.text;el.onclick=b.action;choices.appendChild(el);});
+    root.style.display='flex';yetiStory.dialog=true;
+  }
+  function closeYetiDialog(){var root=document.getElementById('yetiStoryOverlay');if(root)root.style.display='none';yetiStory.dialog=false;}
+  function setYetiStage(n){yetiStory.stage=n;saveYetiStory();updateYetiObjective();}
+  function updateYetiObjective(){
+    ensureYetiStoryUI();var el=document.getElementById('yetiStoryObjective'),text='';
+    if(yetiStory.stage===1)text='ЗАДАНИЕ: Найди охотника у входа в Старый лес';
+    if(yetiStory.stage===2)text='ЗАДАНИЕ: Собери улики в лесу · '+yetiStory.clues.filter(Boolean).length+'/3';
+    if(yetiStory.stage===3)text='ЗАДАНИЕ: Вернись к охотнику с уликами';
+    if(yetiStory.stage===4)text='ЗАДАНИЕ: Иди к пещере в глубине леса';
+    if(yetiStory.stage>=5&&yetiStory.stage<8)text='ИСТОРИЯ ЙЕТИ: '+(yetiStory.stage===5?'Последняя ловушка': 'Тайна Старого леса');
+    el.textContent=text;el.style.display=text?'block':'none';
+  }
+  function yetiTalk(){
+    if(yetiStory.stage===1){
+      showYetiDialog('Марк — охотник за легендой',
+        '«Наконец-то кто-то добрался сюда. Меня зовут Марк. Я ищу это существо больше десяти лет. В ту ночь ты видел не медведя — это был он.\n\nЯ изучал следы, записи и старые рассказы. Мне нужен человек, который поможет закончить охоту. Осмотри лес и принеси три улики. Тогда я покажу, где оно скрывается.»',
+        [{text:'Я помогу. Начнём поиски',action:function(){closeYetiDialog();setYetiStage(2);toast('Новая цель: найди три улики в лесу');}}]);
+    }else if(yetiStory.stage===3){
+      showYetiDialog('Марк: мы нашли его логово',
+        '«Этого достаточно. Следы ведут к старой пещере. Я подготовил ловушку и приманку. Но слушай внимательно: когда мы поймаем его, не подходи слишком близко. Оно сильнее, чем кажется. И ещё… никому не рассказывай, что мы здесь делаем.»',
+        [{text:'Отправиться к пещере',action:function(){closeYetiDialog();setYetiStage(4);toast('Местоположение пещеры отмечено на карте');}}]);
+    }
+  }
+  function finishYetiChoice(choice){
+    if(choice==='yeti'){
+      save.coins+=25000;markDirty();setYetiStage(7);
+      showYetiDialog('Охота окончена',
+        'Ты стреляешь в Йети. Существо падает, а Марк медленно опускает оружие.\n\n«Ты сделал правильный выбор. Десять лет поисков — и теперь всё закончено». Он переводит тебе 25 000 монет. Но, глядя на неподвижное тело, ты понимаешь: лес больше никогда не будет прежним.',
+        [{text:'Завершить историю',action:function(){closeYetiDialog();toast('Получено 25 000 монет · Секретная история завершена');}}]);
+    }else{
+      setYetiStage(8);
+      showYetiDialog('Лес забирает своё',
+        'Ты направляешь оружие на Марка и стреляешь. Он падает. Йети вырывается из ловушки, хватает охотника и исчезает между деревьями.\n\nЧерез несколько секунд в лесу снова становится тихо. Денег ты не получил. На земле остался лишь старый блокнот Марка — и следы, уходящие в чащу.',
+        [{text:'Оставить блокнот и уйти',action:function(){closeYetiDialog();toast('Йети скрылся · Секретная история завершена');}}]);
+    }
+  }
+  function triggerYetiFirstEncounter(){
+    if(yetiStory.stage!==0||isCoopMode)return;
+    setYetiStage(1);
+    showYetiDialog('Что-то в чаще',
+      'Ты впервые заходишь в Старый лес. Между стволами мелькает огромное белое существо. На секунду вы встречаетесь взглядами. Оно издаёт низкий рёв и бросается в твою сторону…\n\nУдар. Темнота.',
+      [{text:'Очнуться утром',action:function(){
+        closeYetiDialog();player.x=7900;player.y=2220;player.hp=player.maxHp;player.armor=0;
+        dayPhase=.29;currentWeather='fog';weatherTimer=0;
+        camera.x=Math.max(0,Math.min(WORLD_W-W,player.x-W/2));camera.y=Math.max(0,Math.min(WORLD_H-H,player.y-H/2));
+        showYetiDialog('Утро у входа в лес',
+          'Ты приходишь в себя на траве у входа в лес. Голова раскалывается, одежда испачкана землёй. Рядом стоит незнакомец с блокнотом и старой винтовкой.\n\n«Не двигайся резко. Я нашёл тебя на рассвете. Скажи… ты тоже видел белого великана?»',
+          [{text:'Подняться и поговорить',action:function(){closeYetiDialog();toast('Незнакомец ждёт у входа в лес');updateYetiObjective();}}]);
+      }}]);
+  }
+  function updateYetiStory(){
+    if(!gameInProgress||!player||player.hp<=0)return;
+    if(yetiStory.dialog){player.isMoving=false;return;}
+    if(yetiStory.stage===0&&player.x>8300&&player.y<2050)triggerYetiFirstEncounter();
+    if(yetiStory.stage===1){
+      var near=Math.hypot(player.x-yetiHunter.x,player.y-yetiHunter.y)<125;
+      var btn=document.getElementById('yetiTalkBtn');if(btn)btn.style.display=near?'block':'none';
+    }else{var btn2=document.getElementById('yetiTalkBtn');if(btn2)btn2.style.display='none';}
+    if(yetiStory.stage===2){
+      for(var i=0;i<yetiClueSpots.length;i++)if(!yetiStory.clues[i]&&Math.hypot(player.x-yetiClueSpots[i].x,player.y-yetiClueSpots[i].y)<52){
+        yetiStory.clues[i]=true;saveYetiStory();addFloatText(player.x,player.y-35,'Улика найдена','#e6e2c7');toast('Улика: '+yetiClueSpots[i].name);
+        if(yetiStory.clues.every(Boolean)){setYetiStage(3);toast('Все улики собраны. Вернись к Марку.');}
+      }
+    }
+    if(yetiStory.stage===3&&Math.hypot(player.x-yetiHunter.x,player.y-yetiHunter.y)<125){var tb=document.getElementById('yetiTalkBtn');if(tb){tb.style.display='block';tb.textContent='Передать улики Марку';}}
+    if(yetiStory.stage===4&&Math.hypot(player.x-yetiCave.x,player.y-yetiCave.y)<145){
+      setYetiStage(5);
+      showYetiDialog('Пойман!',
+        'Вы добираетесь до пещеры. Внутри слышится тяжёлое дыхание. Ловушка срабатывает, металл гремит — Йети пойман. Марк выходит из-за камней с винтовкой.\n\n«Отличная работа. Отойди от клетки. Теперь он мой… А ты слишком много знаешь». Марк поднимает оружие. Вы остались с Йети один на один — и теперь понятно, что охотник собирался предать тебя.',
+        [{text:'Подстрелить Йети',action:function(){finishYetiChoice('yeti');}},{text:'Подстрелить Марка',alt:true,action:function(){finishYetiChoice('hunter');}}]);
+    }
+  }
+
   function generateWorld() {
     var seed = isCoopMode && currentRoomId ? hashString(currentRoomId) : Date.now();
     var rand = mulberry32(seed);
@@ -2786,6 +2888,7 @@
       if (Number.isFinite(coopCat.targetDir)) coopCat.dir = lerpAngle(coopCat.dir || 0, coopCat.targetDir, Math.min(1, dt * 12));
     }
     if (alive) {
+      updateYetiStory();
       var mx = 0, my = 0;
       if (keys['a'] || keys['arrowleft']) mx -= 1;
       if (keys['d'] || keys['arrowright']) mx += 1;
@@ -3305,6 +3408,12 @@
     }
     for(var tdi=0;tdi<thrownItems.length;tdi++){var td=thrownItems[tdi];ctx.strokeStyle=td.type==='grenade'?'#a9d8a1':'#ffb078';ctx.lineWidth=2;ctx.setLineDash([5,5]);ctx.beginPath();ctx.moveTo(Number.isFinite(td.prevX)?td.prevX:td.x-td.dx*12,Number.isFinite(td.prevY)?td.prevY:td.y-td.dy*12);ctx.lineTo(td.x+td.dx*12,td.y+td.dy*12);ctx.stroke();ctx.setLineDash([]);ctx.fillStyle=td.type==='grenade'?'#46554a':'#d94b22';ctx.beginPath();ctx.arc(td.x,td.y,td.type==='grenade'?7:6,0,Math.PI*2);ctx.fill();}
     for(var fdi=0;fdi<firePatches.length;fdi++){var fd=firePatches[fdi];ctx.globalAlpha=Math.min(1,fd.life/2);ctx.fillStyle='#ff6b20';ctx.beginPath();ctx.arc(fd.x,fd.y,50+Math.sin(Date.now()/90)*7,0,Math.PI*2);ctx.fill();ctx.globalAlpha=1;}
+    // Персонажи и улики секретного сюжета о Йети.
+    if(yetiStory.stage>=1&&yetiStory.stage<=4&&inView(yetiHunter.x,yetiHunter.y,70)){
+      ctx.save();ctx.fillStyle='rgba(0,0,0,.35)';ctx.beginPath();ctx.ellipse(yetiHunter.x,yetiHunter.y+10,20,8,0,0,Math.PI*2);ctx.fill();ctx.fillStyle='#594a36';ctx.beginPath();ctx.arc(yetiHunter.x,yetiHunter.y-5,13,0,Math.PI*2);ctx.fill();ctx.fillStyle='#d5c6a4';ctx.beginPath();ctx.arc(yetiHunter.x,yetiHunter.y-20,8,0,Math.PI*2);ctx.fill();ctx.fillStyle='#f3df9c';ctx.font='bold 13px sans-serif';ctx.textAlign='center';ctx.fillText('МАРК',yetiHunter.x,yetiHunter.y-38);ctx.restore();
+    }
+    if(yetiStory.stage===2){for(var yci=0;yci<yetiClueSpots.length;yci++)if(!yetiStory.clues[yci]&&inView(yetiClueSpots[yci].x,yetiClueSpots[yci].y,30)){var yc=yetiClueSpots[yci];ctx.save();ctx.globalAlpha=.7+Math.sin(Date.now()/240)*.2;ctx.strokeStyle='#e6e2c7';ctx.lineWidth=3;ctx.beginPath();ctx.arc(yc.x,yc.y,13+Math.sin(Date.now()/200)*3,0,Math.PI*2);ctx.stroke();ctx.fillStyle='#fff4c9';ctx.font='bold 18px sans-serif';ctx.textAlign='center';ctx.fillText('!',yc.x,yc.y-20);ctx.restore();}}
+    if(yetiStory.stage>=4&&yetiStory.stage<=5&&inView(yetiCave.x,yetiCave.y,220)){ctx.save();ctx.fillStyle='#252a27';ctx.beginPath();ctx.ellipse(yetiCave.x,yetiCave.y,115,75,0,0,Math.PI*2);ctx.fill();ctx.fillStyle='#0a0c0b';ctx.beginPath();ctx.ellipse(yetiCave.x,yetiCave.y-4,73,53,0,0,Math.PI*2);ctx.fill();ctx.fillStyle='#d9dfcf';ctx.font='bold 15px sans-serif';ctx.textAlign='center';ctx.fillText('ПЕЩЕРА',yetiCave.x,yetiCave.y-94);ctx.restore();}
     // ВРАГИ
     for (var i = 0; i < enemies.length; i++) {
       var e = enemies[i];
@@ -3837,13 +3946,15 @@
     if(phoneOverlay&&phoneOverlay.classList.contains('active')){if(e.key==='Escape'){closePhoneMenu();e.preventDefault();return;}if(document.getElementById('phoneSnakeArea').style.display==='block'){var dirs={ArrowUp:'up',ArrowDown:'down',ArrowLeft:'left',ArrowRight:'right'};if(dirs[e.key]){setPhoneSnakeDir(dirs[e.key]);e.preventDefault();}}return;}
     if(/^Digit[1-8]$/.test(e.code)){selectInventorySlot(Number(e.code.slice(5))-1);e.preventDefault();}
     if(e.key.toLowerCase()==='f'&&currentScreen==='game'){startFishing();e.preventDefault();}
-    if(e.key.toLowerCase()==='e'&&currentScreen==='game'){var market=nearestMarketShop(125);if(market){openFieldShop(market);e.preventDefault();}}
+    if(e.key.toLowerCase()==='e'&&currentScreen==='game'){if(yetiStory.stage===1||yetiStory.stage===3){if(Math.hypot(player.x-yetiHunter.x,player.y-yetiHunter.y)<125){yetiTalk();e.preventDefault();return;}}var market=nearestMarketShop(125);if(market){openFieldShop(market);e.preventDefault();}}
     if(e.key==='Escape')closeFieldShop();
     ensureAudio(); keys[e.key.toLowerCase()] = true;
   });
   window.addEventListener('keyup', function(e) { keys[e.key.toLowerCase()] = false; });
 
   loadSave();
+  yetiStory.stage=Number(save.yetiStoryStage)||0;yetiStory.clues=Array.isArray(save.yetiClues)?save.yetiClues.slice(0,3):[false,false,false];
+  ensureYetiStoryUI();updateYetiObjective();
   syncWallBuildControls();
   applyChatVisibility();
   refreshInventoryUI();
