@@ -431,7 +431,7 @@
   </div>
   <button type="button" id="smokeHoldButton" aria-label="Зажать для затяжки">💨<small>Зажми · затяжка</small></button>
   <button type="button" id="miniMapToggle" aria-label="Открыть карту"><canvas id="miniMapCanvas" width="180" height="180"></canvas><span>КАРТА</span></button>
-  <div id="fullMapOverlay"><div id="fullMapHeader"><b>Карта мира</b><span>🟢 Вы · 🔴 Боссы · 🔵 Игроки · 🟡 Сундуки · 🟣 Редкие сундуки</span><button type="button" id="closeFullMap">✕</button></div><canvas id="fullMapCanvas" width="720" height="720"></canvas></div>
+  <div id="fullMapOverlay"><div id="fullMapHeader"><b>Карта мира</b><span>🟢 Вы · ⭐ Миссии · 🔵 GPS / игроки · 🏪 Магазины · 🔴 события / боссы</span><button type="button" id="closeFullMap">✕</button></div><canvas id="fullMapCanvas" width="720" height="720"></canvas></div>
 
   <div id="chatFeed"></div>
 
@@ -2337,13 +2337,13 @@
     var seed = isCoopMode && currentRoomId ? hashString(currentRoomId) : Date.now();
     var rand = mulberry32(seed);
     // Плотность объектов увеличена для карты 10000x10000 без перегруза мобильных устройств.
-    lakes=[];var lakeCount=2+Math.floor(rand()*2);for(var lgi=0;lgi<lakeCount;lgi++){var lx,ly,lrx=250+rand()*170,lry=190+rand()*140,ltries=0;do{lx=500+rand()*(WORLD_W-1000);ly=500+rand()*(WORLD_H-1000);ltries++;}while(ltries<100&&(Math.hypot(lx-SPAWN_X,ly-SPAWN_Y)<900||shops.some(function(sh){return Math.hypot(lx-sh.x,ly-sh.y)<650;})||lakes.some(function(old){return Math.hypot(lx-old.x,ly-old.y)<Math.max(lrx,lry)+Math.max(old.rx,old.ry)+450;})));if(ltries<100)lakes.push({x:lx,y:ly,rx:lrx,ry:lry,seed:Math.floor(rand()*10000)});}
+    lakes=[];var lakeCount=campaignActive()?0:2+Math.floor(rand()*2);for(var lgi=0;lgi<lakeCount;lgi++){var lx,ly,lrx=250+rand()*170,lry=190+rand()*140,ltries=0;do{lx=500+rand()*(WORLD_W-1000);ly=500+rand()*(WORLD_H-1000);ltries++;}while(ltries<100&&(Math.hypot(lx-SPAWN_X,ly-SPAWN_Y)<900||shops.some(function(sh){return Math.hypot(lx-sh.x,ly-sh.y)<650;})||lakes.some(function(old){return Math.hypot(lx-old.x,ly-old.y)<Math.max(lrx,lry)+Math.max(old.rx,old.ry)+450;})));if(ltries<100)lakes.push({x:lx,y:ly,rx:lrx,ry:lry,seed:Math.floor(rand()*10000)});}
     var nBuildings = WORLD_W>10000?150+Math.floor(rand()*21):105+Math.floor(rand()*16);
     var nTrees = campaignActive()?48+Math.floor(rand()*18):(WORLD_W>10000?650+Math.floor(rand()*80):520+Math.floor(rand()*70));
     var nBushes = campaignActive()?55+Math.floor(rand()*20):(WORLD_W>10000?480+Math.floor(rand()*80):390+Math.floor(rand()*90));
     var nGrasses = campaignActive()?0:3600 + Math.floor(rand() * 700);
     var nFlowers = campaignActive()?0:1050 + Math.floor(rand() * 250);
-    var nRocks = 150 + Math.floor(rand() * 50);
+    var nRocks = campaignActive()?24+Math.floor(rand()*12):150 + Math.floor(rand() * 50);
     var nChests = 28 + Math.floor(rand() * 8);
     var nMedkits = 28 + Math.floor(rand() * 8);
     var nEnemies = 72 + Math.floor(rand() * 20);
@@ -3225,7 +3225,7 @@
         if(e.hasPistol&&nightTime&&canSee&&dist<390){e.shootCooldown=(e.shootCooldown||1)-dt;if(e.shootCooldown<=0){var ea=Math.atan2(targetY-e.y,targetX-e.x);enemyBullets.push({x:e.x,y:e.y,dx:Math.cos(ea),dy:Math.sin(ea),speed:260,life:1.8,r:4,damage:9});e.shootCooldown=1.5+Math.random()*1.1;}}
         if(e.state==='idle'&&canSee&&(nightTime||e.isBoss||e.guardChest!==undefined)&&dist<attackRange){e.state='aggro';e.lastSeenX=targetX;e.lastSeenY=targetY;}
         if(e.state==='aggro'){
-          if(canSee){e.lastSeenX=targetX;e.lastSeenY=targetY;var ang=Math.atan2(targetY-e.y,targetX-e.x);moveEnemySafely(e,e.x+Math.cos(ang)*e.speed*dt,e.y);moveEnemySafely(e,e.x,e.y+Math.sin(ang)*e.speed*dt);e.attackCooldown-=dt;
+          if(canSee){e.lastSeenX=targetX;e.lastSeenY=targetY;var ang=Math.atan2(targetY-e.y,targetX-e.x);e.dir=ang;moveEnemySafely(e,e.x+Math.cos(ang)*e.speed*dt,e.y);moveEnemySafely(e,e.x,e.y+Math.sin(ang)*e.speed*dt);e.attackCooldown-=dt;
             var targetMounted=targetId?remotePlayers[targetId].mounted:inventory.mounted;var hitDist=e.isBoss?62:(targetMounted==='car'?92:targetMounted==='bike'?76:42);
             if(dist<hitDist&&e.attackCooldown<=0){var cause=e.isBoss?'босса':('бота '+(e.nickname||'разбойника'));if(targetId&&isCoopMode){socket.emit('npcDamage',{targetId:targetId,damage:e.damage,cause:cause});}else if(!adminState.godMode){applyLocalDamage(e.damage);lastDamageCause=cause;player.damageFlash=e.isBoss?.35:.25;addParticles(player.x,player.y,'#e74c3c',e.isBoss?8:5,e.isBoss?160:120);playDamage();}e.attackCooldown=e.isBoss?1.2:1;}
           }else{var lsd=Math.hypot(e.lastSeenX-e.x,e.lastSeenY-e.y);if(lsd>15){var la=Math.atan2(e.lastSeenY-e.y,e.lastSeenX-e.x);moveEnemySafely(e,e.x+Math.cos(la)*e.speed*.75*dt,e.y);moveEnemySafely(e,e.x,e.y+Math.sin(la)*e.speed*.75*dt);}else e.state='idle';}
@@ -4151,6 +4151,9 @@
   function movePhoneAimTarget(){var t=document.getElementById('phoneAimTarget');t.style.left=(12+Math.random()*76)+'%';t.style.top=(14+Math.random()*72)+'%';t.style.display='block';}
   function startPhoneAim(){stopPhoneGames();phoneAimRunning=true;phoneAimSeconds=20;var score=0;document.getElementById('phoneAimScore').textContent='Время: 20 · Попадания: 0';movePhoneAimTarget();phoneAimTimer=setInterval(function(){phoneAimSeconds--;document.getElementById('phoneAimScore').textContent='Время: '+phoneAimSeconds+' · Попадания: '+score;if(phoneAimSeconds<=0){stopPhoneGames();document.getElementById('phoneAimTarget').style.display='none';document.getElementById('phoneAimScore').textContent='Готово! Попаданий: '+score+' за 20 секунд';}},1000);document.getElementById('phoneAimTarget').onclick=function(){if(!phoneAimRunning)return;score++;document.getElementById('phoneAimScore').textContent='Время: '+phoneAimSeconds+' · Попадания: '+score;movePhoneAimTarget();};}
   phoneOverlay.querySelectorAll('[data-phone-app]').forEach(function(btn){btn.addEventListener('click',function(){showPhoneGame(btn.getAttribute('data-phone-app'));});});
+  var taxiApp=document.createElement('button');taxiApp.type='button';taxiApp.className='phone-app';taxiApp.innerHTML='<span>🚕</span>Вызвать такси';taxiApp.onclick=callCampaignTaxi;document.querySelector('#phoneHome .phone-app-grid').appendChild(taxiApp);
+  var gpsApp=document.createElement('button');gpsApp.type='button';gpsApp.className='phone-app';gpsApp.innerHTML='<span>🗺️</span>GPS / Карта';gpsApp.onclick=function(){closePhoneMenu();document.getElementById('fullMapOverlay').classList.add('active');paintMap(document.getElementById('fullMapCanvas'),true);};document.querySelector('#phoneHome .phone-app-grid').appendChild(gpsApp);
+  document.getElementById('fullMapCanvas').addEventListener('click',function(e){setCampaignWaypointFromCanvas(this,e);});
   document.getElementById('phoneClose').addEventListener('click',closePhoneMenu);document.getElementById('phoneBack').addEventListener('click',showPhoneHome);document.getElementById('phoneHomeBtn').addEventListener('click',showPhoneHome);
   document.getElementById('phoneSnakeStart').addEventListener('click',startPhoneSnake);document.getElementById('phoneAimStart').addEventListener('click',startPhoneAim);
   phoneOverlay.querySelectorAll('[data-snake-dir]').forEach(function(btn){btn.addEventListener('click',function(){setPhoneSnakeDir(btn.getAttribute('data-snake-dir'));});});
