@@ -90,7 +90,7 @@ jobs:
               throw new Error('The submitted content does not look like HTML.');
             }
 
-            const path = 'game2dtop_account_mobile_map (5).html';
+            const path = 'americanhood.html';
 
             const existing = await github.rest.repos.getContent({
               owner,
