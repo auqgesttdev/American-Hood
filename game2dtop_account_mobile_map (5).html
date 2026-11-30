@@ -1181,8 +1181,8 @@
     gameInProgress = false; showScreen('menu');
   };
   document.getElementById('roomsBackBtn').onclick = function() { leaveRoom(); coopAutoStart=false; showScreen('menu'); };
-  document.getElementById('leaveRoomBtn').onclick = function() { leaveRoom(); showScreen('menu'); };
-  document.getElementById('startCoopBtn').onclick = function() {};
+  var leaveRoomBtn=document.getElementById('leaveRoomBtn');if(leaveRoomBtn)leaveRoomBtn.onclick=function(){leaveRoom();showScreen('menu');};
+  var startCoopBtn=document.getElementById('startCoopBtn');if(startCoopBtn)startCoopBtn.onclick=function(){};
   document.getElementById('coopDeathRespawnBtn').onclick=startCoopRespawn;
   document.getElementById('coopDeathMenuBtn').onclick=function(){
     hideCoopDeathScreen();player.deathTimer=0;gameInProgress=false;writeSave();
