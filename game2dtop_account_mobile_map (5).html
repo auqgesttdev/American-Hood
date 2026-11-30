@@ -2903,7 +2903,7 @@
         keys={};joystick.active=false;joystick.touchId=null;joystick.dx=0;joystick.dy=0;
         btnState.attack=false;attackTouchId=null;
       }
-      if(fishingGame||danceLocked){mx=0;my=0;}
+      if(fishingGame||danceLocked||yetiStory.dialog){mx=0;my=0;}
       var mlen = Math.hypot(mx, my);
       if (mlen > 1) { mx /= mlen; my /= mlen; }
       player.isMoving = mlen > 0.1;
