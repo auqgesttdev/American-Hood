@@ -360,6 +360,33 @@
 @media(max-width:700px){.ah-main{grid-template-columns:1fr;gap:14px;align-content:center;padding:12px 16px 20px}.ah-logo{font-size:clamp(42px,12vw,66px)}.ah-kicker{margin-bottom:8px}.ah-edition{margin:10px 0 0}.ah-city{height:clamp(105px,19vh,155px);margin-top:12px}.ah-sun{width:46px;height:46px}.ah-panel{padding:13px}.ah-menu .btn.ah-btn{padding:10px 11px;margin-bottom:6px}.ah-grid .btn{padding:9px!important}.ah-panel footer{font-size:7px}}
 @media(max-height:700px) and (min-width:701px){.ah-main{padding:12px 30px;gap:28px}.ah-city{height:150px}.ah-logo{font-size:64px}.ah-edition{margin:10px 0 12px}}
 </style>
+<style id="adminPremiumTheme">
+#adminOverlay{background:rgba(4,6,12,.9)!important;backdrop-filter:blur(13px);padding:max(9px,env(safe-area-inset-top)) 9px max(9px,env(safe-area-inset-bottom))!important;overflow-y:auto;isolation:isolate}
+#adminOverlay:before,#adminOverlay:after{content:"";position:fixed;inset:-35%;pointer-events:none;z-index:-1}
+#adminOverlay:before{background:radial-gradient(ellipse at 18% 22%,rgba(255,66,54,.24),transparent 38%),radial-gradient(ellipse at 82% 72%,rgba(255,143,45,.2),transparent 42%),radial-gradient(ellipse at 50% 50%,rgba(95,65,125,.15),transparent 55%);animation:adminAuraDrift 13s ease-in-out infinite alternate}
+#adminOverlay:after{background:repeating-linear-gradient(125deg,transparent 0 42px,rgba(255,255,255,.018) 43px 44px,transparent 45px 88px);animation:adminScan 22s linear infinite}
+.admin-modal{position:relative;overflow:hidden!important;width:min(100%,560px)!important;max-height:calc(100dvh - 18px)!important;padding:17px!important;border-radius:22px!important;border:1px solid rgba(255,112,83,.48)!important;background:linear-gradient(145deg,rgba(22,25,36,.98),rgba(12,14,22,.98) 55%,rgba(35,19,25,.98))!important;box-shadow:0 25px 80px rgba(0,0,0,.72),0 0 34px rgba(255,75,54,.13),inset 0 1px rgba(255,255,255,.09)!important;animation:adminModalIn .42s cubic-bezier(.2,.8,.2,1) both}
+.admin-modal:before{content:"";position:absolute;left:0;right:0;top:0;height:3px;background:linear-gradient(90deg,#ff4b42,#ff9b45,#f4d18a,#ff4b42);background-size:220% 100%;animation:adminTopGlow 5s linear infinite}
+.admin-kicker{font:800 9px/1.2 Arial,sans-serif;letter-spacing:2.5px;color:#ff9878}
+.admin-heading{font:900 20px/1.3 Arial,sans-serif;letter-spacing:1px;color:#fff;text-shadow:0 0 18px rgba(255,92,68,.28)}
+.admin-mode{display:inline-flex;margin-top:5px;padding:4px 9px;border-radius:20px;border:1px solid rgba(255,111,83,.38);background:rgba(255,83,65,.12);font:800 9px Arial;letter-spacing:1.5px;color:#ffad91}
+.admin-mode.coop{border-color:rgba(91,177,255,.42);background:rgba(55,145,255,.13);color:#9ed4ff}
+.admin-section-title{font:800 11px/1.3 Arial,sans-serif!important;letter-spacing:1.8px!important;color:#ff9b79!important;margin:17px 0 9px!important;padding-left:9px;border-left:3px solid #ff6656;text-shadow:0 0 14px rgba(255,91,72,.18)}
+.admin-modal button.btn{position:relative;overflow:hidden;min-height:42px;border:1px solid rgba(255,255,255,.12)!important;border-radius:11px!important;background:linear-gradient(145deg,rgba(58,62,76,.96),rgba(29,32,43,.98))!important;color:#f5f5f8!important;box-shadow:0 4px 12px rgba(0,0,0,.22),inset 0 1px rgba(255,255,255,.06)!important;transition:transform .18s ease,border-color .18s ease,filter .18s ease}
+.admin-modal button.btn:active{transform:scale(.97);filter:brightness(1.25)}
+.admin-modal input{background:rgba(8,10,17,.86)!important;border:1px solid rgba(255,139,112,.3)!important;color:#fff!important;border-radius:10px!important;min-height:40px}
+.admin-modal input:focus{outline:none;border-color:#ff8b6d!important;box-shadow:0 0 0 3px rgba(255,107,82,.13)}
+.admin-player-row{background:linear-gradient(120deg,rgba(39,44,58,.92),rgba(22,25,35,.95))!important;border:1px solid rgba(255,255,255,.08);border-radius:13px!important}
+.admin-player-name{color:#a8d7ff!important}
+#adminOverlayClose{background:linear-gradient(135deg,#a93b3b,#5a252c)!important;border-color:rgba(255,140,130,.4)!important}
+.admin-mode-action{display:contents}
+@keyframes adminAuraDrift{from{transform:translate3d(-2%,1%,0) rotate(-5deg) scale(1)}to{transform:translate3d(3%,-2%,0) rotate(7deg) scale(1.08)}}
+@keyframes adminScan{from{transform:translateX(-3%) translateY(-2%)}to{transform:translateX(3%) translateY(2%)}}
+@keyframes adminTopGlow{from{background-position:0 0}to{background-position:220% 0}}
+@keyframes adminModalIn{from{opacity:0;transform:translateY(18px) scale(.975)}to{opacity:1;transform:translateY(0) scale(1)}}
+@media(prefers-reduced-motion:reduce){#adminOverlay:before,#adminOverlay:after,.admin-modal,.admin-modal:before{animation:none!important}}
+@media(max-width:420px){.admin-modal{padding:14px!important;border-radius:18px!important}.admin-heading{font-size:18px}.admin-modal button.btn{font-size:12px;padding-left:8px!important;padding-right:8px!important}}
+</style>
 </head>
 <body>
 <div id="gameContainer">
@@ -430,7 +457,7 @@
   <div id="adminOverlay">
     <div class="admin-modal">
       <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
-        <div style="font-size:20px; font-weight:bold; color:#ffd700;">🔧 Админ-панель</div>
+        <div><div class="admin-kicker">AMERICAN HOOD · CONTROL CENTER</div><div class="admin-heading">🔧 АДМИН-ПАНЕЛЬ</div><div class="admin-mode" id="adminModeLabel">РЕЖИМ</div></div>
         <button class="btn btn-small btn-back" id="adminOverlayClose"
           style="min-width:auto; padding:8px 14px; margin:0;">✕</button>
       </div>
@@ -450,18 +477,22 @@
         <button class="btn btn-small" data-weather="snow" style="min-width:auto;padding:8px 12px;margin:0;">❄️ Снег</button>
         <button class="btn btn-small" data-weather="sand" style="min-width:auto;padding:8px 12px;margin:0;">🌪️ Пыльная буря</button>
       </div>
+      <div id="adminCoopOnly">
       <div class="admin-section-title">🐾 Питомцы</div>
       <div style="background:rgba(0,0,0,.28);border:1px solid #ffffff22;border-radius:10px;padding:10px;margin-bottom:8px;">
         <div style="font-size:13px;color:#dce8d5;margin-bottom:8px;">Кошку можно включить даже в одиночку на общем сервере. Она будет бегать за вами, а другие игроки увидят её, когда подключатся.</div>
         <button class="btn btn-small" data-action="toggleCat" style="min-width:0;width:100%;margin:0;background:linear-gradient(135deg,#a66a35,#65401f);box-shadow:0 3px 0 #422710;">🐈 Добавить / убрать кошку</button>
         <div style="font-size:11px;color:#b9c9b8;margin-top:6px;">Пока доступна только кошка. Система подготовлена для будущих питомцев.</div>
       </div>
+      </div>
+      <div id="adminCoopEconomy">
       <div class="admin-section-title">🎁 Выдать себе</div>
       <div style="display:grid;grid-template-columns:1fr auto;gap:6px;margin-bottom:8px;">
         <input id="adminSelfCoinsAmount" type="number" min="1" max="100000000" value="1000" placeholder="Количество монет" style="min-width:0;width:100%;padding:9px;border-radius:8px;border:1px solid #777;background:#202820;color:#fff;">
         <button class="btn btn-small" data-action="grantSelfCoins" style="min-width:auto;margin:0;padding:8px 12px;">🪙 Выдать</button>
         <input id="adminSelfExpAmount" type="number" min="1" max="1000000000" value="100" placeholder="Количество EXP" style="min-width:0;width:100%;padding:9px;border-radius:8px;border:1px solid #777;background:#202820;color:#fff;">
         <button class="btn btn-small" data-action="grantSelfExp" style="min-width:auto;margin:0;padding:8px 12px;">⭐ Выдать EXP</button>
+      </div>
       </div>
       <div class="admin-section-title">🎮 Игрок</div>
       <div style="display:flex; gap:6px; flex-wrap:wrap;">
@@ -473,9 +504,9 @@
         <button class="btn btn-small" data-action="giveWood" style="min-width:auto;padding:8px 12px;margin:0;">🪵 +30 дерева</button>
         <button class="btn btn-small" data-action="giveThrowables" style="min-width:auto;padding:8px 12px;margin:0;">💣 Гранаты + Молотов</button>
         <button class="btn btn-small" data-action="teleport" style="min-width:auto; padding:8px 12px; margin:0;">📍 В центр</button>
-        <button class="btn btn-small" data-action="unlockAuras" style="min-width:auto; padding:8px 12px; margin:0;">🔓 Все ауры</button>
-        <button class="btn btn-small" data-action="spawnBoss" style="min-width:auto; padding:8px 12px; margin:0;">👑 Босс рядом</button>
-        <button class="btn btn-small" data-action="teleportBoss" style="min-width:auto; padding:8px 12px; margin:0;">🎯 К боссу</button>
+        <span class="admin-mode-action"><button class="btn btn-small" data-action="unlockAuras" style="min-width:auto; padding:8px 12px; margin:0;">🔓 Все ауры</button></span>
+        <span class="admin-mode-action"><button class="btn btn-small" data-action="spawnBoss" style="min-width:auto; padding:8px 12px; margin:0;">👑 Босс рядом</button></span>
+        <span class="admin-mode-action"><button class="btn btn-small" data-action="teleportBoss" style="min-width:auto; padding:8px 12px; margin:0;">🎯 К боссу</button></span>
         <button class="btn btn-small" data-action="speedBoost" style="min-width:auto;padding:8px 12px;margin:0;">⚡ Скорость ×2</button>
         <button class="btn btn-small" data-action="freeBuild" style="min-width:auto;padding:8px 12px;margin:0;">🧱 Строитель без затрат</button>
         <button class="btn btn-small" data-action="refillAmmo" style="min-width:auto;padding:8px 12px;margin:0;">🔋 Патроны 999</button>
@@ -489,7 +520,7 @@
         <button class="btn btn-small" data-action="killAll" style="min-width:auto; padding:8px 12px; margin:0;">Убить всех NPC</button>
         <button class="btn btn-small" data-action="openChests" style="min-width:auto; padding:8px 12px; margin:0;">Открыть сундуки</button>
       </div>
-      <div id="adminCampaignTools" style="display:none">
+      <div id="adminCampaignTools" class="adminSoloOnly" style="display:none">
         <div class="admin-section-title">📖 Сюжетная кампания</div>
         <div style="display:grid;grid-template-columns:1fr auto;gap:6px;margin-bottom:8px;">
           <input id="adminCampaignCash" type="number" min="1" max="100000000" value="500" placeholder="Деньги кампании" style="min-width:0;width:100%;padding:9px;border-radius:8px;border:1px solid #777;background:#202820;color:#fff;">
@@ -513,8 +544,8 @@
         </div>
         <div style="font-size:11px;color:#b9c9b8">Команды этого раздела работают только в одиночной кампании.</div>
       </div>
-      <div class="admin-section-title" id="adminPlayersTitle" style="display:none;">👥 Игроки</div>
-      <div id="adminPlayersList" style="display:none;"></div>
+      <div class="admin-section-title adminCoopOnly" id="adminPlayersTitle" style="display:none;">👥 Игроки</div>
+      <div id="adminPlayersList" class="adminCoopOnly" style="display:none;"></div>
     </div>
   </div>
 
@@ -1426,7 +1457,11 @@
   function openAdminOverlay() {
     adminOverlayOpen = true;
     adminOverlay.classList.add('active');
+    var coopMode=!!isCoopMode;
+    var modeLabel=document.getElementById('adminModeLabel');if(modeLabel){modeLabel.textContent=coopMode?'КООПЕРАТИВ · ONLINE':'ОДИНОЧНАЯ КАМПАНИЯ';modeLabel.classList.toggle('coop',coopMode);}
     var campaignTools=document.getElementById('adminCampaignTools');if(campaignTools)campaignTools.style.display=campaignActive()?'block':'none';
+    var coopOnly=document.querySelectorAll('#adminCoopOnly,#adminCoopEconomy,.adminCoopOnly');for(var ci=0;ci<coopOnly.length;ci++)coopOnly[ci].style.display=coopMode?'':'none';
+    var soloActions=document.querySelectorAll('.admin-mode-action');for(var si=0;si<soloActions.length;si++)soloActions[si].style.display=coopMode?'none':'';
     renderAdminPlayers();
   }
   function renderAdminPlayers() {
