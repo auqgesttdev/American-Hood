@@ -470,11 +470,8 @@
         <button class="btn btn-small" data-action="giveRifle" style="min-width:auto; padding:8px 12px; margin:0;">🔫 Ружьё</button>
         <button class="btn btn-small" data-action="giveAmmo" style="min-width:auto; padding:8px 12px; margin:0;">📦 +100 патр.</button>
         <button class="btn btn-small" data-action="givePistol" style="min-width:auto;padding:8px 12px;margin:0;">🔫 Пистолет</button>
-        <button class="btn btn-small" data-action="giveVehicles" style="min-width:auto;padding:8px 12px;margin:0;">🏍️🚗 Транспорт</button>
         <button class="btn btn-small" data-action="giveWood" style="min-width:auto;padding:8px 12px;margin:0;">🪵 +30 дерева</button>
         <button class="btn btn-small" data-action="giveThrowables" style="min-width:auto;padding:8px 12px;margin:0;">💣 Гранаты + Молотов</button>
-        <button class="btn btn-small" data-action="unlockCharacters" style="min-width:auto;padding:8px 12px;margin:0;">🧑‍🤝‍🧑 Разблокировать персонажей</button>
-        <button class="btn btn-small" data-action="addCoins" style="min-width:auto; padding:8px 12px; margin:0;">🪙 +1000</button>
         <button class="btn btn-small" data-action="teleport" style="min-width:auto; padding:8px 12px; margin:0;">📍 В центр</button>
         <button class="btn btn-small" data-action="unlockAuras" style="min-width:auto; padding:8px 12px; margin:0;">🔓 Все ауры</button>
         <button class="btn btn-small" data-action="spawnBoss" style="min-width:auto; padding:8px 12px; margin:0;">👑 Босс рядом</button>
@@ -485,10 +482,23 @@
         <button class="btn btn-small" data-action="clearEnemies" style="min-width:auto;padding:8px 12px;margin:0;">🧹 Очистить NPC</button>
         <button class="btn btn-small" data-action="clearBuilds" style="min-width:auto;padding:8px 12px;margin:0;">🧹 Убрать постройки</button>
       </div>
-      <div class="admin-section-title">💀 Мир</div>
+      <div class="admin-section-title">🧰 Быстрые команды</div>
       <div style="display:flex; gap:6px; flex-wrap:wrap;">
-        <button class="btn btn-small" data-action="killAll" style="min-width:auto; padding:8px 12px; margin:0;">Убить всех</button>
+        <button class="btn btn-small" data-action="restoreArmor" style="min-width:auto;padding:8px 12px;margin:0;">🛡 Броня 100</button>
+        <button class="btn btn-small" data-action="clearWanted" style="min-width:auto;padding:8px 12px;margin:0;">🚔 Снять розыск</button>
+        <button class="btn btn-small" data-action="killAll" style="min-width:auto; padding:8px 12px; margin:0;">Убить всех NPC</button>
         <button class="btn btn-small" data-action="openChests" style="min-width:auto; padding:8px 12px; margin:0;">Открыть сундуки</button>
+      </div>
+      <div id="adminCampaignTools" style="display:none">
+        <div class="admin-section-title">📖 Сюжетная кампания</div>
+        <div style="display:grid;grid-template-columns:1fr auto;gap:6px;margin-bottom:8px;">
+          <input id="adminCampaignCash" type="number" min="1" max="100000000" value="500" placeholder="Деньги кампании" style="min-width:0;width:100%;padding:9px;border-radius:8px;border:1px solid #777;background:#202820;color:#fff;">
+          <button class="btn btn-small" data-action="grantCampaignCash" style="min-width:auto;margin:0;padding:8px 12px;">💵 Выдать деньги</button>
+          <input id="adminCampaignAuthority" type="number" min="1" max="1000000" value="25" placeholder="Авторитет" style="min-width:0;width:100%;padding:9px;border-radius:8px;border:1px solid #777;background:#202820;color:#fff;">
+          <button class="btn btn-small" data-action="grantCampaignAuthority" style="min-width:auto;margin:0;padding:8px 12px;">⭐ Авторитет</button>
+          <button class="btn btn-small" data-action="fillCampaignHunger" style="grid-column:1/-1;width:100%;margin:0;">🍔 Восстановить сытость до 100%</button>
+        </div>
+        <div style="font-size:11px;color:#b9c9b8">Команды меняют только одиночную кампанию.</div>
       </div>
       <div class="admin-section-title" id="adminPlayersTitle" style="display:none;">👥 Игроки</div>
       <div id="adminPlayersList" style="display:none;"></div>
@@ -1403,6 +1413,7 @@
   function openAdminOverlay() {
     adminOverlayOpen = true;
     adminOverlay.classList.add('active');
+    var campaignTools=document.getElementById('adminCampaignTools');if(campaignTools)campaignTools.style.display=campaignActive()?'block':'none';
     renderAdminPlayers();
   }
   function renderAdminPlayers() {
@@ -1445,6 +1456,10 @@
       toast(adminState.godMode ? 'Бессмертие ВКЛ' : 'Бессмертие ВЫКЛ');
     } else if (action === 'heal') {
       if (player.hp > 0) player.hp = player.maxHp; toast('HP восстановлено');
+    } else if (action === 'restoreArmor') {
+      if(player.hp<=0){toast('Нельзя восстановить броню после смерти',true);return;}player.armor=100;toast('Броня восстановлена до 100');
+    } else if (action === 'clearWanted') {
+      wantedLevel=0;wantedHeat=0;playerOpenedFire=false;policeUnits.length=0;policeSpawnTimer=0;toast('Розыск снят, полиция отозвана');
     } else if (action === 'giveRifle') {
       player.hasRifle = true; player.ammo += 100; toast('Ружьё и 100 патронов');
     } else if (action === 'giveAmmo') {
@@ -1462,6 +1477,14 @@
       if (!isCoopMode || !socket || !socket.connected) { toast('Кошку можно добавить только в кооперативе', true); return; }
       socket.emit('adminAction', { action: 'toggleCat' });
     } else if (action === 'clearBuilds') { playerWalls.length = 0; toast('🧹 Ваши стены убраны');
+    } else if (action === 'grantCampaignCash' || action === 'grantCampaignAuthority' || action === 'fillCampaignHunger') {
+      if(!campaignActive()){toast('Доступно только в одиночной кампании',true);return;}
+      if(action==='fillCampaignHunger'){campaignHunger=100;campaignHungerClock=0;campaignStarveClock=0;writeSave();markDirty();toast('Сытость восстановлена');return;}
+      var campaignInput=document.getElementById(action==='grantCampaignCash'?'adminCampaignCash':'adminCampaignAuthority');
+      var campaignAmount=Math.floor(Number(campaignInput&&campaignInput.value));var campaignMax=action==='grantCampaignCash'?100000000:1000000;
+      if(!Number.isSafeInteger(campaignAmount)||campaignAmount<1||campaignAmount>campaignMax){toast('Введи число от 1 до '+campaignMax,true);return;}
+      if(action==='grantCampaignCash')save.coins=Math.min(100000000,save.coins+campaignAmount);else campaignAuthority=Math.min(1000000000,campaignAuthority+campaignAmount);
+      markDirty();writeSave();toast(action==='grantCampaignCash'?'В кампанию добавлено $'+campaignAmount:'Авторитет увеличен на '+campaignAmount);return;
     } else if (action === 'addCoins' || action === 'grantSelfCoins' || action === 'grantSelfExp') {
       var expGrant = action === 'grantSelfExp';
       var amountInput = document.getElementById(expGrant ? 'adminSelfExpAmount' : 'adminSelfCoinsAmount');
