@@ -498,7 +498,20 @@
           <button class="btn btn-small" data-action="grantCampaignAuthority" style="min-width:auto;margin:0;padding:8px 12px;">⭐ Авторитет</button>
           <button class="btn btn-small" data-action="fillCampaignHunger" style="grid-column:1/-1;width:100%;margin:0;">🍔 Восстановить сытость до 100%</button>
         </div>
-        <div style="font-size:11px;color:#b9c9b8">Команды меняют только одиночную кампанию.</div>
+        <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin:8px 0;">
+          <button class="btn btn-small" data-action="campaignHeal" style="min-width:0;margin:0;padding:8px 6px;">❤️ Здоровье 100%</button>
+          <button class="btn btn-small" data-action="campaignFullKit" style="min-width:0;margin:0;padding:8px 6px;">🔫 Полный арсенал</button>
+          <button class="btn btn-small" data-action="campaignMissionNext" style="min-width:0;margin:0;padding:8px 6px;">⏭ Следующая миссия</button>
+          <button class="btn btn-small" data-action="campaignMissionRestart" style="min-width:0;margin:0;padding:8px 6px;">↩ Начать миссию заново</button>
+        </div>
+        <div class="admin-section-title">📍 Телепортация по сюжету</div>
+        <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin-bottom:8px;">
+          <button class="btn btn-small" data-action="campaignTeleportHome" style="min-width:0;margin:0;padding:8px 5px;">🏠 Стартовый дом</button>
+          <button class="btn btn-small" data-action="campaignTeleportRico" style="min-width:0;margin:0;padding:8px 5px;">🤝 К Рико</button>
+          <button class="btn btn-small" data-action="campaignTeleportGang" style="min-width:0;margin:0;padding:8px 5px;">🔴 South Bloods</button>
+          <button class="btn btn-small" data-action="campaignTeleportShop" style="min-width:0;margin:0;padding:8px 5px;">🏪 Восточный магазин</button>
+        </div>
+        <div style="font-size:11px;color:#b9c9b8">Команды этого раздела работают только в одиночной кампании.</div>
       </div>
       <div class="admin-section-title" id="adminPlayersTitle" style="display:none;">👥 Игроки</div>
       <div id="adminPlayersList" style="display:none;"></div>
@@ -1477,6 +1490,13 @@
       if (!isCoopMode || !socket || !socket.connected) { toast('Кошку можно добавить только в кооперативе', true); return; }
       socket.emit('adminAction', { action: 'toggleCat' });
     } else if (action === 'clearBuilds') { playerWalls.length = 0; toast('🧹 Ваши стены убраны');
+    } else if (action === 'campaignHeal' || action === 'campaignFullKit' || action === 'campaignMissionNext' || action === 'campaignMissionRestart' || action.indexOf('campaignTeleport')===0) {
+      if(!campaignActive()){toast('Доступно только в одиночной кампании',true);return;}
+      if(action==='campaignHeal'||action==='campaignFullKit'){if(player.hp<=0){toast('Сначала возродись',true);return;}player.hp=player.maxHp;if(action==='campaignFullKit'){player.armor=100;player.ammo=999;player.hasRifle=true;inventory.pistol=true;inventory.grenades=Math.max(inventory.grenades,5);inventory.molotovs=Math.max(inventory.molotovs,5);campaignHunger=100;campaignHungerClock=0;campaignStarveClock=0;refreshInventoryUI();toast('Полный комплект: здоровье, броня, оружие, патроны и еда');}else toast('Здоровье полностью восстановлено');}
+      else if(action==='campaignMissionNext'){if(campaignMissionIndex>=CAMPAIGN_MISSIONS.length){toast('Все доступные миссии уже пройдены',true);return;}var skippedMission=currentCampaignMission();campaignMissionDone.push(campaignMissionIndex);campaignMissionIndex++;campaignMissionStartKills=save.totalKills;markDirty();writeSave();updateCampaignHintUI();toast('Миссия пропущена: '+skippedMission.name);}
+      else if(action==='campaignMissionRestart'){if(campaignMissionIndex>=CAMPAIGN_MISSIONS.length){toast('Сюжетная цепочка уже завершена',true);return;}campaignMissionDone=campaignMissionDone.filter(function(i){return i!==campaignMissionIndex;});campaignMissionStartKills=save.totalKills;markDirty();writeSave();updateCampaignHintUI();toast('Прогресс текущей миссии сброшен');}
+      else {var target=action==='campaignTeleportHome'?[5170,4890,'Стартовый дом']:action==='campaignTeleportRico'?[5410,4820,'К Рико']:action==='campaignTeleportGang'?[9750,9600,'South Bloods']:[7900,2500,'Восточный магазин'];player.x=target[0];player.y=target[1];player.isMoving=false;camera.x=Math.max(0,Math.min(WORLD_W-W,player.x-W/2));camera.y=Math.max(0,Math.min(WORLD_H-H,player.y-H/2));toast('Телепорт: '+target[2]);}
+      return;
     } else if (action === 'grantCampaignCash' || action === 'grantCampaignAuthority' || action === 'fillCampaignHunger') {
       if(!campaignActive()){toast('Доступно только в одиночной кампании',true);return;}
       if(action==='fillCampaignHunger'){campaignHunger=100;campaignHungerClock=0;campaignStarveClock=0;writeSave();markDirty();toast('Сытость восстановлена');return;}
