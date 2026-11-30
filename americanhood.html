@@ -1065,7 +1065,7 @@
   // ============ КОНСТАНТЫ ============
   var WORLD_W = 10000, WORLD_H = 10000;
   var TRAFFIC_ROADS=[1800,3900,6100,8200], trafficCars=[], gangNPCs=[], gangTerritories=[];
-  var campaignWaypoint=null,campaignTaxi=null,campaignTaxiBoardButton=null,campaignTaxiFare=35;
+  var campaignWaypoint=null,campaignTaxi=null,campaignTaxiBoardButton=null,campaignTaxiFare=35,campaignCityEvent=null,campaignCityEventTimer=72;
   var GANGS=[{id:'red',name:'South Bloods',short:'BLOODS',color:'#d93636',dark:'#751d25'},{id:'blue',name:'West Kings',short:'KINGS',color:'#3988e8',dark:'#173e78'},{id:'yellow',name:'Golden Crew',short:'GOLDEN',color:'#e6c33b',dark:'#786019'}];
   var SPAWN_X = WORLD_W / 2, SPAWN_Y = WORLD_H / 2, SPAWN_SAFE_RADIUS = 230;
   var RESPAWN_TIME = 30000, MEDKIT_RESPAWN = 45000;
@@ -1122,6 +1122,8 @@
   var lakes = [], fishBobbers = [], lastFishingAt = 0;
   var fishingGame = null, fishingControls = {left:false,right:false};
   var shops = [{id:'west',name:'Западный магазин',icon:'🏪',x:2100,y:2500},{id:'east',name:'Восточный магазин',icon:'🛍️',x:7900,y:2500},{id:'south',name:'Южный магазин',icon:'🏬',x:5000,y:8200}];
+  var baseCampaignShops=[{id:'west',name:'Западный магазин',icon:'🏪',x:2100,y:2500},{id:'east',name:'Восточный магазин',icon:'🛍️',x:7900,y:2500},{id:'south',name:'Южный магазин',icon:'🏬',x:5000,y:8200}];
+  function configureModeShops(){shops=baseCampaignShops.map(function(v){return Object.assign({},v);});if(!isCoopMode)shops=shops.concat([{id:'diner',name:'24/7 Diner',icon:'🍔',x:3300,y:6500},{id:'garage',name:'Автомастерская',icon:'🔧',x:10500,y:6900},{id:'clothes',name:'Магазин одежды',icon:'👕',x:12100,y:2800},{id:'market',name:'Мини-маркет',icon:'🏬',x:2500,y:10800},{id:'bar',name:'Бар на углу',icon:'🍺',x:11200,y:11200}]);}
   var inventory = { pistol:false, bike:0, car:0, bicycle:0, wood:0, grenades:0, molotovs:0, cigarette:true, selected:0, mounted:null, actionCooldown:0, interactCooldown:0, smokeCooldown:0, smokeStreak:0, lastSmokeAt:0, lastFoundVehicle:'car' };
   var thrownItems = [], firePatches = [], smokeHeldVisual = 0, smokeFaceLevel = 0, smokeFaceTimer = 0;
   var smokeClouds = [];
@@ -2482,7 +2484,7 @@
     var defs=[{id:'red',x:700,y:700,w:3900,h:3900},{id:'blue',x:5050,y:700,w:3900,h:3900},{id:'yellow',x:9400,y:700,w:3900,h:3900}];
     var saved=null;try{saved=JSON.parse(localStorage.getItem('ahSingleGangTerritories')||'null');}catch(e){}
     defs.forEach(function(d,i){var old=Array.isArray(saved)?saved.find(function(v){return v.id===d.id;}):null;gangTerritories.push({id:d.id,x:d.x,y:d.y,w:d.w,h:d.h,ownerId:old&&GANGS.some(function(g){return g.id===old.ownerId;})?old.ownerId:d.id,capturePoints:0});});
-    gangTerritories.forEach(function(t){for(var n=0;n<7;n++){var a=Math.random()*Math.PI*2,rad=100+Math.random()*490,x=t.x+t.w/2+Math.cos(a)*rad,y=t.y+t.h/2+Math.sin(a)*rad,tries=0;while(tries++<35&&(collidesWithBuilding(x,y,25)||isInLake(x,y,25))){a=Math.random()*Math.PI*2;x=t.x+t.w/2+Math.cos(a)*rad;y=t.y+t.h/2+Math.sin(a)*rad;}gangNPCs.push({id:t.id+'-'+n,gangId:t.id,territoryId:t.id,x:x,y:y,homeX:x,homeY:y,r:13,hp:45,dir:Math.random()*Math.PI*2,moving:false,moveTimer:Math.random()*3,shootTimer:Date.now()+Math.random()*1500,respawnAt:0,isLeader:n===0,aggro:false});}});
+    gangTerritories.forEach(function(t){for(var n=0;n<12;n++){var a=Math.random()*Math.PI*2,rad=100+Math.random()*490,x=t.x+t.w/2+Math.cos(a)*rad,y=t.y+t.h/2+Math.sin(a)*rad,tries=0;while(tries++<35&&(collidesWithBuilding(x,y,25)||isInLake(x,y,25))){a=Math.random()*Math.PI*2;x=t.x+t.w/2+Math.cos(a)*rad;y=t.y+t.h/2+Math.sin(a)*rad;}gangNPCs.push({id:t.id+'-'+n,gangId:t.id,territoryId:t.id,x:x,y:y,homeX:x,homeY:y,r:13,hp:45,dir:Math.random()*Math.PI*2,moving:false,moveTimer:Math.random()*3,shootTimer:Date.now()+Math.random()*1500,respawnAt:0,isLeader:n===0,aggro:false});}});
   }
   function saveGangTerritories(){try{localStorage.setItem('ahSingleGangTerritories',JSON.stringify(gangTerritories.map(function(t){return {id:t.id,ownerId:t.ownerId};})));}catch(e){}}
   function getGangTerritoryAt(x,y){for(var i=0;i<gangTerritories.length;i++){var t=gangTerritories[i];if(x>=t.x&&x<=t.x+t.w&&y>=t.y&&y<=t.y+t.h)return t;}return null;}
@@ -2493,7 +2495,7 @@
       else if(attackingPlayer){a.dir=Math.atan2(player.y-a.y,player.x-a.x);a.moving=false;if(now>=a.shootTimer){applyLocalDamage(6);a.shootTimer=now+1450;}}
       else{a.moveTimer-=dt;if(a.moveTimer<=0){a.dir=Math.random()*Math.PI*2;a.moveTimer=1.5+Math.random()*3;}a.moving=true;var nx=a.x+Math.cos(a.dir)*24*dt,ny=a.y+Math.sin(a.dir)*24*dt;if(nx<a.homeX-300||nx>a.homeX+300||ny<a.homeY-300||ny>a.homeY+300||collidesWithBuilding(nx,ny,14)){a.dir+=Math.PI;a.moving=false;}else{a.x=nx;a.y=ny;}}
     }}
-  function updateTraffic(dt){if(isCoopMode||WORLD_W<12000){trafficCars=[];return;}var levels={off:0,low:7,medium:15,high:27},level=save.settings.trafficLevel||'medium',target=levels[level]||0;if(!target){trafficCars=[];return;}
+  function updateTraffic(dt){if(isCoopMode||WORLD_W<12000){trafficCars=[];return;}var levels=campaignActive()?{off:0,low:12,medium:24,high:40}:{off:0,low:7,medium:15,high:27},level=save.settings.trafficLevel||'medium',target=levels[level]||0;if(!target){trafficCars=[];return;}
     for(var i=trafficCars.length-1;i>=0;i--){var c=trafficCars[i];if(c.axis==='h'){c.x+=c.dir*c.speed*dt;if(c.x>WORLD_W+80)c.x=-80;if(c.x<-80)c.x=WORLD_W+80;}else{c.y+=c.dir*c.speed*dt;if(c.y>WORLD_H+80)c.y=-80;if(c.y<-80)c.y=WORLD_H+80;}if(Math.hypot(c.x-player.x,c.y-player.y)>1850)trafficCars.splice(i,1);}
     while(trafficCars.length<target){var horizontal=Math.random()<.58,coord=horizontal?player.y:player.x,road=TRAFFIC_ROADS.reduce(function(best,v){return Math.abs(v-coord)<Math.abs(best-coord)?v:best;},TRAFFIC_ROADS[0]),lane=Math.random()<.5?-27:27,dir=Math.random()<.5?1:-1;trafficCars.push({axis:horizontal?'h':'v',x:horizontal?Math.max(80,Math.min(WORLD_W-80,player.x+(Math.random()-.5)*1550)):road+lane,y:horizontal?road+lane:Math.max(80,Math.min(WORLD_H-80,player.y+(Math.random()-.5)*1550)),dir:horizontal?(dir>0?0:Math.PI):(dir>0?Math.PI/2:-Math.PI/2),speed:105+Math.random()*75});}
   }
@@ -2763,7 +2765,7 @@
   function resetGame() {
     WORLD_W=isCoopMode?10000:14000;WORLD_H=isCoopMode?10000:14000;
     TRAFFIC_ROADS=isCoopMode?[1800,3900,6100,8200]:[1400,3600,5800,8000,10200,12400];SPAWN_X=WORLD_W/2;SPAWN_Y=WORLD_H/2;
-    campaignWaypoint=null;campaignTaxi=null;hideCampaignTaxiBoard();
+    campaignWaypoint=null;campaignTaxi=null;campaignCityEvent=null;campaignCityEventTimer=55;hideCampaignTaxiBoard();configureModeShops();
     player.x = WORLD_W/2; player.y = WORLD_H/2;
     wantedLevel=0;wantedHeat=0;playerOpenedFire=false;policeUnits=[];policeSpawnTimer=0;arrestCooldown=0;
     player.hp = player.maxHp; player.armor=0;
@@ -3060,7 +3062,7 @@
     var alive = player.hp > 0, now = Date.now();
     updateEnvironment(dt);
     updateWantedPolice(dt);
-    updateTraffic(dt);if(!isCoopMode){updateGangWar(dt);updateCampaignTaxi(dt);}
+    updateTraffic(dt);if(!isCoopMode){updateGangWar(dt);updateCampaignTaxi(dt);updateCampaignCityEvents(dt);}
     for(var rbi=remoteBullets.length-1;rbi>=0;rbi--){var rb=remoteBullets[rbi];rb.prevX=rb.x;rb.prevY=rb.y;rb.x+=rb.dx*rb.speed*dt;rb.y+=rb.dy*rb.speed*dt;rb.life-=dt;if(rb.life<=0||rb.x<0||rb.x>WORLD_W||rb.y<0||rb.y>WORLD_H)remoteBullets.splice(rbi,1);}
     for (var sid in remotePlayers) {
       var remote = remotePlayers[sid];
@@ -3847,7 +3849,7 @@
     for(var ci=0;ci<chests.length;ci++){var c=chests[ci];if(c.opened)continue;mctx.fillStyle=c.rare?'#e58aff':'#ffd34e';mctx.beginPath();mctx.arc(c.x*sx,c.y*sy,full?5:2.5,0,Math.PI*2);mctx.fill();}
     for(var ei=0;ei<enemies.length;ei++){var en=enemies[ei];if(en.hp<=0||(!en.isBoss&&!full))continue;mctx.fillStyle=en.isBoss?'#ff4949':(en.gangId==='blue'?'#3988e8':en.gangId==='yellow'?'#e6c33b':'#d93636');mctx.beginPath();mctx.arc(en.x*sx,en.y*sy,full?(en.isBoss?7:3):3.5,0,Math.PI*2);mctx.fill();if(full&&en.isBoss){mctx.fillStyle='#fff';mctx.font='12px Arial';mctx.fillText('БОСС',en.x*sx+8,en.y*sy-7);}}
     if(isCoopMode){for(var id in remotePlayers){var rp=remotePlayers[id];if(rp.x==null||rp.hp<=0)continue;mctx.fillStyle='#45c7ff';mctx.beginPath();mctx.arc(rp.x*sx,rp.y*sy,full?6:3,0,Math.PI*2);mctx.fill();if(full&&rp.nickname){mctx.fillStyle='#d9f5ff';mctx.font='12px Arial';mctx.fillText(String(rp.nickname).slice(0,16),rp.x*sx+8,rp.y*sy+4);}}}
-    if(campaignActive()){var mission=currentCampaignMission();if(mission&&Number.isFinite(mission.x)&&Number.isFinite(mission.y)){var qx=mission.x*sx,qy=mission.y*sy;mctx.fillStyle='#ffd34e';mctx.strokeStyle='#fff4bf';mctx.lineWidth=full?3:1.5;mctx.beginPath();mctx.arc(qx,qy,full?10:5,0,Math.PI*2);mctx.fill();mctx.stroke();mctx.fillStyle='#1b1b1b';mctx.font=full?'bold 13px Arial':'bold 8px Arial';mctx.textAlign='center';mctx.textBaseline='middle';mctx.fillText('!',qx,qy);if(full){mctx.fillStyle='#fff1b4';mctx.font='bold 13px Arial';mctx.fillText('ТЕКУЩАЯ МИССИЯ',qx,qy-18);}}if(campaignWaypoint){mctx.fillStyle='#4fd8ff';mctx.strokeStyle='#e7fbff';mctx.lineWidth=full?3:1.5;mctx.beginPath();mctx.arc(campaignWaypoint.x*sx,campaignWaypoint.y*sy,full?9:4.5,0,Math.PI*2);mctx.fill();mctx.stroke();}}
+    if(campaignActive()){var mission=currentCampaignMission();if(mission&&Number.isFinite(mission.x)&&Number.isFinite(mission.y)){var qx=mission.x*sx,qy=mission.y*sy;mctx.fillStyle='#ffd34e';mctx.strokeStyle='#fff4bf';mctx.lineWidth=full?3:1.5;mctx.beginPath();mctx.arc(qx,qy,full?10:5,0,Math.PI*2);mctx.fill();mctx.stroke();mctx.fillStyle='#1b1b1b';mctx.font=full?'bold 13px Arial':'bold 8px Arial';mctx.textAlign='center';mctx.textBaseline='middle';mctx.fillText('!',qx,qy);if(full){mctx.fillStyle='#fff1b4';mctx.font='bold 13px Arial';mctx.fillText('ТЕКУЩАЯ МИССИЯ',qx,qy-18);}}if(campaignWaypoint){mctx.fillStyle='#4fd8ff';mctx.strokeStyle='#e7fbff';mctx.lineWidth=full?3:1.5;mctx.beginPath();mctx.arc(campaignWaypoint.x*sx,campaignWaypoint.y*sy,full?9:4.5,0,Math.PI*2);mctx.fill();mctx.stroke();}if(campaignCityEvent){mctx.fillStyle='#ff5a45';mctx.strokeStyle='#fff0d4';mctx.lineWidth=full?3:1.5;mctx.beginPath();mctx.arc(campaignCityEvent.x*sx,campaignCityEvent.y*sy,full?11:5.5,0,Math.PI*2);mctx.fill();mctx.stroke();mctx.fillStyle='#fff';mctx.font=full?'bold 13px Arial':'bold 8px Arial';mctx.textAlign='center';mctx.textBaseline='middle';mctx.fillText('!',campaignCityEvent.x*sx,campaignCityEvent.y*sy);}}
     mctx.fillStyle='#64ff91';mctx.strokeStyle='#073b1b';mctx.lineWidth=full?3:1.5;mctx.beginPath();mctx.arc(player.x*sx,player.y*sy,full?8:4,0,Math.PI*2);mctx.fill();mctx.stroke();
     mctx.strokeStyle='#e7ffe9';mctx.lineWidth=full?2:1;mctx.strokeRect(0,0,mw,mh);
   }
@@ -3858,6 +3860,21 @@
   }
 
 
+  function startCampaignCityEvent(){
+   if(!campaignActive()||campaignCityEvent)return;
+   var x=0,y=0,tries=0;
+   do{x=700+Math.random()*(WORLD_W-1400);y=700+Math.random()*(WORLD_H-1400);tries++;}while(tries<80&&(Math.hypot(x-player.x,y-player.y)<900||inAnyBuilding(x,y,120)||isInLake(x,y,100)));
+   campaignCityEvent={x:x,y:y,expiresAt:Date.now()+180000,enemyIds:[]};
+   for(var i=0;i<3;i++){var a=i*Math.PI*2/3,ex=x+Math.cos(a)*75,ey=y+Math.sin(a)*75,id='street-event-'+Date.now()+'-'+i;var foe={id:id,x:ex,y:ey,r:15,speed:94,hp:70,maxHp:70,damage:11,hasWeapon:i!==0,hasPistol:i===2,shootCooldown:1.2,nickname:['Грабитель','Налётчик','Вооружённый'][i],isBoss:false,state:'idle',attackCooldown:0,lastSeenX:ex,lastSeenY:ey,respawnAt:0,bobPhase:Math.random()*6,gangId:i===1?'blue':'red',cityEventId:id};enemies.push(foe);campaignCityEvent.enemyIds.push(id);}
+   toast('🚨 Событие: ограбление на улице! Найди красную отметку на карте');
+  }
+  function updateCampaignCityEvents(dt){
+   if(!campaignActive())return;
+   if(!campaignCityEvent){campaignCityEventTimer-=dt;if(campaignCityEventTimer<=0){startCampaignCityEvent();campaignCityEventTimer=170+Math.random()*90;}return;}
+   if(Date.now()>campaignCityEvent.expiresAt){var ids=campaignCityEvent.enemyIds;enemies=enemies.filter(function(e){return ids.indexOf(e.cityEventId)<0;});campaignCityEvent=null;toast('Событие на улице завершилось');return;}
+   var allDown=campaignCityEvent.enemyIds.every(function(id){var e=enemies.find(function(v){return v.cityEventId===id;});return !e||e.hp<=0;});
+   if(allDown){save.coins+=120;markDirty();writeSave();toast('💵 Ограбление сорвано! Награда 120');campaignCityEvent=null;}
+  }
   function hideCampaignTaxiBoard(){if(campaignTaxiBoardButton&&campaignTaxiBoardButton.parentNode)campaignTaxiBoardButton.parentNode.removeChild(campaignTaxiBoardButton);campaignTaxiBoardButton=null;}
   function showCampaignTaxiBoard(){if(!campaignTaxiBoardButton){campaignTaxiBoardButton=document.createElement('button');campaignTaxiBoardButton.type='button';campaignTaxiBoardButton.textContent='🚕 Сесть в такси';campaignTaxiBoardButton.style.cssText='display:block;width:100%;margin:8px 0;padding:13px;border:0;border-radius:12px;background:#d9ad45;color:#171717;font-weight:900;font-size:15px';campaignTaxiBoardButton.onclick=boardCampaignTaxi;document.getElementById('phoneHome').appendChild(campaignTaxiBoardButton);}}
   function nearestRoad(v){var best=TRAFFIC_ROADS[0],dist=Infinity;for(var i=0;i<TRAFFIC_ROADS.length;i++){var d=Math.abs(TRAFFIC_ROADS[i]-v);if(d<dist){dist=d;best=TRAFFIC_ROADS[i];}}return best;}
