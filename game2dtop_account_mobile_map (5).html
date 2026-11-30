@@ -685,6 +685,7 @@
   var authMode = 'login';
   var profileSyncInFlight = false;
   var lastKnownServerCoins = 0;
+  var singleCampaignActive = false, singleCampaignData = null, coopSaveSnapshot = null;
 
   async function apiRequest(path, method, body) {
     var headers = { 'Content-Type': 'application/json' };
@@ -720,7 +721,7 @@
     if (hideChatToggle) hideChatToggle.classList.toggle('on', !!save.settings.hideChat);
   }
   async function syncAccountProfile() {
-    if (!authToken || !authUser || profileSyncInFlight) return;
+    if (singleCampaignActive || (isCoopMode === false && gameInProgress) || !authToken || !authUser || profileSyncInFlight) return;
     profileSyncInFlight = true;
     try {
       var earnedCoins = Math.max(0, save.coins - lastKnownServerCoins);
@@ -983,9 +984,32 @@
     if (!Array.isArray(save.unlockedAuras)) save.unlockedAuras = ['none'];
     if (!save.currentAura) save.currentAura = 'none';
   }
-  function writeSave() { try { localStorage.setItem('forestRobberSave', JSON.stringify(save)); } catch(e) {} }
+  function writeSave() {
+    try {
+      if (singleCampaignActive) {
+        if (!singleCampaignData) singleCampaignData={version:1,progress:{},world:null};
+        singleCampaignData.progress=Object.assign({},singleCampaignData.progress||{},{
+          coins:save.coins,totalKills:save.totalKills,totalExp:save.totalExp,level:save.level,
+          ownedVehicles:save.ownedVehicles,unlockedSkins:save.unlockedSkins,currentSkin:save.currentSkin,
+          character:save.character,unlockedAuras:save.unlockedAuras,currentAura:save.currentAura,
+          yetiStoryStage:save.yetiStoryStage||0,yetiClues:save.yetiClues||[false,false,false]
+        });
+        localStorage.setItem('americanHoodSingleCampaign',JSON.stringify(singleCampaignData));
+      } else localStorage.setItem('forestRobberSave',JSON.stringify(save));
+    } catch(e) {}
+  }
   function markDirty() { saveDirty = true; }
   function isOwner() { return !!(authUser && authUser.isAdmin); }
+
+  function campaignProgressDefaults(){return {coins:0,totalKills:0,totalExp:0,level:0,ownedVehicles:[],unlockedSkins:['default'],currentSkin:'default',character:Object.assign({},CHARACTER_DEFAULTS),unlockedAuras:['none'],currentAura:'none',yetiStoryStage:0,yetiClues:[false,false,false]};}
+  function applyCampaignProgress(p){p=p&&typeof p==='object'?p:campaignProgressDefaults();['coins','totalKills','totalExp','level'].forEach(function(k){save[k]=Math.max(0,Number(p[k])||0);});save.level=Math.min(100,save.level);save.ownedVehicles=Array.isArray(p.ownedVehicles)?p.ownedVehicles.filter(function(v){return ['bike','car','bicycle'].indexOf(v)>=0;}):[];save.unlockedSkins=Array.isArray(p.unlockedSkins)?p.unlockedSkins:['default'];save.currentSkin=save.unlockedSkins.indexOf(p.currentSkin)>=0?p.currentSkin:'default';save.character=sanitizeCharacter(p.character||CHARACTER_DEFAULTS);save.unlockedAuras=Array.isArray(p.unlockedAuras)?p.unlockedAuras:['none'];save.currentAura=save.unlockedAuras.indexOf(p.currentAura)>=0?p.currentAura:'none';save.yetiStoryStage=Math.max(0,Number(p.yetiStoryStage)||0);save.yetiClues=Array.isArray(p.yetiClues)?p.yetiClues.slice(0,3):[false,false,false];}
+  async function enterSingleCampaign(){if(singleCampaignActive)return;coopSaveSnapshot=JSON.parse(JSON.stringify(save));var campaign=null;try{var raw=localStorage.getItem('americanHoodSingleCampaign');if(raw)campaign=JSON.parse(raw);}catch(e){}if(authToken&&authUser){try{var remote=await apiRequest('/api/single-campaign','GET');if(remote&&remote.campaign&&Object.keys(remote.campaign).length)campaign=remote.campaign;}catch(e){console.warn('Campaign cloud load failed',e);}}singleCampaignData=campaign&&typeof campaign==='object'?campaign:{version:1,progress:campaignProgressDefaults(),world:null};if(!singleCampaignData.progress)singleCampaignData.progress=campaignProgressDefaults();singleCampaignActive=true;applyCampaignProgress(singleCampaignData.progress);saveDirty=false;writeSave();yetiStory.stage=Number(save.yetiStoryStage)||0;yetiStory.clues=Array.isArray(save.yetiClues)?save.yetiClues.slice(0,3):[false,false,false];updateYetiObjective();updateMenuInfo();}
+  function leaveSingleCampaign(){if(!singleCampaignActive)return;writeSave();singleCampaignActive=false;if(coopSaveSnapshot){save=coopSaveSnapshot;coopSaveSnapshot=null;}singleCampaignData=null;saveDirty=false;writeSave();updateMenuInfo();}
+  function restoreSingleCampaignWorld(){var w=singleCampaignData&&singleCampaignData.world;if(!w)return;if(Number.isFinite(Number(w.x)))player.x=Number(w.x);if(Number.isFinite(Number(w.y)))player.y=Number(w.y);player.hp=Math.max(1,Math.min(player.maxHp,Number(w.hp)||100));player.armor=Math.max(0,Number(w.armor)||0);player.ammo=Math.max(0,Number(w.ammo)||0);player.hasRifle=!!w.hasRifle;if(w.inventory&&typeof w.inventory==='object')Object.keys(w.inventory).forEach(function(k){if(k in inventory)inventory[k]=w.inventory[k];});if(Number.isFinite(Number(w.dayPhase)))dayPhase=Number(w.dayPhase);if(typeof w.weather==='string')currentWeather=w.weather;yetiStory.stage=Math.max(0,Number(w.yetiStoryStage)||0);yetiStory.clues=Array.isArray(w.yetiClues)?w.yetiClues.slice(0,3):[false,false,false];save.yetiStoryStage=yetiStory.stage;save.yetiClues=yetiStory.clues.slice();updateYetiObjective();refreshInventoryUI();camera.x=Math.max(0,Math.min(WORLD_W-W,player.x-W/2));camera.y=Math.max(0,Math.min(WORLD_H-H,player.y-H/2));}
+  async function saveSingleCampaignAtHome(){if(!singleCampaignActive||isCoopMode)return;singleCampaignData=singleCampaignData||{version:1,progress:campaignProgressDefaults()};singleCampaignData.version=1;singleCampaignData.progress=Object.assign({},singleCampaignData.progress||{}, {coins:save.coins,totalKills:save.totalKills,totalExp:save.totalExp,level:save.level,ownedVehicles:save.ownedVehicles,unlockedSkins:save.unlockedSkins,currentSkin:save.currentSkin,character:save.character,unlockedAuras:save.unlockedAuras,currentAura:save.currentAura,yetiStoryStage:yetiStory.stage,yetiClues:yetiStory.clues.slice()});singleCampaignData.world={x:player.x,y:player.y,hp:player.hp,armor:player.armor,ammo:player.ammo,hasRifle:player.hasRifle,inventory:JSON.parse(JSON.stringify(inventory)),dayPhase:dayPhase,weather:currentWeather,yetiStoryStage:yetiStory.stage,yetiClues:yetiStory.clues.slice()};try{localStorage.setItem('americanHoodSingleCampaign',JSON.stringify(singleCampaignData));if(authToken&&authUser)await apiRequest('/api/single-campaign','PUT',{campaign:singleCampaignData});toast('✓ Сюжет сохранён в доме');}catch(e){toast('Локальная копия сохранена, облачная не обновилась',true);console.warn('Campaign save failed',e);}}
+  function ensureHomeSaveUI(){if(document.getElementById('homeSaveBtn'))return;var st=document.createElement('style');st.textContent='#homeSaveBtn{display:none;position:absolute;left:50%;bottom:calc(95px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:90;border:2px solid #e8c879;border-radius:14px;background:linear-gradient(145deg,#594a28,#211b12);color:#fff3ce;padding:13px 22px;font-weight:900;font-size:15px;box-shadow:0 5px 18px #000b;white-space:nowrap}#homeSaveBtn.visible{display:block}';document.head.appendChild(st);var b=document.createElement('button');b.id='homeSaveBtn';b.textContent='💾 Сохранить игру';b.onclick=saveSingleCampaignAtHome;(gameContainer||document.body).appendChild(b);}
+  function updateHomeSaveUI(){var b=document.getElementById('homeSaveBtn');if(!b)return;var near=singleCampaignActive&&!isCoopMode&&currentScreen==='game'&&player.hp>0&&Math.hypot(player.x-5165,player.y-4960)<235;b.classList.toggle('visible',!!near);}
+
 
   // ============ КОНСТАНТЫ ============
   var WORLD_W = 10000, WORLD_H = 10000;
@@ -1117,12 +1141,11 @@
   document.getElementById('authRegisterTab').onclick = function(){ setAuthMode('register'); };
   document.getElementById('authSubmit').onclick = submitAuth;
   document.getElementById('authPassword').addEventListener('keydown', function(e){ if (e.key === 'Enter') submitAuth(); });
-  document.getElementById('playBtn').onclick = function() {
+  document.getElementById('playBtn').onclick = async function() {
     ensureAudio();
     if (!save.nickname || !save.nickname.trim()) { openNicknameScreen('play'); return; }
-    isCoopMode = false; disconnectSocket();
-    if (gameInProgress && player.hp > 0 && !isCoopMode) showScreen('game');
-    else startGame();
+    isCoopMode = false; disconnectSocket(); await enterSingleCampaign();
+    if (gameInProgress && player.hp > 0 && !isCoopMode) showScreen('game'); else startGame();
   };
   document.getElementById('coopBtn').onclick = function() {
     ensureAudio();
@@ -1142,7 +1165,7 @@
     if (v.length > 16) v = v.slice(0, 16);
     if (authUser) { toast('Никнейм аккаунта нельзя менять здесь', true); return; }
     save.nickname = v; markDirty(); writeSave();
-    if (nicknamePurpose === 'play') { isCoopMode = false; startGame(); }
+    if (nicknamePurpose === 'play') { isCoopMode = false; enterSingleCampaign().then(startGame); }
     else if (nicknamePurpose === 'coop') { showCoopSection(); showScreen('coop'); }
     else showScreen('menu');
   };
@@ -1157,7 +1180,7 @@
   pauseBtn.onclick = function() { if (currentScreen === 'game') showScreen('pause'); };
   document.getElementById('resumeBtn').onclick = function() { showScreen('game'); };
   document.getElementById('exitMenuBtn').onclick = function() {
-    if (isCoopMode) leaveRoom();
+    if (isCoopMode) leaveRoom(); else leaveSingleCampaign();
     gameInProgress = false; showScreen('menu');
   };
   document.getElementById('joinPublicServerBtn').onclick = function() { joinPublicServer(); };
@@ -1172,12 +1195,12 @@
   document.getElementById('leaveRoomBtn').onclick = function() { leaveRoom(); showCoopSection(); };
   document.getElementById('startCoopBtn').onclick = function() {
     if (!currentRoomId) return;
-    isCoopMode = true; startGame();
+    leaveSingleCampaign(); isCoopMode = true; startGame();
   };
   document.getElementById('coopDeathRespawnBtn').onclick=startCoopRespawn;
   document.getElementById('coopDeathMenuBtn').onclick=function(){
     hideCoopDeathScreen();player.deathTimer=0;gameInProgress=false;writeSave();
-    leaveRoom();showScreen('menu');
+    leaveRoom();leaveSingleCampaign();showScreen('menu');
   };
   document.getElementById('toggleSound').onclick = function() {
     save.settings.sound = !save.settings.sound;
@@ -1634,6 +1657,7 @@
   function startGame() {
     hideCoopDeathScreen();
     resetGame();
+    if(singleCampaignActive&&!isCoopMode)restoreSingleCampaignWorld();
     gameInProgress = true;
     showScreen('game');
     ensureAudio();
@@ -2253,7 +2277,7 @@
       var bx = 650 + rand() * (WORLD_W - bw - 1300);
       var by = 650 + rand() * (WORLD_H - bh - 1300);
       var cxCity=bx+bw/2,cyCity=by+bh/2;
-      if ((cxCity>7950&&cyCity<2150) || [1800,3900,6100,8200].some(function(v){return Math.abs(cxCity-v)<145||Math.abs(cyCity-v)<145;}) || Math.hypot(cxCity-WORLD_W/2,cyCity-WORLD_H/2)<250 || isInLake(cxCity,cyCity,Math.max(bw,bh)*0.75)) continue;
+      if ((cxCity>7950&&cyCity<2150) || Math.hypot(cxCity-5170,cyCity-4870)<390 || [1800,3900,6100,8200].some(function(v){return Math.abs(cxCity-v)<145||Math.abs(cyCity-v)<145;}) || Math.hypot(cxCity-WORLD_W/2,cyCity-WORLD_H/2)<250 || isInLake(cxCity,cyCity,Math.max(bw,bh)*0.75)) continue;
       var nearStore=false;for(var si=0;si<shops.length;si++)if(Math.hypot(bx+bw/2-shops[si].x,by+bh/2-shops[si].y)<310){nearStore=true;break;}if(nearStore)continue;
       var ok = true;
       for (var i = 0; i < buildings.length; i++) {
@@ -2266,6 +2290,7 @@
         roof: ['#7a2a1a','#6a4a1a','#55584b','#4f5d4c'][Math.floor(rand()*4)], searchedUntil:0,
         interiorStyle:Math.floor(rand()*6),interiorSeed:Math.floor(rand()*9999),lootCrates:[{x:bx+bw*.24,y:by+bh*.34,looted:false,respawnAt:0},{x:bx+bw*.73,y:by+bh*.64,looted:false,respawnAt:0}] });
     }
+    buildings.push({x:5070,y:4780,w:200,h:180,color:'#b78a55',roof:'#63442f',searchedUntil:0,interiorStyle:2,interiorSeed:417,isPlayerHome:true,lootCrates:[]});
     grasses = [];
     for (var i = 0; i < nGrasses; i++) {
       var gx = rand()*WORLD_W, gy = rand()*WORLD_H;
@@ -2495,7 +2520,7 @@
   function renderFieldShop(){var list=document.getElementById('fieldShopList');if(!list)return;document.getElementById('fieldShopCoins').textContent=save.coins+' 🪙';var items=[['ammo','🎯','Патроны · 40 шт.','Для пистолета',100],['medkit','🩹','Аптечка · +40 HP','Восстанавливает здоровье',100],['armor','🛡️','Броня · 100 ед.','Поглощает входящий урон',250],['wood','🪵','Дерево · 15 шт.','Материалы для стен',100],['pistol','🔫','Пистолет','Оружие для боя',650],['grenade','💣','Гранаты · 2 шт.','Метательное оружие',180],['molotov','🧪','Коктейли Молотова · 2 шт.','Метательное оружие',150],['bike','🏍️','Мотоцикл','Навсегда за аккаунтом',2500],['bicycle','🚲','Велосипед','Навсегда за аккаунтом',1000],['car','🚗','Машина','Навсегда за аккаунтом',5000]];list.innerHTML=items.map(function(it){var owned=(it[0]==='bike'||it[0]==='car'||it[0]==='bicycle')&&save.ownedVehicles.indexOf(it[0])!==-1;return '<div class="field-shop-row"><span class="field-shop-icon" aria-hidden="true">'+it[1]+'</span><div class="desc"><b>'+it[2]+'</b>'+it[3]+'<div class="price">'+it[4]+' монет</div></div><button class="btn btn-buy" data-market-item="'+it[0]+'" '+(owned?'disabled':'')+'>'+(owned?'Куплено':'Купить')+'</button></div>';}).join('');}
   function openFieldShop(shop){if(!shop)return;document.getElementById('fieldShopTitle').textContent='🛒 '+shop.name;renderFieldShop();document.getElementById('fieldShopOverlay').classList.add('active');}
   function closeFieldShop(){document.getElementById('fieldShopOverlay').classList.remove('active');}
-  async function purchaseMarketItem(itemId){if(itemId==='medkit'&&player.hp>=player.maxHp){toast('Здоровье уже полное');return;}if(itemId==='armor'&&player.armor>=100){toast('Броня уже полная');return;}document.querySelectorAll('[data-market-item]').forEach(function(b){b.disabled=true;});try{var result=await apiRequest('/api/market/purchase','POST',{item:itemId});if(result.profile)applyServerProfile(result.profile);var g=result.grant||{};if(g.ammo)player.ammo+=Number(g.ammo);if(g.armor){player.armor=Math.min(100,player.armor+Number(g.armor));addFloatText(player.x,player.y-22,'+'+Number(g.armor)+' 🛡️','#7dd3fc');}if(g.heal){player.hp=Math.min(player.maxHp,player.hp+Number(g.heal));addFloatText(player.x,player.y-22,'+'+Number(g.heal)+' HP','#2ecc71');playHeal();}if(g.wood)inventory.wood+=Number(g.wood);if(g.pistol){inventory.pistol=true;player.hasRifle=true;}if(g.grenades)inventory.grenades+=Number(g.grenades);if(g.molotovs)inventory.molotovs+=Number(g.molotovs);if(result.vehicle){if(itemId==='bike'){inventory.bike=1;inventory.lastFoundVehicle='bike';}if(itemId==='bicycle'){inventory.bicycle=1;inventory.lastFoundVehicle='bicycle';}if(itemId==='car'){inventory.car=1;inventory.lastFoundVehicle='car';}if(save.ownedVehicles.indexOf(itemId)<0)save.ownedVehicles.push(itemId);}writeSave();refreshInventoryUI();updateMenuInfo();renderFieldShop();renderShop();toast(result.vehicle?(itemId==='bike'?'🏍️ Мотоцикл теперь навсегда ваш!':itemId==='bicycle'?'🚲 Велосипед теперь навсегда ваш!':'🚗 Машина теперь навсегда ваша!'):g.heal?'🩹 Аптечка использована: +40 HP':'Покупка успешна!');}catch(e){toast(e.message||'Не удалось купить товар',true);}finally{renderFieldShop();renderShop();}}
+  async function purchaseMarketItem(itemId){if(itemId==='medkit'&&player.hp>=player.maxHp){toast('Здоровье уже полное');return;}if(itemId==='armor'&&player.armor>=100){toast('Броня уже полная');return;}document.querySelectorAll('[data-market-item]').forEach(function(b){b.disabled=true;});try{var result;if(singleCampaignActive&&!isCoopMode){var prices={ammo:100,medkit:100,armor:250,wood:100,pistol:650,grenade:180,molotov:150,bike:2500,bicycle:1000,car:5000},price=prices[itemId];if(price==null)throw new Error('Неизвестный товар');if(save.coins<price)throw new Error('Недостаточно монет');if(['bike','bicycle','car'].indexOf(itemId)>=0&&save.ownedVehicles.indexOf(itemId)>=0)throw new Error('Транспорт уже куплен');save.coins-=price;var localGrant={ammo:itemId==='ammo'?40:0,heal:itemId==='medkit'?40:0,armor:itemId==='armor'?100:0,wood:itemId==='wood'?15:0,pistol:itemId==='pistol',grenades:itemId==='grenade'?2:0,molotovs:itemId==='molotov'?2:0};if(['bike','bicycle','car'].indexOf(itemId)>=0){save.ownedVehicles.push(itemId);result={vehicle:itemId,grant:{}};}else result={grant:localGrant};markDirty();writeSave();}else{result=await apiRequest('/api/market/purchase','POST',{item:itemId});if(result.profile)applyServerProfile(result.profile);}var g=result.grant||{};if(g.ammo)player.ammo+=Number(g.ammo);if(g.armor){player.armor=Math.min(100,player.armor+Number(g.armor));addFloatText(player.x,player.y-22,'+'+Number(g.armor)+' 🛡️','#7dd3fc');}if(g.heal){player.hp=Math.min(player.maxHp,player.hp+Number(g.heal));addFloatText(player.x,player.y-22,'+'+Number(g.heal)+' HP','#2ecc71');playHeal();}if(g.wood)inventory.wood+=Number(g.wood);if(g.pistol){inventory.pistol=true;player.hasRifle=true;}if(g.grenades)inventory.grenades+=Number(g.grenades);if(g.molotovs)inventory.molotovs+=Number(g.molotovs);if(result.vehicle){if(itemId==='bike'){inventory.bike=1;inventory.lastFoundVehicle='bike';}if(itemId==='bicycle'){inventory.bicycle=1;inventory.lastFoundVehicle='bicycle';}if(itemId==='car'){inventory.car=1;inventory.lastFoundVehicle='car';}if(save.ownedVehicles.indexOf(itemId)<0)save.ownedVehicles.push(itemId);}writeSave();refreshInventoryUI();updateMenuInfo();renderFieldShop();renderShop();toast(result.vehicle?(itemId==='bike'?'🏍️ Мотоцикл теперь навсегда ваш!':itemId==='bicycle'?'🚲 Велосипед теперь навсегда ваш!':'🚗 Машина теперь навсегда ваша!'):g.heal?'🩹 Аптечка использована: +40 HP':'Покупка успешна!');}catch(e){toast(e.message||'Не удалось купить товар',true);}finally{renderFieldShop();renderShop();}}
   document.getElementById('fieldShopClose').addEventListener('click',closeFieldShop);
   document.getElementById('fieldShopOverlay').addEventListener('click',function(e){if(e.target===this)closeFieldShop();var b=e.target.closest('[data-market-item]');if(b&&!b.disabled)purchaseMarketItem(b.getAttribute('data-market-item'));});
   document.getElementById('mobileShop').addEventListener('pointerdown',function(e){e.preventDefault();var sh=nearestMarketShop(125);if(sh)openFieldShop(sh);});
@@ -2609,6 +2634,7 @@
   }
   function updateMobileFishingAction(){var b=document.getElementById('mobileFish');if(!b)return;var visible=player.hp>0&&!inventory.mounted&&!fishingGame&&!!nearestLakeShore(player.x,player.y);b.style.display=visible?'flex':'none';}
   function updateNewMechanics(dt){
+    updateHomeSaveUI();
     if(inventory.interactCooldown>0)inventory.interactCooldown-=dt;
     if(inventory.actionCooldown>0)inventory.actionCooldown-=dt;
     if(inventory.smokeCooldown>0)inventory.smokeCooldown-=dt;
@@ -3983,6 +4009,7 @@
   window.addEventListener('keyup', function(e) { keys[e.key.toLowerCase()] = false; });
 
   loadSave();
+  ensureHomeSaveUI();
   yetiStory.stage=Number(save.yetiStoryStage)||0;yetiStory.clues=Array.isArray(save.yetiClues)?save.yetiClues.slice(0,3):[false,false,false];
   ensureYetiStoryUI();updateYetiObjective();
   syncWallBuildControls();
@@ -4003,7 +4030,7 @@
     if (currentScreen === 'game') { update(dt); draw(); }
     if (saveDirty && now - lastWriteTime > 2000) {
       writeSave(); saveDirty = false; lastWriteTime = now;
-      if (authUser) syncAccountProfile();
+      if (authUser && !singleCampaignActive) syncAccountProfile();
     }
     requestAnimationFrame(gameLoop);
   }
