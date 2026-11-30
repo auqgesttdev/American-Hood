@@ -61,6 +61,7 @@ async function initDatabase() {
   `);
   await pool.query("ALTER TABLE users ADD COLUMN IF NOT EXISTS owned_vehicles TEXT NOT NULL DEFAULT '[]'");
   await pool.query('ALTER TABLE users ADD COLUMN IF NOT EXISTS total_exp BIGINT NOT NULL DEFAULT 0');
+  await pool.query("ALTER TABLE users ADD COLUMN IF NOT EXISTS single_campaign JSONB NOT NULL DEFAULT '{}'::jsonb");
   await pool.query('ALTER TABLE users ADD COLUMN IF NOT EXISTS last_exp_award_at BIGINT NOT NULL DEFAULT 0');
   await pool.query('ALTER TABLE users ADD COLUMN IF NOT EXISTS exp_daily_window BIGINT NOT NULL DEFAULT 0');
   await pool.query('ALTER TABLE users ADD COLUMN IF NOT EXISTS exp_daily_amount BIGINT NOT NULL DEFAULT 0');
@@ -912,6 +913,24 @@ const server = http.createServer(async (req, res) => {
       if (!unlocked.includes(id)) unlocked.push(id);
       await pool.query(`UPDATE users SET ${column}=$1 WHERE id=$2`, [JSON.stringify(unlocked), user.id]);
       return sendJson(res, 200, { profile: publicProfile(await findUserById(user.id)) });
+    }
+
+    if (req.method === 'GET' && url.pathname === '/api/single-campaign') {
+      const user = await authUser(req);
+      if (!user) return sendJson(res, 401, { error: 'Требуется вход' });
+      const result = await pool.query('SELECT single_campaign FROM users WHERE id=$1', [user.id]);
+      return sendJson(res, 200, { campaign: result.rows[0] && result.rows[0].single_campaign || {} });
+    }
+    if (req.method === 'PUT' && url.pathname === '/api/single-campaign') {
+      const user = await authUser(req);
+      if (!user) return sendJson(res, 401, { error: 'Требуется вход' });
+      const body = await readBody(req);
+      const campaign = body && body.campaign && typeof body.campaign === 'object' && !Array.isArray(body.campaign) ? body.campaign : null;
+      if (!campaign) return sendJson(res, 400, { error: 'Некорректное сохранение кампании' });
+      const encoded = JSON.stringify(campaign);
+      if (encoded.length > 500000) return sendJson(res, 413, { error: 'Сохранение слишком большое' });
+      await pool.query('UPDATE users SET single_campaign=$1::jsonb WHERE id=$2', [encoded, user.id]);
+      return sendJson(res, 200, { saved: true });
     }
 
     if (req.method === 'POST' && url.pathname === '/api/profile/sync') {
