@@ -1288,110 +1288,11 @@ io.on('connection', socket => {
     }
   });
 
-  socket.on('joinRoom', async (data = {}) => {
-    try {
-      const roomId = String(data.roomId || '')
-        .trim()
-        .toUpperCase()
-        .slice(0, 12);
-
-      if (!/^[A-Z0-9_-]{3,12}$/.test(roomId)) {
-        return socket.emit('roomError', {
-          message: 'Некорректный код комнаты'
-        });
-      }
-
-      detachFromRoom(socket);
-
-      if (totalConnectedPlayers() >= MAX_TOTAL_PLAYERS) {
-        return socket.emit('roomError', { message: 'Сервер заполнен (максимум 10 игроков)' });
-      }
-
-      let room = rooms.get(roomId);
-
-      if (!room) {
-        room = {
-          players: Object.create(null),
-          hostId: null,
-          worldState: null,
-          playerWalls: [],
-          worldRevision: 0,
-          lastWorldUpdateAt: 0
-        };
-        rooms.set(roomId, room);
-      }
-
-      const existing = Object.values(room.players)
-        .find(p => p.userId === uid);
-
-      if (existing) {
-        return socket.emit('roomError', {
-          message: 'Этот аккаунт уже находится в комнате'
-        });
-      }
-
-      if (Object.keys(room.players).length >= MAX_ROOM_PLAYERS) {
-        return socket.emit('roomError', {
-          message: 'Комната заполнена (максимум 4 игрока)'
-        });
-      }
-
-      const profileRow = await findUserById(uid);
-
-      if (!profileRow) {
-        return socket.emit('roomError', {
-          message: 'Аккаунт не найден'
-        });
-      }
-
-      const profile = publicProfile(profileRow);
-      // Повторная проверка после запроса к БД защищает лимиты от одновременных входов.
-      if (totalConnectedPlayers() >= MAX_TOTAL_PLAYERS) {
-        return socket.emit('roomError', { message: 'Сервер заполнен (максимум 10 игроков)' });
-      }
-      if (Object.keys(room.players).length >= MAX_ROOM_PLAYERS) {
-        return socket.emit('roomError', { message: 'Комната заполнена (максимум 4 игрока)' });
-      }
-
-      socket.join(roomId);
-      socket.roomId = roomId;
-
-      room.players[socket.id] = restoreReconnectPlayer(uid, roomId, {
-        nickname: profile.nickname, isAdmin: !!profile.is_admin, skin: profile.currentSkin, character: sanitizeCharacter(profile.settings && profile.settings.character),
-        x: SPAWN_SAFE_X, y: SPAWN_SAFE_Y, dir: 0, hp: 100, armor: 0,
-        alive: true, moving: false, smoking: false, mounted: null, selected: 0,
-        dance: 0, danceUntil: 0, bikeStunt: false, bicycleStunt: false,
-        lastMeleeAt: 0, lastBulletAt: 0
-      }, socket.id);
-
-      if (!room.hostId) room.hostId = socket.id;
-
-      socket.emit('roomState', {
-        players: room.players,
-        hostId: room.hostId,
-        worldState: room.worldState,
-        worldRevision: room.worldRevision,
-        pet: room.pet || null
-      });
-
-      socket.to(roomId).emit(
-        'playerJoined',
-        room.players[socket.id]
-      );
-
-      if (room.hostId === socket.id) {
-        socket.emit('roomHostChanged', { hostId: socket.id });
-      }
-    } catch (error) {
-      console.error('joinRoom error:', error);
-
-      socket.emit('roomError', {
-        message: 'Не удалось войти в комнату'
-      });
-    }
+  // Приватные комнаты отключены: весь кооператив использует один общий мир.
+  socket.on('joinRoom', () => {
+    socket.emit('roomError', { message: 'Комнаты отключены. Используйте единый общий сервер.' });
   });
 
-  // Общий игровой сервер: отдельное пространство, максимум 10 игроков.
   socket.on('joinServer', async () => {
     try {
       detachFromRoom(socket);
