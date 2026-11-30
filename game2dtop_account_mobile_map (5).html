@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, maximum-scale=1.0">
-<title>Лесной Разбой</title>
+<title>American Hood — AH</title>
 <script src="https://cdn.socket.io/4.7.5/socket.io.min.js"></script>
 <style>
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
@@ -343,6 +343,23 @@
 .coop-death-hint{margin-top:16px;color:#b8c5b8;font-size:12px;line-height:1.4}
 @media(max-height:500px){.coop-death-panel{padding:15px 18px}.coop-death-icon{font-size:34px}.coop-death-title{font-size:24px;margin:4px 0 9px}.coop-death-cause{margin-bottom:12px;padding:8px}.coop-death-actions{gap:8px}.coop-death-actions button{min-height:42px}}
 </style>
+<style>
+.screen.ah-menu{padding:0;justify-content:flex-start;align-items:stretch;overflow:auto;background:radial-gradient(ellipse at 22% 30%,#3b4548,#20282c 40%,#101619 80%);color:#f4f0e8}
+.ah-top{height:52px;flex:0 0 52px;display:flex;align-items:center;gap:15px;padding:0 clamp(16px,4vw,48px);border-bottom:1px solid #ffffff20;background:#090e11c9}
+.ah-top>b{font:900 24px Impact,sans-serif;letter-spacing:-2px;color:#e5b85f}.ah-top>b span{font:10px Arial;vertical-align:top}.ah-top small{font:700 9px Arial;letter-spacing:3px;color:#aab2b4}.ah-top i{margin-left:auto;font:700 9px Arial;letter-spacing:1px;color:#9bbf9d;font-style:normal}
+.ah-main{width:min(1120px,100%);margin:auto;min-height:calc(100% - 52px);padding:clamp(14px,4vh,40px) clamp(16px,4vw,46px);display:grid;grid-template-columns:1.15fr .85fr;gap:clamp(22px,5vw,70px);align-items:center}
+.ah-kicker{font:800 10px Arial;letter-spacing:5px;color:#d4ad67;margin-bottom:14px}.ah-logo{font:900 clamp(48px,8vw,100px)/.82 Impact,'Arial Black',sans-serif;letter-spacing:-2px;color:#f1eee5;text-shadow:5px 6px 0 #0008}.ah-logo span{color:#d7a94f}.ah-edition{font:700 10px Arial;letter-spacing:4px;color:#aab2b4;margin:18px 0 24px}
+.ah-city{height:clamp(150px,27vh,245px);position:relative;overflow:hidden;border:1px solid #ffffff25;background:linear-gradient(#697b83,#b5a58b 72%,#43494a 73%,#171d20);box-shadow:0 16px 40px #0007}.ah-sun{position:absolute;width:72px;height:72px;border-radius:50%;background:#e8c47e;right:17%;top:17%;box-shadow:0 0 50px #e8c47e77}
+.ah-buildings{position:absolute;bottom:26%;left:0;right:0;height:65%;display:flex;align-items:end;gap:5px;padding:0 5%}.ah-buildings i{display:block;flex:1;background:linear-gradient(90deg,#29343a,#4c5556);height:45%;border-top:3px solid #b5a16f}.ah-buildings i:nth-child(2n){height:75%}.ah-buildings i:nth-child(3n){height:58%}.ah-buildings i:nth-child(4n){height:92%}.ah-buildings i:after{content:'';display:block;height:70%;margin:12px 5px;background:repeating-linear-gradient(90deg,#d9bd7955 0 4px,transparent 4px 11px);background-size:100% 14px}
+.ah-road{position:absolute;bottom:0;left:0;right:0;height:28%;background:repeating-linear-gradient(90deg,transparent 0 8%,#d8c28c 8% 12%,transparent 12% 21%),linear-gradient(#34393a,#171b1d);border-top:3px solid #8a8b7e}.ah-car{position:absolute;bottom:17%;left:43%;font-size:62px;line-height:1;color:#171c20;text-shadow:0 3px 0 #c19b57;transform:scaleX(1.7);animation:ahCruise 5s ease-in-out infinite alternate}.ah-city>b{position:absolute;bottom:9px;left:13px;font:900 9px Arial;letter-spacing:3px;color:#fff;text-shadow:0 2px 4px #000}
+@keyframes ahCruise{from{translate:-30px 0}to{translate:35px 0}}
+.ah-panel{background:linear-gradient(150deg,#242d30f2,#11181bf5);border:1px solid #d5ad5d66;padding:clamp(14px,2.4vw,25px);box-shadow:0 20px 60px #0008;min-width:0}.ah-panel header{display:flex;justify-content:space-between;color:#e4bd70;font:800 10px Arial;letter-spacing:2px;margin-bottom:12px}.ah-panel header b{color:#849092}.ah-info{display:flex;gap:7px;flex-wrap:wrap;margin-bottom:13px;align-items:center}.ah-info:empty{display:none}.ah-info>*{background:#ffffff0d;border:1px solid #ffffff1b;border-radius:5px;padding:7px 10px;color:#e9e5db;font-size:12px}
+.ah-menu .btn.ah-btn{min-width:0;width:100%;margin:0 0 8px;padding:12px 13px;border-radius:5px;border:1px solid #ffffff20;background:#ffffff0c;box-shadow:none;color:#eee9df;display:flex;align-items:center;gap:12px;text-align:left;font:800 12px Arial;letter-spacing:1px;transition:background .16s,border-color .16s}.ah-menu .btn.ah-btn:active{transform:translateY(1px);box-shadow:none}.ah-menu .btn.ah-btn:hover{background:#ffffff18;border-color:#d6b36c}.ah-menu .ah-primary{background:linear-gradient(100deg,#c18d3e,#e0b65f)!important;color:#171a1a!important;border-color:#f1d18d!important}.ah-menu .ah-coop{background:#ffffff10;border-left:3px solid #81a9a8!important}.ah-btn strong{font-size:19px;width:25px;text-align:center}.ah-btn span{flex:1}.ah-btn small{display:block;font:10px Arial;letter-spacing:.3px;opacity:.72;margin-top:3px}.ah-btn em{font:10px Arial;opacity:.65;font-style:normal}
+.ah-grid{display:grid;grid-template-columns:1fr 1fr;gap:0 8px}.ah-grid .btn{font-size:10px!important;padding:11px 9px!important;gap:8px!important}.ah-panel footer{display:flex;justify-content:space-between;gap:8px;border-top:1px solid #ffffff20;padding-top:12px;margin-top:5px;font:8px Arial;letter-spacing:1.2px;color:#899395}
+#gameLoading{display:none;position:absolute;inset:0;z-index:200;background:radial-gradient(ellipse at 50% 35%,#344248,#101619 72%);color:#f4f0e8;align-items:center;justify-content:center;flex-direction:column;padding:22px;text-align:center}#gameLoading.active{display:flex;animation:fadeIn .2s ease-out}#loadingScene{width:min(92vw,560px);height:auto;aspect-ratio:2.1;border:1px solid #d7ad5d88;background:linear-gradient(#82939a,#c1aa82 65%,#343a3b 66%,#151a1c);box-shadow:0 14px 40px #0009}.ah-loading-title{font:900 clamp(28px,7vw,48px)/.9 Impact,'Arial Black',sans-serif;letter-spacing:1px;margin:18px 0 8px}.ah-loading-title span{color:#d9aa55}.ah-loading-sub{font:700 9px Arial;letter-spacing:3px;color:#aeb9b8;margin-bottom:18px}.ah-loading-track{width:min(72vw,330px);height:5px;background:#ffffff22;overflow:hidden;border-radius:5px}.ah-loading-fill{height:100%;width:35%;background:#d9aa55;animation:ahLoad 1.35s ease-in-out forwards}@keyframes ahLoad{to{width:100%}}.ah-loading-tip{font:10px Arial;color:#c0c6c1;margin-top:12px;letter-spacing:.5px}
+@media(max-width:700px){.ah-main{grid-template-columns:1fr;gap:14px;align-content:center;padding:12px 16px 20px}.ah-logo{font-size:clamp(42px,12vw,66px)}.ah-kicker{margin-bottom:8px}.ah-edition{margin:10px 0 0}.ah-city{height:clamp(105px,19vh,155px);margin-top:12px}.ah-sun{width:46px;height:46px}.ah-panel{padding:13px}.ah-menu .btn.ah-btn{padding:10px 11px;margin-bottom:6px}.ah-grid .btn{padding:9px!important}.ah-panel footer{font-size:7px}}
+@media(max-height:700px) and (min-width:701px){.ah-main{padding:12px 30px;gap:28px}.ah-city{height:150px}.ah-logo{font-size:64px}.ah-edition{margin:10px 0 12px}}
+</style>
 </head>
 <body>
 <div id="gameContainer">
@@ -478,8 +495,9 @@
     </div>
   </div>
 
+  <div id="gameLoading" aria-live="polite"><canvas id="loadingScene" width="840" height="400"></canvas><div class="ah-loading-title">AMERICAN <span>HOOD</span></div><div class="ah-loading-sub">ENTERING THE CITY · PLEASE WAIT</div><div class="ah-loading-track"><div class="ah-loading-fill"></div></div><div class="ah-loading-tip">Город готовится к твоему появлению…</div></div>
   <div id="authScreen" class="screen active">
-    <div class="title">🌲 Лесной Разбой</div>
+    <div class="title">AMERICAN <span style="color:#e0b15b">HOOD</span></div>
     <div class="subtitle">Войдите или создайте аккаунт, чтобы сохранять прогресс</div>
     <div class="auth-card">
       <div style="display:flex;gap:8px;width:100%;">
@@ -494,17 +512,19 @@
     </div>
   </div>
 
-  <div id="menuScreen" class="screen">
-    <div class="title">🎮 Лесной Разбой</div>
-    <div id="menuInfo" style="display:flex;gap:10px;flex-wrap:wrap;justify-content:center;margin-bottom:24px;align-items:center"></div>
-    <button class="btn" id="playBtn">▶ Играть (одиночно)</button>
-    <button class="btn btn-coop" id="coopBtn">👥 Кооператив</button>
-    <button class="btn" id="leaderboardBtn">🏆 Лидерборд</button>
-    <button class="btn" id="customizeBtn">🧑 Создать персонажа</button>
-    <button class="btn" id="shopBtn">🛒 Магазин</button>
-    <button class="btn btn-settings" id="settingsBtn">⚙️ Настройки</button>
-    <button class="btn" id="controlsBtn">🎮 Управление</button>
-    <button class="btn" id="creatorBtn">👤 Создатель</button>
+  <div id="menuScreen" class="screen ah-menu">
+    <div class="ah-top"><b>AH<span>®</span></b><small>OPEN CITY · ONLINE WORLD</small><i>● ГОРОД ЖИВЁТ</i></div>
+    <div class="ah-main">
+      <section class="ah-brand"><div class="ah-kicker">WELCOME TO THE STREETS</div><div class="ah-logo">AMERICAN<br><span>HOOD</span></div><div class="ah-edition">A DIFFERENT KIND OF CITY</div>
+        <div class="ah-city"><div class="ah-sun"></div><div class="ah-buildings"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div><div class="ah-road"></div><div class="ah-car">▰</div><b>NO RULES. YOUR STORY.</b></div>
+      </section>
+      <section class="ah-panel"><header><span>ГЛАВНОЕ МЕНЮ</span><b>AH / 01</b></header><div id="menuInfo" class="ah-info"></div>
+        <button class="btn ah-btn ah-primary" id="playBtn"><strong>▶</strong><span>НОВАЯ ИГРА<small>Одиночный режим</small></span><em>01</em></button>
+        <button class="btn ah-btn ah-coop" id="coopBtn"><strong>⇄</strong><span>КООПЕРАТИВ<small>Играй вместе с другими</small></span><em>02</em></button>
+        <div class="ah-grid"><button class="btn ah-btn" id="leaderboardBtn">🏆 Рейтинг</button><button class="btn ah-btn" id="customizeBtn">♟ Персонаж</button><button class="btn ah-btn" id="shopBtn">▣ Магазин</button><button class="btn ah-btn" id="settingsBtn">⚙ Настройки</button><button class="btn ah-btn" id="controlsBtn">⌨ Управление</button><button class="btn ah-btn" id="creatorBtn">✦ Создатель</button></div>
+        <footer><span>AMERICAN HOOD</span><span>EST. 2026 · PLAY YOUR WAY</span></footer>
+      </section>
+    </div>
   </div>
 
   <div id="leaderboardScreen" class="screen">
@@ -1610,12 +1630,14 @@
     var btn=document.getElementById('coopDeathRespawnBtn');if(btn){btn.disabled=true;btn.textContent='Возрождаемся…';}
     socket.emit('playerRespawn');
   }
+  function showGameLoading(){var overlay=document.getElementById('gameLoading'),cv=document.getElementById('loadingScene');if(!overlay||!cv)return;overlay.classList.add('active');var lc=cv.getContext('2d'),oldCtx=ctx;ctx=lc;lc.clearRect(0,0,cv.width,cv.height);lc.fillStyle='#283237';lc.fillRect(0,280,840,120);for(var bx=0;bx<840;bx+=92){var bh=90+(bx*17%160);lc.fillStyle=bx%2?'#354148':'#465257';lc.fillRect(bx,280-bh,72,bh);lc.fillStyle='#d6b66e';for(var wy=300-bh;wy<270;wy+=22)for(var wx=bx+10;wx<bx+65;wx+=18)lc.fillRect(wx,wy,7,9);}lc.fillStyle='#171d20';lc.fillRect(0,320,840,80);lc.fillStyle='#d8bd7d';for(var mx=15;mx<840;mx+=150)lc.fillRect(mx,356,65,5);lc.fillStyle='#111719';lc.fillRect(500,295,150,42);lc.fillStyle='#d6aa59';lc.fillRect(516,288,92,14);lc.fillStyle='#080b0c';lc.beginPath();lc.arc(526,337,14,0,Math.PI*2);lc.arc(626,337,14,0,Math.PI*2);lc.fill();try{var look=getCharacterLook(save.character);drawHumanSprite(260,324,0,look,2.5,true,null,false,0);drawHumanSprite(330,324,Math.PI,look,2.1,false,null,false,0);drawHumanSprite(395,324,Math.PI/2,look,2.3,true,null,false,0);}catch(e){}ctx=oldCtx;setTimeout(function(){overlay.classList.remove('active');},1450);}
   function startGame() {
     hideCoopDeathScreen();
     resetGame();
     gameInProgress = true;
     showScreen('game');
     ensureAudio();
+    showGameLoading();
     toast('E — подобрать транспорт · B — построить бесплатную стену · карта справа сверху');
     if (save.settings.music) startMusic();
   }
