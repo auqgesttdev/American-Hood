@@ -2296,6 +2296,7 @@
     return Math.hypot(x - SPAWN_X, y - SPAWN_Y) <= SPAWN_SAFE_RADIUS + (extra || 0);
   }
   function moveEnemySafely(e, nx, ny) {
+    if(player.hp>0){var pdx=nx-player.x,pdy=ny-player.y,pd=Math.hypot(pdx,pdy),minPlayerGap=player.r+e.r+3;if(pd<minPlayerGap){var pa=pd>.001?Math.atan2(pdy,pdx):(e.dir||0);nx=player.x+Math.cos(pa)*minPlayerGap;ny=player.y+Math.sin(pa)*minPlayerGap;}}
     if (collidesWithBuilding(nx, ny, e.r)) return;
     var dx = nx - SPAWN_X, dy = ny - SPAWN_Y;
     var minDist = SPAWN_SAFE_RADIUS + e.r + 4;
@@ -3494,9 +3495,9 @@ function getCampaignMissionMapPoint(m){if(m&&Number.isFinite(m.mapX)&&Number.isF
         var dist=targetAlive?Math.hypot(targetX-e.x,targetY-e.y):Infinity;
         if(isCoopMode){for(var rid in remotePlayers){var candidate=remotePlayers[rid];if(candidate.hp<=0||!Number.isFinite(Number(candidate.x))||!Number.isFinite(Number(candidate.y)))continue;var cd=Math.hypot(Number(candidate.x)-e.x,Number(candidate.y)-e.y);if(cd<dist){dist=cd;targetId=rid;targetX=Number(candidate.x);targetY=Number(candidate.y);targetAlive=true;targetHidden=false;}}}
         var aggroRange=e.isBoss?560:(e.hasPistol?620:500),attackRange=320;
-        var canSee=targetAlive&&!targetHidden&&!isInSpawnSafeZone(targetX,targetY)&&dist<aggroRange&&(nightTime||e.isBoss||!!e.cityEventId);
+        var canSee=targetAlive&&!targetHidden&&!isInSpawnSafeZone(targetX,targetY)&&dist<aggroRange&&(nightTime||dist<260||e.isBoss||!!e.cityEventId);
         if(e.hasPistol&&nightTime&&canSee&&dist<390){e.shootCooldown=(e.shootCooldown||1)-dt;if(e.shootCooldown<=0){var ea=Math.atan2(targetY-e.y,targetX-e.x);enemyBullets.push({x:e.x,y:e.y,dx:Math.cos(ea),dy:Math.sin(ea),speed:260,life:1.8,r:4,damage:9});e.shootCooldown=1.5+Math.random()*1.1;}}
-        if(e.state==='idle'&&canSee&&(nightTime||e.isBoss||e.guardChest!==undefined)&&dist<attackRange){e.state='aggro';e.lastSeenX=targetX;e.lastSeenY=targetY;}
+        if(e.state==='idle'&&canSee&&dist<attackRange){e.state='aggro';e.lastSeenX=targetX;e.lastSeenY=targetY;}
         if(e.state==='aggro'){
           if(canSee){e.lastSeenX=targetX;e.lastSeenY=targetY;var ang=Math.atan2(targetY-e.y,targetX-e.x);e.dir=ang;moveEnemySafely(e,e.x+Math.cos(ang)*e.speed*dt,e.y);moveEnemySafely(e,e.x,e.y+Math.sin(ang)*e.speed*dt);e.attackCooldown-=dt;
             var targetMounted=targetId?remotePlayers[targetId].mounted:inventory.mounted;var hitDist=e.isBoss?62:(targetMounted==='car'?92:targetMounted==='bike'?76:42);
