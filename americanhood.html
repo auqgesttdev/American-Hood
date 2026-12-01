@@ -2423,7 +2423,7 @@
     }
   }
 
-  var cityLitter=[],cityStreetProps=[];
+  var cityLitter=[],cityStreetProps=[],cityParkedCars=[];
   function generateWorld() {
     var seed = isCoopMode && currentRoomId ? hashString(currentRoomId) : Date.now();
     var rand = mulberry32(seed);
@@ -2583,6 +2583,8 @@
     // Уличная мебель и городские мелочи размещаются вдоль дорог, но вне зданий.
     cityStreetProps=[];var propKinds=['lamp','bench','bin','hydrant','sign'];
     for(var spi=0;spi<155;spi++){var horizontalProp=rand()<.5,road=TRAFFIC_ROADS[Math.floor(rand()*TRAFFIC_ROADS.length)],side=rand()<.5?-1:1,px=horizontalProp?rand()*WORLD_W:road+side*(105+rand()*65),py=horizontalProp?road+side*(105+rand()*65):rand()*WORLD_H;if(!inAnyBuilding(px,py,42)&&!isInLake(px,py,35))cityStreetProps.push({x:px,y:py,type:propKinds[Math.floor(rand()*propKinds.length)],rot:horizontalProp?0:Math.PI/2});}
+    // Припаркованные автомобили на обочинах — декоративные, не заменяют транспорт игрока.
+    cityParkedCars=[];for(var pci=0;pci<(campaignActive()?18:32);pci++){var ph=rand()<.5,pr=TRAFFIC_ROADS[Math.floor(rand()*TRAFFIC_ROADS.length)],ps=rand()<.5?-1:1,pcx=ph?rand()*WORLD_W:pr+ps*(65+rand()*25),pcy=ph?pr+ps*(65+rand()*25):rand()*WORLD_H;if(!inAnyBuilding(pcx,pcy,52)&&!isInLake(pcx,pcy,40))cityParkedCars.push({x:pcx,y:pcy,dir:ph?0:Math.PI/2,color:['#8e3434','#344d69','#c2b9a2','#41484a','#9b7c42','#e0e0d7'][Math.floor(rand()*6)]});}
     // Транспорт не появляется на земле: только покупка в магазинах.
     vehicles = [];
     playerWalls = [];
@@ -2648,6 +2650,7 @@
         else{c.x=nx;c.y=ny;}
       }
       if(d<230&&c.reactTimer<=0){c.reactTimer=2+Math.random()*3;if(!threat)c.dir=Math.atan2(player.y-c.y,player.x-c.x);}
+      if(c.behavior===3&&c.panic<=0){for(var cj=i+1;cj<civilianNPCs.length;cj++){var talker=civilianNPCs[cj];if(talker.panic<=0&&Math.hypot(talker.x-c.x,talker.y-c.y)<58){c.moving=false;talker.moving=false;c.dir=Math.atan2(talker.y-c.y,talker.x-c.x);talker.dir=Math.atan2(c.y-talker.y,c.x-talker.x);break;}}}
       c.reactTimer=Math.max(0,c.reactTimer-dt);
     }
   }
@@ -3795,6 +3798,7 @@ function getCampaignMissionMapPoint(m){if(m&&Number.isFinite(m.mapX)&&Number.isF
     vegasSign(WORLD_W*.18,WORLD_H*.72,190,'MOTEL 24/7','#65d9ff');
     vegasSign(WORLD_W*.82,WORLD_H*.72,190,'GAS · FOOD · DRINK','#f4c95d');
     vegasSign(WORLD_W*.5,WORLD_H-620,210,'DOWNTOWN','#8ce4c5');
+    for(var pci=0;pci<cityParkedCars.length;pci++){var pc=cityParkedCars[pci];if(!inView(pc.x,pc.y,45))continue;drawDirectionalVehicle(pc.x,pc.y,pc.dir,'car');ctx.save();ctx.globalAlpha=.72;ctx.fillStyle=pc.color;ctx.fillRect(pc.x-11,pc.y-6,22,12);ctx.strokeStyle='#202326';ctx.lineWidth=2;ctx.strokeRect(pc.x-11,pc.y-6,22,12);ctx.fillStyle='#b8d0d5';ctx.fillRect(pc.x-5,pc.y-4,9,8);ctx.restore();}
     for(var spi=0;spi<cityStreetProps.length;spi++){var sp=cityStreetProps[spi];if(!inView(sp.x,sp.y,30))continue;ctx.save();ctx.translate(sp.x,sp.y);ctx.rotate(sp.rot);if(sp.type==='lamp'){ctx.strokeStyle='#4b4d4d';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(0,5);ctx.lineTo(0,-17);ctx.lineTo(8,-20);ctx.stroke();ctx.fillStyle='#f7d98a';ctx.globalAlpha=.72;ctx.beginPath();ctx.arc(8,-19,4,0,Math.PI*2);ctx.fill();}else if(sp.type==='bench'){ctx.fillStyle='#76553b';ctx.fillRect(-10,-3,20,4);ctx.fillRect(-10,-8,20,3);ctx.fillStyle='#424242';ctx.fillRect(-8,1,3,6);ctx.fillRect(6,1,3,6);}else if(sp.type==='bin'){ctx.fillStyle='#456b60';ctx.fillRect(-5,-7,10,14);ctx.fillStyle='#263f38';ctx.fillRect(-6,-9,12,3);}else if(sp.type==='hydrant'){ctx.fillStyle='#b84537';ctx.fillRect(-4,-6,8,12);ctx.fillRect(-6,-3,12,3);ctx.fillRect(-3,-9,6,3);}else{ctx.fillStyle='#6b6251';ctx.fillRect(-2,-9,4,18);ctx.fillStyle='#e2d6ae';ctx.fillRect(-9,-12,18,8);ctx.fillStyle='#343a3b';ctx.font='bold 5px Arial';ctx.textAlign='center';ctx.fillText('STOP',0,-6);}ctx.restore();}
     for(var cli=0;cli<cityLitter.length;cli++){var litter=cityLitter[cli];if(!inView(litter.x,litter.y,18))continue;ctx.save();ctx.translate(litter.x,litter.y);ctx.rotate(litter.rot);ctx.globalAlpha=.72;var ls=litter.scale;if(litter.type==='can'){ctx.fillStyle='#aeb8b5';ctx.fillRect(-3*ls,-2*ls,6*ls,4*ls);ctx.fillStyle='#e7e1c8';ctx.fillRect(-2*ls,-2.5*ls,4*ls,1*ls);}else if(litter.type==='paper'){ctx.fillStyle='#d9d2bd';ctx.fillRect(-5*ls,-3*ls,10*ls,6*ls);ctx.strokeStyle='#8c8a80';ctx.lineWidth=1;ctx.strokeRect(-5*ls,-3*ls,10*ls,6*ls);}else if(litter.type==='bag'){ctx.fillStyle='#5e6b62';ctx.beginPath();ctx.moveTo(-4*ls,-3*ls);ctx.lineTo(4*ls,-3*ls);ctx.lineTo(5*ls,4*ls);ctx.lineTo(-5*ls,4*ls);ctx.closePath();ctx.fill();}else if(litter.type==='box'){ctx.fillStyle='#98734d';ctx.fillRect(-5*ls,-4*ls,10*ls,8*ls);ctx.strokeStyle='#d2b58a';ctx.strokeRect(-5*ls,-4*ls,10*ls,8*ls);}else if(litter.type==='bottle'){ctx.fillStyle='#6b9b88';ctx.fillRect(-2*ls,-5*ls,4*ls,10*ls);ctx.fillRect(-1*ls,-7*ls,2*ls,2*ls);}else{ctx.fillStyle='#4b4c4a';ctx.fillRect(-4*ls,-3*ls,8*ls,6*ls);ctx.fillStyle='#a5a29a';ctx.fillRect(-3*ls,-2*ls,3*ls,2*ls);}ctx.restore();}
     for(var tci=0;tci<trafficCars.length;tci++){var tc=trafficCars[tci];if(!inView(tc.x,tc.y,55))continue;if(tc.crashTimer>0){ctx.save();ctx.globalAlpha=.75+Math.sin(Date.now()/130)*.2;ctx.fillStyle='#f0bd3d';ctx.beginPath();ctx.arc(tc.x+Math.cos(tc.dir+Math.PI/2)*17,tc.y+Math.sin(tc.dir+Math.PI/2)*17,4,0,Math.PI*2);ctx.fill();ctx.restore();if(Math.floor(Date.now()/220)%2===0){ctx.fillStyle='#aaa';ctx.globalAlpha=.28;ctx.beginPath();ctx.arc(tc.x,tc.y-20,8+Math.random()*5,0,Math.PI*2);ctx.fill();ctx.globalAlpha=1;}}drawDirectionalVehicle(tc.x,tc.y,tc.dir,'car');}
