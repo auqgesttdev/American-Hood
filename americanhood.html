@@ -586,11 +586,9 @@
       <div style="display:flex; gap:6px; flex-wrap:wrap;">
         <button class="btn btn-small" data-action="godMode" style="min-width:auto; padding:8px 12px; margin:0;">🛡 Бессмертие</button>
         <button class="btn btn-small" data-action="heal" style="min-width:auto; padding:8px 12px; margin:0;">💚 Лечение</button>
-        <button class="btn btn-small" data-action="giveRifle" style="min-width:auto; padding:8px 12px; margin:0;">🔫 Ружьё</button>
-        <button class="btn btn-small" data-action="giveAmmo" style="min-width:auto; padding:8px 12px; margin:0;">📦 +100 патр.</button>
-        <button class="btn btn-small" data-action="givePistol" style="min-width:auto;padding:8px 12px;margin:0;">🔫 Пистолет</button>
-        <button class="btn btn-small" data-action="giveWood" style="min-width:auto;padding:8px 12px;margin:0;">🪵 +30 дерева</button>
-        <button class="btn btn-small" data-action="giveThrowables" style="min-width:auto;padding:8px 12px;margin:0;">💣 Гранаты + Молотов</button>
+        <span class="admin-mode-action"><button class="btn btn-small" data-action="givePistol" style="min-width:auto;padding:8px 12px;margin:0;">🔫 Пистолет</button></span>
+        <span class="admin-mode-action"><button class="btn btn-small" data-action="giveWood" style="min-width:auto;padding:8px 12px;margin:0;">🪵 +30 дерева</button></span>
+        <span class="admin-mode-action"><button class="btn btn-small" data-action="giveThrowables" style="min-width:auto;padding:8px 12px;margin:0;">💣 Гранаты + Молотов</button></span>
         <button class="btn btn-small" data-action="teleport" style="min-width:auto; padding:8px 12px; margin:0;">📍 В центр</button>
         <span class="admin-mode-action"><button class="btn btn-small" data-action="unlockAuras" style="min-width:auto; padding:8px 12px; margin:0;">🔓 Все ауры</button></span>
         <span class="admin-mode-action"><button class="btn btn-small" data-action="spawnBoss" style="min-width:auto; padding:8px 12px; margin:0;">👑 Босс рядом</button></span>
@@ -2425,6 +2423,7 @@
     }
   }
 
+  var cityLitter=[];
   function generateWorld() {
     var seed = isCoopMode && currentRoomId ? hashString(currentRoomId) : Date.now();
     var rand = mulberry32(seed);
@@ -2567,6 +2566,20 @@
           state:'idle',attackCooldown:0,lastSeenX:gx,lastSeenY:gy,respawnAt:0,bobPhase:rand()*6,guardChest:ci});
       }
     }
+    // Мелкая городская среда: мусор, коробки, банки и обломки у тротуаров.
+    cityLitter=[];
+    var litterKinds=['can','paper','bag','box','bottle','debris'];
+    var litterTarget=campaignActive()?190:320;
+    for(var cli=0;cli<litterTarget;cli++){
+      var lx=0,ly=0,lt=0;
+      do{
+        lx=rand()*WORLD_W;ly=rand()*WORLD_H;lt++;
+        var nearRoad=TRAFFIC_ROADS.some(function(v){return Math.abs(lx-v)<145||Math.abs(ly-v)<145;});
+        var nearBuilding=buildings.some(function(b){return lx>b.x-65&&lx<b.x+b.w+65&&ly>b.y-65&&ly<b.y+b.h+65;});
+        if(nearRoad||nearBuilding)break;
+      }while(lt<35);
+      if(lt<35&&!inAnyBuilding(lx,ly,8)&&!isInLake(lx,ly,8))cityLitter.push({x:lx,y:ly,type:litterKinds[Math.floor(rand()*litterKinds.length)],rot:rand()*Math.PI*2,scale:.65+rand()*.75,seed:rand()});
+    }
     // Транспорт не появляется на земле: только покупка в магазинах.
     vehicles = [];
     playerWalls = [];
@@ -2649,7 +2662,7 @@
       else{a.moveTimer-=dt;if(a.moveTimer<=0){a.dir=Math.random()*Math.PI*2;a.moveTimer=1.5+Math.random()*3;}a.moving=true;var nx=a.x+Math.cos(a.dir)*24*dt,ny=a.y+Math.sin(a.dir)*24*dt;if(nx<a.homeX-300||nx>a.homeX+300||ny<a.homeY-300||ny>a.homeY+300||collidesWithBuilding(nx,ny,14)){a.dir+=Math.PI;a.moving=false;}else{a.x=nx;a.y=ny;}}
     }}
   function updateTraffic(dt){if(isCoopMode){trafficCars=[];return;}var levels=campaignActive()?{off:0,low:12,medium:24,high:40}:{off:0,low:7,medium:15,high:27},level=save.settings.trafficLevel||'medium',target=levels[level]||0;if(!target){trafficCars=[];return;}
-    for(var i=trafficCars.length-1;i>=0;i--){var c=trafficCars[i];if(c.axis==='h'){c.x+=c.dir*c.speed*dt;if(c.x>WORLD_W+80)c.x=-80;if(c.x<-80)c.x=WORLD_W+80;}else{c.y+=c.dir*c.speed*dt;if(c.y>WORLD_H+80)c.y=-80;if(c.y<-80)c.y=WORLD_H+80;}var playerGap=Math.hypot(c.x-player.x,c.y-player.y);if(playerGap<31&&player.hp>0){c.hitCooldown=(c.hitCooldown||0)-dt;if(c.hitCooldown<=0){c.hitCooldown=.9;var push=playerGap||1,px=(player.x-c.x)/push,py=(player.y-c.y)/push;player.x+=px*30;player.y+=py*30;applyLocalDamage(inventory.mounted?5:12);addParticles(player.x,player.y,'#d94b3d',5,90);}}if(playerGap>1850)trafficCars.splice(i,1);}
+    for(var i=trafficCars.length-1;i>=0;i--){var c=trafficCars[i];c.incidentCooldown=(c.incidentCooldown||25+Math.random()*65)-dt;if(c.crashTimer>0)c.crashTimer=Math.max(0,c.crashTimer-dt);else if(c.incidentCooldown<=0&&Math.random()<dt*.035){c.crashTimer=7+Math.random()*9;c.incidentCooldown=65+Math.random()*100;c.speed=0;c.crashKind=Math.random()<.5?'breakdown':'minorCrash';}else if(c.speed<=0)c.speed=105+Math.random()*75;if(c.crashTimer<=0){if(c.axis==='h'){c.x+=c.dir*c.speed*dt;if(c.x>WORLD_W+80)c.x=-80;if(c.x<-80)c.x=WORLD_W+80;}else{c.y+=c.dir*c.speed*dt;if(c.y>WORLD_H+80)c.y=-80;if(c.y<-80)c.y=WORLD_H+80;}}var playerGap=Math.hypot(c.x-player.x,c.y-player.y);if(playerGap<31&&player.hp>0){c.hitCooldown=(c.hitCooldown||0)-dt;if(c.hitCooldown<=0){c.hitCooldown=.9;var push=playerGap||1,px=(player.x-c.x)/push,py=(player.y-c.y)/push;player.x+=px*30;player.y+=py*30;applyLocalDamage(inventory.mounted?5:12);addParticles(player.x,player.y,'#d94b3d',5,90);}}if(playerGap>1850)trafficCars.splice(i,1);}
     while(trafficCars.length<target){var horizontal=Math.random()<.58,coord=horizontal?player.y:player.x,road=TRAFFIC_ROADS.reduce(function(best,v){return Math.abs(v-coord)<Math.abs(best-coord)?v:best;},TRAFFIC_ROADS[0]),lane=Math.random()<.5?-27:27,dir=Math.random()<.5?1:-1;trafficCars.push({axis:horizontal?'h':'v',x:horizontal?Math.max(80,Math.min(WORLD_W-80,player.x+(Math.random()-.5)*1550)):road+lane,y:horizontal?road+lane:Math.max(80,Math.min(WORLD_H-80,player.y+(Math.random()-.5)*1550)),dir:horizontal?(dir>0?0:Math.PI):(dir>0?Math.PI/2:-Math.PI/2),speed:105+Math.random()*75});}
   }
   function hashString(str) {
@@ -3774,7 +3787,8 @@ function getCampaignMissionMapPoint(m){if(m&&Number.isFinite(m.mapX)&&Number.isF
     vegasSign(WORLD_W*.18,WORLD_H*.72,190,'MOTEL 24/7','#65d9ff');
     vegasSign(WORLD_W*.82,WORLD_H*.72,190,'GAS · FOOD · DRINK','#f4c95d');
     vegasSign(WORLD_W*.5,WORLD_H-620,210,'DOWNTOWN','#8ce4c5');
-    for(var tci=0;tci<trafficCars.length;tci++){var tc=trafficCars[tci];if(inView(tc.x,tc.y,55))drawDirectionalVehicle(tc.x,tc.y,tc.dir,'car');}
+    for(var cli=0;cli<cityLitter.length;cli++){var litter=cityLitter[cli];if(!inView(litter.x,litter.y,18))continue;ctx.save();ctx.translate(litter.x,litter.y);ctx.rotate(litter.rot);ctx.globalAlpha=.72;var ls=litter.scale;if(litter.type==='can'){ctx.fillStyle='#aeb8b5';ctx.fillRect(-3*ls,-2*ls,6*ls,4*ls);ctx.fillStyle='#e7e1c8';ctx.fillRect(-2*ls,-2.5*ls,4*ls,1*ls);}else if(litter.type==='paper'){ctx.fillStyle='#d9d2bd';ctx.fillRect(-5*ls,-3*ls,10*ls,6*ls);ctx.strokeStyle='#8c8a80';ctx.lineWidth=1;ctx.strokeRect(-5*ls,-3*ls,10*ls,6*ls);}else if(litter.type==='bag'){ctx.fillStyle='#5e6b62';ctx.beginPath();ctx.moveTo(-4*ls,-3*ls);ctx.lineTo(4*ls,-3*ls);ctx.lineTo(5*ls,4*ls);ctx.lineTo(-5*ls,4*ls);ctx.closePath();ctx.fill();}else if(litter.type==='box'){ctx.fillStyle='#98734d';ctx.fillRect(-5*ls,-4*ls,10*ls,8*ls);ctx.strokeStyle='#d2b58a';ctx.strokeRect(-5*ls,-4*ls,10*ls,8*ls);}else if(litter.type==='bottle'){ctx.fillStyle='#6b9b88';ctx.fillRect(-2*ls,-5*ls,4*ls,10*ls);ctx.fillRect(-1*ls,-7*ls,2*ls,2*ls);}else{ctx.fillStyle='#4b4c4a';ctx.fillRect(-4*ls,-3*ls,8*ls,6*ls);ctx.fillStyle='#a5a29a';ctx.fillRect(-3*ls,-2*ls,3*ls,2*ls);}ctx.restore();}
+    for(var tci=0;tci<trafficCars.length;tci++){var tc=trafficCars[tci];if(!inView(tc.x,tc.y,55))continue;if(tc.crashTimer>0){ctx.save();ctx.globalAlpha=.75+Math.sin(Date.now()/130)*.2;ctx.fillStyle='#f0bd3d';ctx.beginPath();ctx.arc(tc.x+Math.cos(tc.dir+Math.PI/2)*17,tc.y+Math.sin(tc.dir+Math.PI/2)*17,4,0,Math.PI*2);ctx.fill();ctx.restore();if(Math.floor(Date.now()/220)%2===0){ctx.fillStyle='#aaa';ctx.globalAlpha=.28;ctx.beginPath();ctx.arc(tc.x,tc.y-20,8+Math.random()*5,0,Math.PI*2);ctx.fill();ctx.globalAlpha=1;}}drawDirectionalVehicle(tc.x,tc.y,tc.dir,'car');}
     if(campaignActive()&&campaignTaxi&&inView(campaignTaxi.x,campaignTaxi.y,90)){drawDirectionalVehicle(campaignTaxi.x,campaignTaxi.y,campaignTaxi.dir,'car');ctx.save();ctx.fillStyle='#f2d34f';ctx.font='bold 15px Arial';ctx.textAlign='center';ctx.fillText('TAXI',campaignTaxi.x,campaignTaxi.y-42);ctx.restore();}
     if(camera.x<9950&&camera.y<2200&&camera.x+W>8050&&camera.y+H>180){
       ctx.fillStyle='rgba(13,35,22,.20)';ctx.fillRect(8100,180,1850,1900);
