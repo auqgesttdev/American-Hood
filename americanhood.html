@@ -3255,7 +3255,7 @@ function getCampaignMissionMapPoint(m){if(m&&Number.isFinite(m.mapX)&&Number.isF
   function startCampaignWave(n){campaignOps.enemyIds=[];campaignOps.wave=n;for(var i=0;i<4;i++){var a=i*Math.PI/2;spawnCampaignEnemy('hood-war-'+n+'-'+i,9750+Math.cos(a)*125,9600+Math.sin(a)*110,'Боец Golden Crew',false,95,'yellow');}saveCampaignOps();}
   function campaignNamedCast(){
    if(!campaignActive())return;var idx=campaignMissionIndex,ids=idx<=10?[0,1]:idx===11?[0]:idx===13?[2]:idx===24?[3]:idx===25?[1,4]:idx===27?[0]:idx===28?[5]:idx===29?[0,1]:[];
-   ids.forEach(function(i){var n=CAMPAIGN_CAST[i];if(!inView(n.x,n.y,100))return;drawHumanSprite(n.x,n.y+HUMAN_FOOT_OFFSET,0,n.look,1.08,false,null,false,0);ctx.save();ctx.textAlign='center';ctx.font='bold 11px Arial';ctx.lineWidth=3;ctx.strokeStyle='#090b09';ctx.strokeText(n.name,n.x,n.y-39);ctx.fillStyle=n.color;ctx.fillText(n.name,n.x,n.y-39);ctx.font='9px Arial';ctx.fillStyle='#eee2c3';ctx.fillText(n.role,n.x,n.y-26);ctx.restore();});
+   ids.forEach(function(i){var n=CAMPAIGN_CAST[i];if(idx===13&&i===2)n=Object.assign({},n,{x:campaignOps.stage===0?5410:7900,y:campaignOps.stage===0?4820:2500});if(idx===27&&i===0)n=Object.assign({},n,{x:11200,y:1500});if(!inView(n.x,n.y,100))return;drawHumanSprite(n.x,n.y+HUMAN_FOOT_OFFSET,0,n.look,1.08,false,null,false,0);ctx.save();ctx.textAlign='center';ctx.font='bold 11px Arial';ctx.lineWidth=3;ctx.strokeStyle='#090b09';ctx.strokeText(n.name,n.x,n.y-39);ctx.fillStyle=n.color;ctx.fillText(n.name,n.x,n.y-39);ctx.font='9px Arial';ctx.fillStyle='#eee2c3';ctx.fillText(n.role,n.x,n.y-26);ctx.restore();});
   }
   function campaignInteract(){
    if(!campaignActive()||campaignSceneActive)return false;var i=campaignMissionIndex,d=Math.hypot;
