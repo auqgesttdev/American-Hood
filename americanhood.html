@@ -4125,7 +4125,8 @@ function getCampaignMissionMapPoint(m){if(m&&Number.isFinite(m.mapX)&&Number.isF
     if(!canvasEl) return;
     var mctx=canvasEl.getContext('2d'), mw=canvasEl.width, mh=canvasEl.height;
     mctx.clearRect(0,0,mw,mh);mctx.fillStyle=campaignActive()?'#777875':'#29472d';mctx.fillRect(0,0,mw,mh);
-    var sx=mw/WORLD_W, sy=mh/WORLD_H;
+    var sx=full?mw/WORLD_W:mw/2400, sy=full?mh/WORLD_H:mh/2400;
+    if(!full){mctx.save();mctx.translate(mw/2-player.x*sx,mh/2-player.y*sy);}
     mctx.strokeStyle='rgba(180,220,170,.10)';mctx.lineWidth=1;
     for(var rmi=0;rmi<TRAFFIC_ROADS.length;rmi++){var rr=TRAFFIC_ROADS[rmi];mctx.fillStyle='#77756f';mctx.fillRect(rr*sx-3,0,6,mh);mctx.fillRect(0,rr*sy-3,mw,6);}
     var mapDistricts=[{name:'WEST SIDE',x:0,y:0,w:4600,h:7000,color:'#4b78a8'},{name:'DOWNTOWN',x:4600,y:0,w:4600,h:7000,color:'#bd9952'},{name:'EAST VEGAS',x:9200,y:0,w:4800,h:7000,color:'#a45b59'},{name:'SOUTH SIDE',x:0,y:7000,w:7000,h:7000,color:'#8b5a88'},{name:'INDUSTRIAL',x:7000,y:7000,w:7000,h:7000,color:'#668a75'}];
@@ -4143,7 +4144,8 @@ function getCampaignMissionMapPoint(m){if(m&&Number.isFinite(m.mapX)&&Number.isF
     for(var ei=0;ei<enemies.length;ei++){var en=enemies[ei];if(en.hp<=0||(!en.isBoss&&!full))continue;mctx.fillStyle=en.isBoss?'#ff4949':(en.gangId==='blue'?'#3988e8':en.gangId==='yellow'?'#e6c33b':'#d93636');mctx.beginPath();mctx.arc(en.x*sx,en.y*sy,full?(en.isBoss?7:3):3.5,0,Math.PI*2);mctx.fill();if(full&&en.isBoss){mctx.fillStyle='#fff';mctx.font='12px Arial';mctx.fillText('БОСС',en.x*sx+8,en.y*sy-7);}}
     if(isCoopMode){for(var id in remotePlayers){var rp=remotePlayers[id];if(rp.x==null||rp.hp<=0)continue;mctx.fillStyle='#45c7ff';mctx.beginPath();mctx.arc(rp.x*sx,rp.y*sy,full?6:3,0,Math.PI*2);mctx.fill();if(full&&rp.nickname){mctx.fillStyle='#d9f5ff';mctx.font='12px Arial';mctx.fillText(String(rp.nickname).slice(0,16),rp.x*sx+8,rp.y*sy+4);}}}
     if(campaignActive()){var mission=currentCampaignMission(),missionPoint=getCampaignMissionMapPoint(mission);if(missionPoint){var qx=missionPoint.x*sx,qy=missionPoint.y*sy;mctx.fillStyle='#ffd34e';mctx.strokeStyle='#fff4bf';mctx.lineWidth=full?3:1.5;mctx.beginPath();mctx.arc(qx,qy,full?10:5,0,Math.PI*2);mctx.fill();mctx.stroke();mctx.fillStyle='#1b1b1b';mctx.font=full?'bold 13px Arial':'bold 8px Arial';mctx.textAlign='center';mctx.textBaseline='middle';mctx.fillText('!',qx,qy);if(full){mctx.fillStyle='#fff1b4';mctx.font='bold 13px Arial';mctx.fillText('ТЕКУЩАЯ МИССИЯ',qx,qy-18);}}if(campaignWaypoint){mctx.fillStyle='#4fd8ff';mctx.strokeStyle='#e7fbff';mctx.lineWidth=full?3:1.5;mctx.beginPath();mctx.arc(campaignWaypoint.x*sx,campaignWaypoint.y*sy,full?9:4.5,0,Math.PI*2);mctx.fill();mctx.stroke();}if(campaignCityEvent){mctx.fillStyle='#ff5a45';mctx.strokeStyle='#fff0d4';mctx.lineWidth=full?3:1.5;mctx.beginPath();mctx.arc(campaignCityEvent.x*sx,campaignCityEvent.y*sy,full?11:5.5,0,Math.PI*2);mctx.fill();mctx.stroke();mctx.fillStyle='#fff';mctx.font=full?'bold 13px Arial':'bold 8px Arial';mctx.textAlign='center';mctx.textBaseline='middle';mctx.fillText('!',campaignCityEvent.x*sx,campaignCityEvent.y*sy);}}
-    mctx.fillStyle='#64ff91';mctx.strokeStyle='#073b1b';mctx.lineWidth=full?3:1.5;mctx.beginPath();mctx.arc(player.x*sx,player.y*sy,full?8:4,0,Math.PI*2);mctx.fill();mctx.stroke();
+    mctx.fillStyle='#64ff91';mctx.strokeStyle='#073b1b';mctx.lineWidth=full?3:1.5;mctx.beginPath();mctx.arc(player.x*sx,player.y*sy,full?8:4,0,Math.PI*2);mctx.fill();mctx.stroke();mctx.strokeStyle='#f4fff5';mctx.lineWidth=full?3:2;mctx.beginPath();mctx.moveTo(player.x*sx,player.y*sy);mctx.lineTo(player.x*sx+Math.cos(player.visualDir)* (full?22:13),player.y*sy+Math.sin(player.visualDir)*(full?22:13));mctx.stroke();
+    if(!full)mctx.restore();
     mctx.strokeStyle='#e7ffe9';mctx.lineWidth=full?2:1;mctx.strokeRect(0,0,mw,mh);
   }
   function drawWorldMaps(){
