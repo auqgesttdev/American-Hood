@@ -568,7 +568,7 @@
       <div id="adminCoopOnly">
       <div class="admin-section-title">🐾 Питомцы</div>
       <div style="background:rgba(0,0,0,.28);border:1px solid #ffffff22;border-radius:10px;padding:10px;margin-bottom:8px;">
-        <div style="font-size:13px;color:#dce8d5;margin-bottom:8px;">Кошку можно включить даже в одиночку на общем сервере. Она будет бегать за вами, а другие игроки увидят её, когда подключатся.</div>
+        <div style="font-size:13px;color:#dce8d5;margin-bottom:8px;">Питомец доступен в кооперативе и виден другим игрокам общего сервера.</div>
         <button class="btn btn-small" data-action="toggleCat" style="min-width:0;width:100%;margin:0;background:linear-gradient(135deg,#a66a35,#65401f);box-shadow:0 3px 0 #422710;">🐈 Добавить / убрать кошку</button>
         <div style="font-size:11px;color:#b9c9b8;margin-top:6px;">Пока доступна только кошка. Система подготовлена для будущих питомцев.</div>
       </div>
@@ -603,7 +603,6 @@
       <div style="display:flex; gap:6px; flex-wrap:wrap;">
         <button class="btn btn-small" data-action="restoreArmor" style="min-width:auto;padding:8px 12px;margin:0;">🛡 Броня 100</button>
         <button class="btn btn-small" data-action="clearWanted" style="min-width:auto;padding:8px 12px;margin:0;">🚔 Снять розыск</button>
-        <button class="btn btn-small" data-action="killAll" style="min-width:auto; padding:8px 12px; margin:0;">Убить всех NPC</button>
         <button class="btn btn-small" data-action="openChests" style="min-width:auto; padding:8px 12px; margin:0;">Открыть сундуки</button>
       </div>
       <div id="adminCampaignTools" class="adminSoloOnly" style="display:none">
@@ -1597,14 +1596,8 @@
       if(player.hp<=0){toast('Нельзя восстановить броню после смерти',true);return;}player.armor=100;toast('Броня восстановлена до 100');
     } else if (action === 'clearWanted') {
       wantedLevel=0;wantedHeat=0;playerOpenedFire=false;policeUnits.length=0;policeSpawnTimer=0;toast('Розыск снят, полиция отозвана');
-    } else if (action === 'giveRifle') {
-      player.hasRifle = true; player.ammo += 100; toast('Ружьё и 100 патронов');
-    } else if (action === 'giveAmmo') {
-      player.ammo += 100; toast('+100 патронов');
     } else if (action === 'giveThrowables') { inventory.grenades+=5;inventory.molotovs+=5;refreshInventoryUI();toast('💣 Выдано: 5 гранат и 5 коктейлей Молотова');
-    } else if (action === 'unlockCharacters') { save.unlockedSkins=SKINS.map(function(sk){return sk.id;});markDirty();renderShop();toast('🧑‍🤝‍🧑 Все персонажи разблокированы');
     } else if (action === 'givePistol') { inventory.pistol=true; player.hasRifle=true; player.ammo+=50; refreshInventoryUI(); toast('Пистолет выдан');
-    } else if (action === 'giveVehicles') { inventory.bike++; inventory.car++; refreshInventoryUI(); toast('Мотоцикл и машина выданы');
     } else if (action === 'giveWood') { inventory.wood += 30; refreshInventoryUI(); toast('+30 дерева');
     } else if (action === 'speedBoost') { adminState.speedBoost = !adminState.speedBoost; toast(adminState.speedBoost ? '⚡ Скорость ×2 включена' : 'Обычная скорость');
     } else if (action === 'freeBuild') { adminState.freeBuild=!adminState.freeBuild;toast(adminState.freeBuild?'🧱 Строитель без затрат включён':'🧱 Обычная стоимость строительства');
@@ -1614,11 +1607,10 @@
       if (!isCoopMode || !socket || !socket.connected) { toast('Кошку можно добавить только в кооперативе', true); return; }
       socket.emit('adminAction', { action: 'toggleCat' });
     } else if (action === 'clearBuilds') { playerWalls.length = 0; toast('🧹 Ваши стены убраны');
-    } else if (action === 'campaignHeal' || action === 'campaignFullKit' || action === 'campaignMissionNext' || action === 'campaignMissionRestart' || action.indexOf('campaignTeleport')===0) {
+    } else if (action === 'campaignHeal' || action === 'campaignFullKit' || action === 'campaignMissionRestart' || action.indexOf('campaignTeleport')===0) {
       if(!campaignActive()){toast('Доступно только в одиночной кампании',true);return;}
       if(action==='campaignHeal'||action==='campaignFullKit'){if(player.hp<=0){toast('Сначала возродись',true);return;}player.hp=player.maxHp;if(action==='campaignFullKit'){player.armor=100;player.ammo=999;player.hasRifle=true;inventory.pistol=true;inventory.grenades=Math.max(inventory.grenades,5);inventory.molotovs=Math.max(inventory.molotovs,5);campaignHunger=100;campaignHungerClock=0;campaignStarveClock=0;refreshInventoryUI();toast('Полный комплект: здоровье, броня, оружие, патроны и еда');}else toast('Здоровье полностью восстановлено');}
-      else if(action==='campaignMissionSkipMany'){if(campaignMissionIndex>=CAMPAIGN_MISSIONS.length){toast('Все доступные миссии уже пройдены',true);return;}var skipInput=document.getElementById('adminCampaignSkipCount'),skipCount=Math.floor(Number(skipInput&&skipInput.value));if(!Number.isSafeInteger(skipCount)||skipCount<1||skipCount>30){toast('Укажи число от 1 до 30',true);return;}var skipStart=campaignMissionIndex,skipEnd=Math.min(CAMPAIGN_MISSIONS.length,skipStart+skipCount);for(var si=skipStart;si<skipEnd;si++){if(campaignMissionDone.indexOf(si)<0)campaignMissionDone.push(si);}campaignMissionIndex=skipEnd;campaignRescueStarted=false;campaignOps={stage:0,wave:0,clues:[false,false,false],enemyIds:[],alarm:0,package:false,finale:false};campaignMissionStartKills=save.totalKills;campaignMissionStartLoot=Number(singleCampaignData&&singleCampaignData.lootCount||0);markDirty();writeSave();updateCampaignHintUI();toast('⏭ Пропущено миссий: '+(skipEnd-skipStart)+' · теперь: '+(campaignMissionIndex>=CAMPAIGN_MISSIONS.length?'конец кампании':CAMPAIGN_MISSIONS[campaignMissionIndex].name));}else if(action==='campaignMissionNext'){if(campaignMissionIndex>=CAMPAIGN_MISSIONS.length){toast('Все доступные миссии уже пройдены',true);return;}var skippedMission=currentCampaignMission();campaignMissionDone.push(campaignMissionIndex);campaignMissionIndex++;campaignRescueStarted=false;campaignMissionStartKills=save.totalKills;campaignMissionStartLoot=Number(singleCampaignData&&singleCampaignData.lootCount||0);markDirty();writeSave();updateCampaignHintUI();toast('Миссия пропущена: '+skippedMission.name);}
-      else if(action==='campaignMissionRestart'){if(campaignMissionIndex>=CAMPAIGN_MISSIONS.length){toast('Сюжетная цепочка уже завершена',true);return;}campaignMissionDone=campaignMissionDone.filter(function(i){return i!==campaignMissionIndex;});campaignMissionStartKills=save.totalKills;markDirty();writeSave();updateCampaignHintUI();toast('Прогресс текущей миссии сброшен');}
+      else if(action==='campaignMissionSkipMany'){if(campaignMissionIndex>=CAMPAIGN_MISSIONS.length){toast('Все доступные миссии уже пройдены',true);return;}var skipInput=document.getElementById('adminCampaignSkipCount'),skipCount=Math.floor(Number(skipInput&&skipInput.value));if(!Number.isSafeInteger(skipCount)||skipCount<1||skipCount>30){toast('Укажи число от 1 до 30',true);return;}var skipStart=campaignMissionIndex,skipEnd=Math.min(CAMPAIGN_MISSIONS.length,skipStart+skipCount);for(var si=skipStart;si<skipEnd;si++){if(campaignMissionDone.indexOf(si)<0)campaignMissionDone.push(si);}campaignMissionIndex=skipEnd;campaignRescueStarted=false;campaignOps={stage:0,wave:0,clues:[false,false,false],enemyIds:[],alarm:0,package:false,finale:false};campaignMissionStartKills=save.totalKills;campaignMissionStartLoot=Number(singleCampaignData&&singleCampaignData.lootCount||0);markDirty();writeSave();updateCampaignHintUI();toast('⏭ Пропущено миссий: '+(skipEnd-skipStart)+' · теперь: '+(campaignMissionIndex>=CAMPAIGN_MISSIONS.length?'конец кампании':CAMPAIGN_MISSIONS[campaignMissionIndex].name));}else if(action==='campaignMissionRestart'){if(campaignMissionIndex>=CAMPAIGN_MISSIONS.length){toast('Сюжетная цепочка уже завершена',true);return;}campaignMissionDone=campaignMissionDone.filter(function(i){return i!==campaignMissionIndex;});campaignMissionStartKills=save.totalKills;markDirty();writeSave();updateCampaignHintUI();toast('Прогресс текущей миссии сброшен');}
       else {var target=action==='campaignTeleportHome'?[5170,4890,'Стартовый дом']:action==='campaignTeleportRico'?[5410,4820,'К Рико']:action==='campaignTeleportGang'?[9750,9600,'South Bloods']:[7900,2500,'Восточный магазин'];player.x=target[0];player.y=target[1];player.isMoving=false;camera.x=Math.max(0,Math.min(WORLD_W-W,player.x-W/2));camera.y=Math.max(0,Math.min(WORLD_H-H,player.y-H/2));toast('Телепорт: '+target[2]);}
       return;
     } else if (action === 'grantCampaignCash' || action === 'grantCampaignAuthority' || action === 'fillCampaignHunger') {
@@ -1655,10 +1647,6 @@
       }
       if (!boss) toast('Живой босс не найден', true);
       else { player.x = boss.x - Math.cos(boss.dir || 0) * 90; player.y = boss.y - Math.sin(boss.dir || 0) * 90; camera.x = Math.max(0, Math.min(WORLD_W-W, player.x-W/2)); camera.y = Math.max(0, Math.min(WORLD_H-H, player.y-H/2)); toast('Телепорт к боссу'); }
-    } else if (action === 'killAll') {
-      var c = 0;
-      for (var i = 0; i < enemies.length; i++) if (enemies[i].hp > 0) { enemies[i].hp = 0; handleEnemyDeath(enemies[i]); c++; }
-      toast('Убито: ' + c);
     } else if (action === 'openChests') {
       var c = 0;
       for (var i = 0; i < chests.length; i++) if (!chests[i].opened) { openChest(chests[i]); c++; }
