@@ -3045,7 +3045,7 @@
   function currentCampaignMission(){return campaignMissionIndex>=CAMPAIGN_MISSIONS.length?null:CAMPAIGN_MISSIONS[campaignMissionIndex];}
 function getCampaignMissionMapPoint(m){if(m&&Number.isFinite(m.mapX)&&Number.isFinite(m.mapY))return {x:m.mapX,y:m.mapY};if(m&&Number.isFinite(m.x)&&Number.isFinite(m.y))return {x:m.x,y:m.y};var points=[null,{x:5410,y:4820},{x:6500,y:5200},{x:2100,y:2500},{x:2650,y:2650},{x:9750,y:9600},{x:7000,y:2650},{x:7900,y:2500},{x:5000,y:8200},{x:11350,y:2650},{x:2650,y:2650}];return points[campaignMissionIndex]||null;}
     function campaignHint(){if(!campaignActive())return '';if(campaignMissionIndex>=CAMPAIGN_MISSIONS.length)return 'Ты доказал, что достоин уважения улиц';var m=currentCampaignMission();if(m.type==='kills')return m.desc+' · осталось '+Math.max(0,m.need-(save.totalKills-campaignMissionStartKills));if(m.type==='loot')return m.desc+' · '+Math.min(m.need,Math.max(0,Number(singleCampaignData&&singleCampaignData.lootCount||0)-campaignMissionStartLoot))+'/'+m.need;return m.desc;}
-  function completeCampaignMission(){var m=currentCampaignMission();if(!m||campaignMissionDone.indexOf(campaignMissionIndex)>=0)return;campaignMissionDone.push(campaignMissionIndex);save.coins+=m.reward;campaignAuthority+=m.rep;campaignMissionIndex++;campaignMissionStartKills=save.totalKills;campaignMissionStartLoot=Number(singleCampaignData&&singleCampaignData.lootCount||0);markDirty();writeSave();toast('Миссия выполнена: '+m.name+' · +$'+m.reward+' · авторитет +'+m.rep);if(m.outro)toast(m.outro);}
+  function completeCampaignMission(){var m=currentCampaignMission();if(!m||campaignMissionDone.indexOf(campaignMissionIndex)>=0)return;campaignMissionDone.push(campaignMissionIndex);save.coins+=m.reward;campaignAuthority+=m.rep;campaignMissionIndex++;campaignMissionStartKills=save.totalKills;campaignMissionStartLoot=Number(singleCampaignData&&singleCampaignData.lootCount||0);markDirty();writeSave();toast('Миссия выполнена: '+m.name+' · +$'+m.reward+' · авторитет +'+m.rep);if(m.outro)showCampaignScene(m.outro);}
   function updateCampaignStory(){if(!campaignActive()||player.hp<=0)return;var m=currentCampaignMission();if(!m)return;if(m.type!=='pistol')campaignPistolShopOpened=false;else if(!inventory.pistol&&!campaignPistolShopOpened){var weaponShop=shops.find(function(sh){return sh.id==='west';});if(weaponShop&&Math.hypot(player.x-weaponShop.x,player.y-weaponShop.y)<220){campaignPistolShopOpened=true;openFieldShop(weaponShop);toast('Оружейный магазин открыт · купи пистолет');}}if(m.type==='kills'&&save.totalKills-campaignMissionStartKills>=m.need)completeCampaignMission();else if(m.type==='loot'&&Number(singleCampaignData&&singleCampaignData.lootCount||0)-campaignMissionStartLoot>=m.need)completeCampaignMission();else if(m.type==='pistol'&&inventory.pistol)completeCampaignMission();else if(m.type==='gear'&&player.armor>=100&&player.ammo>=40)completeCampaignMission();else if(m.x&&Math.hypot(player.x-m.x,player.y-m.y)<m.r)completeCampaignMission();}
   function updateCampaignNeeds(dt){if(!campaignActive())return;campaignHungerClock+=dt;campaignStarveClock+=dt;if(campaignHungerClock>=35){campaignHungerClock=0;campaignHunger=Math.max(0,campaignHunger-1);}if(campaignHunger===0&&campaignStarveClock>=12){campaignStarveClock=0;player.hp=Math.max(1,player.hp-2);if(player.hp<=1)lastDamageCause='голод';}}
   function campaignBuyFood(item){var f={burger:['Бургер',8,35,7],hotdog:['Хот-дог',5,24,4],pizza:['Пицца',12,50,10],water:['Вода',2,8,2]}[item];if(!f)return false;if(save.coins<f[1]){toast('Не хватает денег',true);return true;}save.coins-=f[1];campaignHunger=Math.min(100,campaignHunger+f[2]);player.hp=Math.min(player.maxHp,player.hp+f[3]);markDirty();writeSave();toast('Куплено: '+f[0]);renderFieldShop();return true;}
@@ -3054,8 +3054,37 @@ function getCampaignMissionMapPoint(m){if(m&&Number.isFinite(m.mapX)&&Number.isF
   function createVendingMachines(){vendingMachines=[];if(!campaignActive())return;for(var i=0;i<TRAFFIC_ROADS.length;i++)for(var j=0;j<TRAFFIC_ROADS.length;j++){var x=TRAFFIC_ROADS[i]+105,y=TRAFFIC_ROADS[j]+105;if(x<WORLD_W-80&&y<WORLD_H-80&&!isInLake(x,y,25))vendingMachines.push({x:x,y:y});}}
   function drawCampaignVending(){if(!campaignActive())return;for(var i=0;i<vendingMachines.length;i++){var v=vendingMachines[i];if(!inView(v.x,v.y,30))continue;ctx.save();ctx.translate(v.x,v.y);ctx.fillStyle='#182a32';ctx.fillRect(-10,-19,20,38);ctx.fillStyle='#65c9e8';ctx.fillRect(-7,-15,14,18);ctx.fillStyle='#edcf68';ctx.fillRect(-6,7,12,5);ctx.strokeStyle='#d9e8ef';ctx.strokeRect(-10,-19,20,38);ctx.fillStyle='#fff';ctx.font='bold 8px sans-serif';ctx.textAlign='center';ctx.fillText('$1',0,-22);ctx.restore();}}
   function renderCampaignFood(){var list=document.getElementById('fieldShopList');if(!list||!campaignActive())return;var old=list.innerHTML,food=[['burger','🍔','Бургер','+35 сытости · +7 HP',8],['hotdog','🌭','Хот-дог','+24 сытости · +4 HP',5],['pizza','🍕','Пицца','+50 сытости · +10 HP',12],['water','💧','Вода','+8 сытости · +2 HP',2]];list.innerHTML='<div class="shop-section-header">Еда и напитки</div>'+food.map(function(f){return '<div class="field-shop-row"><span class="field-shop-icon">'+f[1]+'</span><div class="desc"><b>'+f[2]+'</b>'+f[3]+'<div class="price">$'+f[4]+'</div></div><button class="btn btn-buy" data-campaign-food="'+f[0]+'">Купить</button></div>';}).join('')+old;}
-  function initCampaignUI(){if(!document.getElementById('campaignHintPanel')){var el=document.createElement('div');el.id='campaignHintPanel';el.style.cssText='position:absolute;left:50%;top:12px;transform:translateX(-50%);z-index:16;max-width:86vw;padding:8px 13px;border:1px solid #d6b85d;border-radius:12px;background:#101a14ef;color:#fff4ce;text-align:center;font:bold 12px/1.35 Arial;pointer-events:none;display:none';gameContainer.appendChild(el);}}
-  function updateCampaignHintUI(){var el=document.getElementById('campaignHintPanel');if(!el)return;var active=campaignActive()&&currentScreen==='game';el.style.display=active?'block':'none';if(active){var m=currentCampaignMission();if(m&&campaignDialogueMissionIndex!==campaignMissionIndex){campaignDialogueMissionIndex=campaignMissionIndex;if(m.intro)toast(m.intro);}el.innerHTML='<span style="color:#e8c96d">SOUTH BLOODS · авторитет '+campaignAuthority+'</span><br><b>'+(m?m.name:'Легенда улиц')+'</b><br>'+campaignHint();}}
+  var campaignSceneQueue=[],campaignSceneActive=false;
+  function ensureCampaignSceneUI(){
+    if(document.getElementById('campaignSceneOverlay'))return;
+    var el=document.createElement('div');el.id='campaignSceneOverlay';
+    el.style.cssText='position:absolute;left:50%;bottom:18px;transform:translateX(-50%);z-index:90;width:min(92%,560px);padding:16px;border:1px solid #d6b85d;border-radius:14px;background:rgba(8,12,10,.96);color:#fff4ce;box-shadow:0 8px 30px #000b;display:none;font:14px/1.5 Arial';
+    el.innerHTML='<div id="campaignSceneSpeaker" style="color:#e8c96d;font-weight:bold;margin-bottom:6px">SOUTH BLOODS</div><div id="campaignSceneText" style="min-height:42px"></div><button id="campaignSceneNext" class="btn" style="margin-top:12px;width:100%">Далее</button>';
+    gameContainer.appendChild(el);
+    document.getElementById('campaignSceneNext').addEventListener('click',advanceCampaignScene);
+  }
+  function showCampaignScene(text){
+    if(!campaignActive()||!text)return;
+    ensureCampaignSceneUI();
+    campaignSceneQueue=String(text).split('|').filter(function(line){return line.trim();});
+    campaignSceneActive=campaignSceneQueue.length>0;
+    renderCampaignScene();
+  }
+  function renderCampaignScene(){
+    var el=document.getElementById('campaignSceneOverlay');if(!el)return;
+    el.style.display=campaignSceneActive?'block':'none';
+    if(!campaignSceneActive)return;
+    var line=campaignSceneQueue[0]||'';
+    document.getElementById('campaignSceneText').textContent=line;
+    document.getElementById('campaignSceneNext').textContent=campaignSceneQueue.length>1?'Далее':'Продолжить';
+  }
+  function advanceCampaignScene(){
+    if(!campaignSceneActive)return;
+    campaignSceneQueue.shift();campaignSceneActive=campaignSceneQueue.length>0;
+    renderCampaignScene();
+  }
+  function initCampaignUI(){ensureCampaignSceneUI();if(!document.getElementById('campaignHintPanel')){var el=document.createElement('div');el.id='campaignHintPanel';el.style.cssText='position:absolute;left:50%;top:12px;transform:translateX(-50%);z-index:16;max-width:86vw;padding:8px 13px;border:1px solid #d6b85d;border-radius:12px;background:#101a14ef;color:#fff4ce;text-align:center;font:bold 12px/1.35 Arial;pointer-events:none;display:none';gameContainer.appendChild(el);}}
+  function updateCampaignHintUI(){var el=document.getElementById('campaignHintPanel');if(!el)return;var active=campaignActive()&&currentScreen==='game';el.style.display=active?'block':'none';if(active){var m=currentCampaignMission();if(m&&campaignDialogueMissionIndex!==campaignMissionIndex){campaignDialogueMissionIndex=campaignMissionIndex;if(m.intro)showCampaignScene(m.intro);}el.innerHTML='<span style="color:#e8c96d">SOUTH BLOODS · авторитет '+campaignAuthority+'</span><br><b>'+(m?m.name:'Легенда улиц')+'</b><br>'+campaignHint();}}
 
   function update(dt) {
     updateFishingMinigame(dt);
