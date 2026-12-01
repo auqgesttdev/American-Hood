@@ -2619,9 +2619,9 @@
     var threat=player.hp>0&&(player.hasRifle||inventory.selected===0||inventory.selected===1||playerOpenedFire);
     for(var i=0;i<civilianNPCs.length;i++){
       var c=civilianNPCs[i],dx=player.x-c.x,dy=player.y-c.y,d=Math.hypot(dx,dy);
-      var nearCrash=false;for(var tni=0;tni<trafficCars.length;tni++){var tcar=trafficCars[tni];if(tcar.crashTimer>0&&Math.hypot(tcar.x-c.x,tcar.y-c.y)<115){nearCrash=true;break;}if(Math.hypot(tcar.x-c.x,tcar.y-c.y)<48&&tcar.speed>80){nearCrash=true;break;}}
+      var nearCrash=false,nearCarX=c.x,nearCarY=c.y;for(var tni=0;tni<trafficCars.length;tni++){var tcar=trafficCars[tni],carDist=Math.hypot(tcar.x-c.x,tcar.y-c.y);if((tcar.crashTimer>0&&carDist<115)||(carDist<48&&tcar.speed>80)){nearCrash=true;nearCarX=tcar.x;nearCarY=tcar.y;break;}}
       if(d<155&&threat){c.panic=Math.max(c.panic,4.5);c.dir=Math.atan2(-dy,-dx);}
-      if(nearCrash){c.panic=Math.max(c.panic,2.2);c.dir=Math.atan2(c.y-(player.y),c.x-player.x);}
+      if(nearCrash){c.panic=Math.max(c.panic,2.2);c.dir=Math.atan2(c.y-nearCarY,c.x-nearCarX);}
       if(c.panic>0){
         c.panic=Math.max(0,c.panic-dt);c.moving=true;
         var fleeX=c.x+Math.cos(c.dir)*105*dt,fleeY=c.y+Math.sin(c.dir)*105*dt;
