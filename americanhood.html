@@ -387,6 +387,76 @@
 @media(prefers-reduced-motion:reduce){#adminOverlay:before,#adminOverlay:after,.admin-modal,.admin-modal:before{animation:none!important}}
 @media(max-width:420px){.admin-modal{padding:14px!important;border-radius:18px!important}.admin-heading{font-size:18px}.admin-modal button.btn{font-size:12px;padding-left:8px!important;padding-right:8px!important}}
 </style>
+<style id="americanHoodMobileRefresh">
+/* AUTH — тёмный городской стиль */
+#authScreen.screen{background:radial-gradient(ellipse at 50% 8%,#343b46 0%,#171d27 46%,#090d13 100%)!important;color:#f5f2eb}
+#authScreen.screen:before{background:radial-gradient(ellipse at 18% 28%,rgba(226,151,72,.19),transparent 36%),radial-gradient(ellipse at 82% 70%,rgba(104,132,161,.18),transparent 40%),linear-gradient(125deg,transparent 35%,rgba(255,255,255,.025) 35.2%,transparent 35.8%)!important;animation:authCityGlow 16s ease-in-out infinite alternate}
+#authScreen.screen:after{opacity:.22;background-image:linear-gradient(90deg,transparent 49.7%,rgba(230,190,126,.18) 50%,transparent 50.3%),linear-gradient(0deg,transparent 49.7%,rgba(230,190,126,.12) 50%,transparent 50.3%)!important;background-size:58px 58px!important;mask-image:linear-gradient(to bottom,transparent,#000 22%,#000 85%,transparent)}
+#authScreen .title{color:#f3e7d2!important;letter-spacing:2px;text-shadow:0 4px 20px #000,0 0 22px #d18b4b55!important}
+#authScreen .subtitle{color:#aeb8c5!important;max-width:330px;line-height:1.5}
+#authScreen .auth-card{position:relative;overflow:hidden;max-width:410px;padding:22px;border:1px solid rgba(226,177,111,.45);border-radius:22px;background:linear-gradient(150deg,rgba(36,43,54,.97),rgba(12,17,25,.98) 62%,rgba(35,28,25,.96))!important;box-shadow:0 24px 70px #000b,0 0 34px #d18b4b18,inset 0 1px #ffffff18;backdrop-filter:blur(16px)}
+#authScreen .auth-card:before{content:"";position:absolute;left:0;right:0;top:0;height:3px;background:linear-gradient(90deg,#8c5734,#e7b66e,#f5dfb2,#8c5734)}
+#authScreen .auth-input{border:1px solid #536171;background:rgba(5,9,15,.72);color:#fff;border-radius:12px;min-height:48px}
+#authScreen .auth-input::placeholder{color:#8e9aaa}
+#authScreen .auth-input:focus{border-color:#e4b46f;box-shadow:0 0 0 3px #e4b46f22,0 0 18px #e4b46f22}
+#authScreen #authLoginTab,#authScreen #authRegisterTab{border-radius:11px;background:linear-gradient(145deg,#394555,#202a37);color:#cbd4df;box-shadow:0 3px 9px #0005}
+#authScreen #authLoginTab:not(.btn-back),#authScreen #authRegisterTab:not(.btn-back){background:linear-gradient(135deg,#d9a15b,#9b6036);color:#17130f;box-shadow:0 3px 0 #694027,0 5px 15px #d9a15b22}
+#authScreen #authSubmit{min-height:50px;border-radius:13px;background:linear-gradient(135deg,#dca45f,#a76639);color:#17120e;box-shadow:0 4px 0 #694027,0 9px 22px #0006}
+@keyframes authCityGlow{from{transform:translate3d(-1%,0,0) scale(1)}to{transform:translate3d(2%,2%,0) scale(1.07)}}
+
+/* Компактный HUD для телефона */
+#weaponWheelToggle{display:none;position:absolute;right:15px;bottom:calc(14px + env(safe-area-inset-bottom));z-index:42;width:64px;height:64px;border:2px solid #e8c77d;border-radius:50%;background:radial-gradient(circle at 35% 25%,#53616a,#1b2631 70%);color:#fff;box-shadow:0 5px 18px #000b,inset 0 1px #ffffff45;align-items:center;justify-content:center;flex-direction:column;gap:0;touch-action:manipulation}
+#weaponWheelToggle span{font-size:27px;line-height:29px}#weaponWheelToggle small{font:800 8px Arial;letter-spacing:1px;color:#f2d89e}
+#weaponWheelOverlay{display:none;position:absolute;inset:0;z-index:100;background:rgba(4,7,12,.78);backdrop-filter:blur(8px);align-items:center;justify-content:center;flex-direction:column;padding:14px;touch-action:manipulation}
+#weaponWheelOverlay.active{display:flex}
+#weaponWheel{position:relative;width:min(86vw,340px);height:min(86vw,340px);max-height:calc(100dvh - 110px);max-width:calc(100vw - 28px);border:1px solid #d5b87966;border-radius:50%;background:radial-gradient(circle,#293542 0%,#18222d 54%,#0b1119 72%);box-shadow:0 18px 55px #000c,inset 0 0 32px #d6b87916}
+#weaponWheel:before{content:"";position:absolute;inset:13%;border:1px dashed #e6d3a055;border-radius:50%;pointer-events:none}
+.weapon-wheel-item{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%) translate(var(--dx),var(--dy));width:66px;height:66px;border:1px solid #7d8b98;border-radius:17px;background:linear-gradient(145deg,#394957,#17232e);color:#fff;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:0;box-shadow:0 4px 12px #0009,inset 0 1px #ffffff22;touch-action:manipulation}
+.weapon-wheel-item b{font-size:25px;line-height:29px}.weapon-wheel-item small{font:800 9px Arial;color:#e4d6b8;white-space:nowrap}
+.weapon-wheel-item.active{border:2px solid #f2cf79;background:linear-gradient(145deg,#78603b,#3d3326);box-shadow:0 0 0 3px #e8c77d25,0 0 22px #e8c77d55}
+.weapon-wheel-item:disabled{opacity:.32;filter:grayscale(1)}
+#weaponWheelCenter{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:104px;height:104px;border:1px solid #e1c17d88;border-radius:50%;background:radial-gradient(circle at 35% 25%,#43505d,#151e28 72%);display:flex;align-items:center;justify-content:center;flex-direction:column;box-shadow:0 4px 20px #000a;color:#fff}
+#weaponWheelCenter b{font-size:29px;line-height:32px}#weaponWheelCenter span{font:800 11px Arial;color:#f3d89e}#weaponWheelCenter small{font:800 7px Arial;letter-spacing:1.4px;color:#91a0ad;margin-top:3px}
+#weaponWheelClose{position:absolute;right:5px;top:5px;width:30px;height:30px;border:1px solid #ffffff55;border-radius:50%;background:#7d3434;color:#fff;font-size:22px;line-height:20px}
+#weaponWheelHint{font:700 11px Arial;color:#d4dbe2;margin-top:15px;text-align:center;letter-spacing:.5px}
+@media (pointer:coarse),(max-width:800px){
+  #inventoryBar{display:none!important}
+  #weaponWheelToggle{display:flex}
+  #mobileActions{right:12px;bottom:calc(88px + env(safe-area-inset-bottom));width:112px;grid-template-columns:repeat(2,52px);gap:6px;z-index:38}
+  #mobileActions button{width:52px;height:52px;border-radius:15px;font-size:18px}
+  #mobileActions small{font-size:8px}
+  #miniMapToggle{top:108px;right:10px;width:88px;height:88px}
+  #pauseBtn{top:10px;right:10px}
+  #chatBtn{top:10px;right:60px}
+  #adminQuickBtn{top:60px;right:10px}
+  #chatFeed{left:10px;bottom:calc(205px + env(safe-area-inset-bottom));width:36vw;max-height:64px}
+  #smokeHoldButton{right:12px;bottom:calc(210px + env(safe-area-inset-bottom));width:68px;height:60px}
+  .toast{bottom:calc(155px + env(safe-area-inset-bottom));max-width:76vw}
+}
+@media(max-width:370px){
+  #weaponWheelToggle{width:58px;height:58px;right:10px;bottom:calc(10px + env(safe-area-inset-bottom))}
+  #weaponWheelToggle span{font-size:24px}
+  #mobileActions{right:8px;bottom:calc(78px + env(safe-area-inset-bottom));grid-template-columns:repeat(2,48px);width:104px;gap:5px}
+  #mobileActions button{width:48px;height:48px}
+  #miniMapToggle{width:78px;height:78px;top:106px;right:8px}
+  .weapon-wheel-item{width:58px;height:58px;border-radius:15px}
+  #weaponWheel{width:min(86vw,310px);height:min(86vw,310px)}
+  #weaponWheelCenter{width:92px;height:92px}
+  .chat-feed-msg{font-size:10px}
+}
+@media(orientation:landscape) and (max-height:520px) and (pointer:coarse){
+  #inventoryBar{display:none!important}
+  #weaponWheelToggle{right:116px;bottom:calc(8px + env(safe-area-inset-bottom));width:54px;height:54px}
+  #mobileActions{right:10px;bottom:calc(8px + env(safe-area-inset-bottom));width:98px;grid-template-columns:repeat(2,44px);gap:4px}
+  #mobileActions button{width:44px;height:44px;border-radius:12px}
+  #miniMapToggle{width:68px;height:68px;top:7px;right:8px}
+  #smokeHoldButton{right:116px;bottom:calc(70px + env(safe-area-inset-bottom));width:58px;height:50px}
+  #weaponWheel{width:min(66vh,300px);height:min(66vh,300px)}
+  .weapon-wheel-item{width:54px;height:54px}
+}
+#gameContainer:not(.playing) #weaponWheelToggle{display:none!important}
+#gameContainer:not(.playing) #weaponWheelOverlay{display:none!important}
+</style>
 </head>
 <body>
 <div id="gameContainer">
@@ -412,6 +482,22 @@
     <button type="button" class="inv-slot" data-slot="5"><b>6</b><span>🧱</span><small id="wallSlotLabel">Стена · 0🪵</small><em>3</em></button>
     <button type="button" class="inv-slot" data-slot="6"><b>7</b><span>💣</span><small>Граната</small><em id="grenadeCount">0</em></button>
     <button type="button" class="inv-slot" data-slot="7"><b>8</b><span>🔥</span><small>Молотов</small><em id="molotovCount">0</em></button>
+  </div>
+  <button type="button" id="weaponWheelToggle" aria-label="Открыть выбор оружия"><span id="weaponWheelCurrentIcon">🪓</span><small>ОРУЖИЕ</small></button>
+  <div id="weaponWheelOverlay" aria-label="Круговой выбор предмета">
+    <div id="weaponWheel" role="group" aria-label="Выбор оружия и предметов">
+      <div id="weaponWheelCenter"><b id="weaponWheelCenterIcon">🪓</b><span id="weaponWheelCenterName">Бита</span><small>ВЫБРАТЬ</small></div>
+      <button type="button" class="weapon-wheel-item" data-wheel-slot="0" style="--dx:0px;--dy:-112px"><b>🪓</b><small>Бита</small></button>
+      <button type="button" class="weapon-wheel-item" data-wheel-slot="1" style="--dx:79px;--dy:-79px"><b>🔫</b><small>Пистолет</small></button>
+      <button type="button" class="weapon-wheel-item" data-wheel-slot="2" style="--dx:112px;--dy:0px"><b>🚘</b><small>Транспорт</small></button>
+      <button type="button" class="weapon-wheel-item" data-wheel-slot="3" style="--dx:79px;--dy:79px"><b>🚬</b><small>Сигарета</small></button>
+      <button type="button" class="weapon-wheel-item" data-wheel-slot="4" style="--dx:0px;--dy:112px"><b>📱</b><small>Телефон</small></button>
+      <button type="button" class="weapon-wheel-item" data-wheel-slot="5" style="--dx:-79px;--dy:79px"><b>🧱</b><small>Стена</small></button>
+      <button type="button" class="weapon-wheel-item" data-wheel-slot="6" style="--dx:-112px;--dy:0px"><b>💣</b><small>Граната</small></button>
+      <button type="button" class="weapon-wheel-item" data-wheel-slot="7" style="--dx:-79px;--dy:-79px"><b>🔥</b><small>Молотов</small></button>
+      <button type="button" id="weaponWheelClose" aria-label="Закрыть меню">×</button>
+    </div>
+    <div id="weaponWheelHint">Выбери предмет на круге</div>
   </div>
   <button class="game-hud-btn" id="pauseBtn">☰</button>
   <button class="game-hud-btn" id="chatBtn">💬</button>
@@ -1621,6 +1707,7 @@
     var mobileActionsEl=document.getElementById('mobileActions'); if(mobileActionsEl) mobileActionsEl.style.visibility=name==='game'?'visible':'hidden';
     if(name!=='game')document.getElementById('gameContainer').classList.remove('smoking-selected');
     var invBar=document.getElementById('inventoryBar'); if(invBar) invBar.style.display=name==='game'?'flex':'none';
+    if(name!=='game')closeWeaponWheel();
     var mapOverlay=document.getElementById('fullMapOverlay');if(mapOverlay&&name!=='game')mapOverlay.classList.remove('active');
     var mapBtn=document.getElementById('miniMapToggle');if(mapBtn)mapBtn.style.display=name==='game'?'block':'none';
     if (name !== 'game') {
@@ -2548,6 +2635,27 @@
     }
   }
 
+  var WEAPON_WHEEL_ITEMS=[{icon:'🪓',name:'Бита'},{icon:'🔫',name:'Пистолет'},{icon:'🚘',name:'Транспорт'},{icon:'🚬',name:'Сигарета'},{icon:'📱',name:'Телефон'},{icon:'🧱',name:'Стена'},{icon:'💣',name:'Граната'},{icon:'🔥',name:'Молотов'}];
+  function closeWeaponWheel(){var o=document.getElementById('weaponWheelOverlay');if(o)o.classList.remove('active');}
+  function updateWeaponWheelUI(){
+    var overlay=document.getElementById('weaponWheelOverlay');if(!overlay)return;
+    var items=overlay.querySelectorAll('.weapon-wheel-item');
+    for(var i=0;i<items.length;i++){
+      var n=Number(items[i].getAttribute('data-wheel-slot')),locked=(n===1&&!inventory.pistol)||(n===2&&(inventory.bike+inventory.car+inventory.bicycle<1))||(n===6&&inventory.grenades<1)||(n===7&&inventory.molotovs<1);
+      items[i].disabled=locked;items[i].classList.toggle('active',inventory.selected===n);
+    }
+    var selected=WEAPON_WHEEL_ITEMS[inventory.selected]||{icon:'✋',name:'Пустые руки'};
+    var icon=document.getElementById('weaponWheelCurrentIcon'),center=document.getElementById('weaponWheelCenterIcon'),name=document.getElementById('weaponWheelCenterName'),centerName=document.getElementById('weaponWheelCenterName');
+    if(icon)icon.textContent=selected.icon;if(center)center.textContent=selected.icon;if(centerName)centerName.textContent=selected.name;
+    var label=document.getElementById('weaponWheelHint');if(label)label.textContent=inventory.selected===6?'Гранаты: '+inventory.grenades:inventory.selected===7?'Молотов: '+inventory.molotovs:inventory.selected===2?'Транспорт: '+(inventory.bike+inventory.car+inventory.bicycle):inventory.selected===1?'Патроны: '+player.ammo:'Выбери предмет на круге';
+  }
+  function toggleWeaponWheel(){
+    if(currentScreen!=='game'||player.hp<=0)return;
+    if(isEmoteLocked()){toast('Во время эмоции нельзя менять предметы',true);return;}
+    var o=document.getElementById('weaponWheelOverlay');if(!o)return;
+    if(o.classList.contains('active')){closeWeaponWheel();return;}
+    updateWeaponWheelUI();o.classList.add('active');
+  }
   function refreshInventoryUI(){
     var bar=document.getElementById('inventoryBar');if(!bar)return;var slots=bar.querySelectorAll('.inv-slot');
     for(var i=0;i<slots.length;i++){slots[i].classList.toggle('active',inventory.selected===i);slots[i].disabled=(i===1&&!inventory.pistol)||(i===2&&(inventory.bike+inventory.car+inventory.bicycle<1))||(i===6&&inventory.grenades<1)||(i===7&&inventory.molotovs<1);}
@@ -2562,6 +2670,7 @@
     if(wb)wb.style.display=wallMode?'flex':'none';
     if(wh)wh.style.display=wallMode?'flex':'none';if(wv)wv.style.display=wallMode?'flex':'none';
     if(wh)wh.classList.toggle('active',wallPlacementAngle===0);if(wv)wv.classList.toggle('active',wallPlacementAngle!==0);
+    updateWeaponWheelUI();
   }
   function selectInventorySlot(n){
     if(isEmoteLocked()){toast('Во время эмоции нельзя использовать предметы',true);return;}
@@ -4207,6 +4316,10 @@ function getCampaignMissionMapPoint(m){if(m&&Number.isFinite(m.mapX)&&Number.isF
   var smokeBtn=document.getElementById('smokeHoldButton');
   smokeBtn.addEventListener('pointerdown',function(e){e.preventDefault();smokeBtn.setPointerCapture&&smokeBtn.setPointerCapture(e.pointerId);startSmokeHold();});
   ['pointerup','pointercancel','lostpointercapture'].forEach(function(ev){smokeBtn.addEventListener(ev,function(){endSmokeHold();});});
+  document.getElementById('weaponWheelToggle').addEventListener('click',toggleWeaponWheel);
+  document.getElementById('weaponWheelClose').addEventListener('click',function(e){e.stopPropagation();closeWeaponWheel();});
+  document.getElementById('weaponWheelOverlay').addEventListener('click',function(e){if(e.target===this)closeWeaponWheel();});
+  document.querySelectorAll('.weapon-wheel-item').forEach(function(btn){btn.addEventListener('click',function(e){e.stopPropagation();var n=Number(btn.getAttribute('data-wheel-slot'));if(btn.disabled)return;selectInventorySlot(n);closeWeaponWheel();updateWeaponWheelUI();});});
   document.querySelectorAll('#inventoryBar .inv-slot').forEach(function(btn){btn.addEventListener('click',function(e){e.preventDefault();selectInventorySlot(Number(btn.getAttribute('data-slot')));});});
   document.getElementById('miniMapToggle').addEventListener('click',function(){document.getElementById('fullMapOverlay').classList.add('active');paintMap(document.getElementById('fullMapCanvas'),true);});
   document.getElementById('closeFullMap').addEventListener('click',function(){document.getElementById('fullMapOverlay').classList.remove('active');});
