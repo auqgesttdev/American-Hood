@@ -3155,7 +3155,7 @@ function getCampaignMissionMapPoint(m){if(m&&Number.isFinite(m.mapX)&&Number.isF
       player.attackCooldown -= dt;
       player.interactCooldown -= dt;
 
-      if (!danceLocked && (keys[' '] || (btnState.attack && inventory.selected===0)) && player.attackCooldown <= 0 && !inventory.mounted && !isInSpawnSafeZone(player.x, player.y)) {
+      if (!danceLocked && !campaignSceneActive && (keys[' '] || (btnState.attack && inventory.selected===0)) && player.attackCooldown <= 0 && !inventory.mounted && !isInSpawnSafeZone(player.x, player.y)) {
         if (inventory.selected===6||inventory.selected===7) { throwSelectedItem(); player.attackCooldown=.55; }
         else if (player.hasRifle && player.ammo > 0) {
           var playerShot={x:player.x+Math.cos(player.dir)*(player.r+12),y:player.y+Math.sin(player.dir)*(player.r+12),dx:Math.cos(player.dir),dy:Math.sin(player.dir),speed:520,r:4,life:1.5};
