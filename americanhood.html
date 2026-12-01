@@ -2534,7 +2534,7 @@
         enemies.push({
           x:ex, y:ey, r:15, speed: hasWeapon ? 95 : 75,
           hp: hp, maxHp: hp, damage: hasWeapon ? 14 : 9,
-          hasWeapon: hasWeapon, hasPistol: hasPistol, shootCooldown: 0.8 + rand()*1.8, nickname: nick, isBoss: false,
+          hasWeapon: hasWeapon, hasPistol: hasPistol, gangId:ex<WORLD_W/3?'red':ex<WORLD_W*2/3?'blue':'yellow', shootCooldown: 0.8 + rand()*1.8, nickname: nick, isBoss: false,
           state:'idle', attackCooldown:0,
           lastSeenX:ex, lastSeenY:ey,
           respawnAt:0, bobPhase: rand()*6
@@ -2559,7 +2559,7 @@
         var gn = nickPool.length ? nickPool.pop() : ('Охранник ' + (ci+1) + '-' + (gi+1));
         var gp = rand() < 0.25, gw = rand() < 0.45, ghp = gp ? 90 : 65;
         enemies.push({x:gx,y:gy,r:15,speed:gp?112:88,hp:ghp,maxHp:ghp,damage:gp?12:9,
-          hasWeapon:gw,hasPistol:gp,shootCooldown:1+rand()*1.5,nickname:gn,isBoss:false,
+          hasWeapon:gw,hasPistol:gp,gangId:gx<WORLD_W/3?'red':gx<WORLD_W*2/3?'blue':'yellow',shootCooldown:1+rand()*1.5,nickname:gn,isBoss:false,
           state:'idle',attackCooldown:0,lastSeenX:gx,lastSeenY:gy,respawnAt:0,bobPhase:rand()*6,guardChest:ci});
       }
     }
@@ -3710,11 +3710,21 @@ function getCampaignMissionMapPoint(m){if(m&&Number.isFinite(m.mapX)&&Number.isF
       }
     }
     if(WORLD_W>10000&&camera.x<13850&&camera.y<5600&&camera.x+W>9800&&camera.y+H>1700){ctx.fillStyle='rgba(20,35,42,.16)';ctx.fillRect(9800,1800,3900,3600);ctx.fillStyle='#d3d9d2';ctx.font='bold 30px sans-serif';ctx.textAlign='center';ctx.fillText('ПРОМЫШЛЕННЫЙ РАЙОН · ПОРТ',11750,1880);ctx.textAlign='left';}
+    // Неоновые ориентиры и вывески города — только оформление карты.
+    function vegasSign(x,y,w,label,color){
+      if(x<camera.x-180||x>camera.x+W+180||y<camera.y-100||y>camera.y+H+100)return;
+      ctx.save();ctx.fillStyle='rgba(8,13,18,.86)';ctx.strokeStyle=color;ctx.lineWidth=3;ctx.shadowColor=color;ctx.shadowBlur=15;ctx.fillRect(x-w/2,y-22,w,44);ctx.strokeRect(x-w/2,y-22,w,44);ctx.shadowBlur=0;ctx.fillStyle=color;ctx.font='bold 19px Arial';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(label,x,y);ctx.restore();
+    }
+    vegasSign(WORLD_W*.5,650,300,'WELCOME TO VEGAS','#f4c95d');
+    vegasSign(WORLD_W*.5, WORLD_H*.5-390,220,'THE STRIP','#ff70c8');
+    vegasSign(WORLD_W*.18,WORLD_H*.72,190,'MOTEL 24/7','#65d9ff');
+    vegasSign(WORLD_W*.82,WORLD_H*.72,190,'GAS · FOOD · DRINK','#f4c95d');
+    vegasSign(WORLD_W*.5,WORLD_H-620,210,'DOWNTOWN','#8ce4c5');
     for(var tci=0;tci<trafficCars.length;tci++){var tc=trafficCars[tci];if(inView(tc.x,tc.y,55))drawDirectionalVehicle(tc.x,tc.y,tc.dir,'car');}
     if(campaignActive()&&campaignTaxi&&inView(campaignTaxi.x,campaignTaxi.y,90)){drawDirectionalVehicle(campaignTaxi.x,campaignTaxi.y,campaignTaxi.dir,'car');ctx.save();ctx.fillStyle='#f2d34f';ctx.font='bold 15px Arial';ctx.textAlign='center';ctx.fillText('TAXI',campaignTaxi.x,campaignTaxi.y-42);ctx.restore();}
     if(camera.x<9950&&camera.y<2200&&camera.x+W>8050&&camera.y+H>180){
       ctx.fillStyle='rgba(13,35,22,.20)';ctx.fillRect(8100,180,1850,1900);
-      ctx.fillStyle='#d5dfc2';ctx.font='bold 34px sans-serif';ctx.textAlign='center';ctx.fillText(campaignActive()?'ГОРОДСКОЙ ПАРК':'СТАРЫЙ ЛЕС',9025,245);ctx.textAlign='left';
+      ctx.fillStyle='#d5dfc2';ctx.font='bold 34px sans-serif';ctx.textAlign='center';ctx.fillText('ГОРОДСКОЙ ПАРК',9025,245);ctx.textAlign='left';
     }
     if(!isCoopMode){for(var gt=0;gt<gangTerritories.length;gt++){var turf=gangTerritories[gt],owner=GANGS.find(function(g){return g.id===turf.ownerId;})||GANGS[gt];if(turf.x>camera.x+W||turf.x+turf.w<camera.x||turf.y>camera.y+H||turf.y+turf.h<camera.y)continue;var districtName=turf.id==='red'?'SOUTH SIDE':turf.id==='blue'?'WEST BLOCK':'GOLDEN AVENUE';ctx.save();ctx.globalAlpha=.12;ctx.fillStyle=owner.color;ctx.beginPath();ctx.ellipse(turf.x+turf.w/2,turf.y+turf.h/2,turf.w*.46,turf.h*.46,0,0,Math.PI*2);ctx.fill();ctx.globalAlpha=1;ctx.fillStyle='#fff';ctx.strokeStyle='#000';ctx.lineWidth=4;ctx.font='bold 27px sans-serif';ctx.textAlign='center';ctx.strokeText(districtName,turf.x+turf.w/2,turf.y+54);ctx.fillText(districtName,turf.x+turf.w/2,turf.y+54);ctx.restore();}}
     if(campaignActive()){var activeMissionPoint=getCampaignMissionMapPoint(currentCampaignMission());if(activeMissionPoint&&inView(activeMissionPoint.x,activeMissionPoint.y,80)){ctx.save();var mpulse=15+Math.sin(Date.now()/240)*4;ctx.strokeStyle='#ffd34e';ctx.lineWidth=4;ctx.beginPath();ctx.arc(activeMissionPoint.x,activeMissionPoint.y,mpulse,0,Math.PI*2);ctx.stroke();ctx.fillStyle='#ffe18a';ctx.font='bold 15px Arial';ctx.textAlign='center';ctx.fillText('MISSION',activeMissionPoint.x,activeMissionPoint.y-25);ctx.restore();}}
