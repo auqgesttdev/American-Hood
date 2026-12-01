@@ -488,13 +488,14 @@
     <div id="weaponWheel" role="group" aria-label="Выбор оружия и предметов">
       <div id="weaponWheelCenter"><b id="weaponWheelCenterIcon">🪓</b><span id="weaponWheelCenterName">Бита</span><small>ВЫБРАТЬ</small></div>
       <button type="button" class="weapon-wheel-item" data-wheel-slot="0" style="--dx:0px;--dy:-112px"><b>🪓</b><small>Бита</small></button>
-      <button type="button" class="weapon-wheel-item" data-wheel-slot="1" style="--dx:79px;--dy:-79px"><b>🔫</b><small>Пистолет</small></button>
-      <button type="button" class="weapon-wheel-item" data-wheel-slot="2" style="--dx:112px;--dy:0px"><b>🚘</b><small>Транспорт</small></button>
-      <button type="button" class="weapon-wheel-item" data-wheel-slot="3" style="--dx:79px;--dy:79px"><b>🚬</b><small>Сигарета</small></button>
-      <button type="button" class="weapon-wheel-item" data-wheel-slot="4" style="--dx:0px;--dy:112px"><b>📱</b><small>Телефон</small></button>
-      <button type="button" class="weapon-wheel-item" data-wheel-slot="5" style="--dx:-79px;--dy:79px"><b>🧱</b><small>Стена</small></button>
-      <button type="button" class="weapon-wheel-item" data-wheel-slot="6" style="--dx:-112px;--dy:0px"><b>💣</b><small>Граната</small></button>
-      <button type="button" class="weapon-wheel-item" data-wheel-slot="7" style="--dx:-79px;--dy:-79px"><b>🔥</b><small>Молотов</small></button>
+      <button type="button" class="weapon-wheel-item" data-wheel-slot="1" style="--dx:72px;--dy:-86px"><b>🔫</b><small>Пистолет</small></button>
+      <button type="button" class="weapon-wheel-item" data-wheel-slot="2" style="--dx:110px;--dy:-20px"><b>🚘</b><small>Транспорт</small></button>
+      <button type="button" class="weapon-wheel-item" data-wheel-slot="3" style="--dx:96px;--dy:72px"><b>🚬</b><small>Сигарета</small></button>
+      <button type="button" class="weapon-wheel-item" data-wheel-slot="4" style="--dx:38px;--dy:105px"><b>📱</b><small>Телефон</small></button>
+      <button type="button" class="weapon-wheel-item" data-wheel-slot="5" style="--dx:-38px;--dy:105px"><b>🧱</b><small>Стена</small></button>
+      <button type="button" class="weapon-wheel-item" data-wheel-slot="6" style="--dx:-96px;--dy:72px"><b>💣</b><small>Граната</small></button>
+      <button type="button" class="weapon-wheel-item" data-wheel-slot="7" style="--dx:-110px;--dy:-20px"><b>🔥</b><small>Молотов</small></button>
+      <button type="button" class="weapon-wheel-item" data-wheel-slot="8" style="--dx:-72px;--dy:-86px"><b>🎭</b><small>Маска</small></button>
       <button type="button" id="weaponWheelClose" aria-label="Закрыть меню">×</button>
     </div>
     <div id="weaponWheelHint">Выбери предмет на круге</div>
@@ -1029,7 +1030,7 @@
     accessory:[['Без аксессуара','none'],['Очки','glasses'],['Тёмные очки','shades'],['Маска','mask'],['Шарф','scarf'],['Бандана','bandana'],['Наушники','headphones'],['Серьга','earring'],['Респиратор','respirator']]
   };
   function sanitizeCharacter(input){var out=Object.assign({},CHARACTER_DEFAULTS),src=input&&typeof input==='object'?input:{};Object.keys(CHARACTER_OPTIONS).forEach(function(k){var a=CHARACTER_OPTIONS[k].map(function(v){return v[1];});if(a.indexOf(src[k])>=0)out[k]=src[k];});return out;}
-  function getCharacterLook(input){var c=sanitizeCharacter(input);return {body:c.skinColor,outline:'#49362f',accent:c.shirt,pants:c.pants,hairColor:c.hairColor,hairStyle:c.hairStyle,eyeColor:c.eyeColor,hat:c.hat,accessory:c.accessory};}
+  function getCharacterLook(input){var c=sanitizeCharacter(input);if(input===save.character&&campaignMaskOn&&!isCoopMode)c.accessory='mask';return {body:c.skinColor,outline:'#49362f',accent:c.shirt,pants:c.pants,hairColor:c.hairColor,hairStyle:c.hairStyle,eyeColor:c.eyeColor,hat:c.hat,accessory:c.accessory};}
   var characterSaveTimer=null,characterSaveBusy=false;
   function drawCharacterPreview(){var cv=document.getElementById('characterPreview');if(!cv)return;var pc=cv.getContext('2d'),old=ctx;pc.clearRect(0,0,cv.width,cv.height);ctx=pc;drawHumanSprite(116,142,0,getCharacterLook(save.character),3.1,false,null,false,0);ctx=old;}
   function renderCharacterEditor(){var root=document.getElementById('characterOptions');if(!root)return;var labels={skinColor:'🎨 Цвет кожи',hairStyle:'💇 Причёска',hairColor:'🌈 Цвет волос',eyeColor:'👀 Цвет глаз',shirt:'👕 Верхняя одежда',pants:'👖 Брюки',hat:'🧢 Головные уборы',accessory:'🕶️ Аксессуары'},html='';
@@ -2635,8 +2636,23 @@
     }
   }
 
-  var WEAPON_WHEEL_ITEMS=[{icon:'🪓',name:'Бита'},{icon:'🔫',name:'Пистолет'},{icon:'🚘',name:'Транспорт'},{icon:'🚬',name:'Сигарета'},{icon:'📱',name:'Телефон'},{icon:'🧱',name:'Стена'},{icon:'💣',name:'Граната'},{icon:'🔥',name:'Молотов'}];
-  function closeWeaponWheel(){var o=document.getElementById('weaponWheelOverlay');if(o)o.classList.remove('active');}
+  var WEAPON_WHEEL_ITEMS=[{icon:'🪓',name:'Бита'},{icon:'🔫',name:'Пистолет'},{icon:'🚘',name:'Транспорт'},{icon:'🚬',name:'Сигарета'},{icon:'📱',name:'Телефон'},{icon:'🧱',name:'Стена'},{icon:'💣',name:'Граната'},{icon:'🔥',name:'Молотов'},{icon:'🎭',name:'Маска'}];
+  var weaponWheelOpenedAt=0,campaignMaskOn=false,campaignMaskCrimeActive=false;
+  function closeWeaponWheel(){var o=document.getElementById('weaponWheelOverlay');if(o&&o.classList.contains('active')){o.classList.remove('active');if(weaponWheelOpenedAt){var pausedFor=Date.now()-weaponWheelOpenedAt;if(wantedHeat)wantedHeat+=pausedFor;weaponWheelOpenedAt=0;}}}
+  function toggleCampaignMask(){
+    if(isCoopMode){toast('Маску можно менять только в одиночной игре',true);return;}
+    campaignMaskOn=!campaignMaskOn;
+    if(campaignMaskOn){toast('🎭 Маска надета');}
+    else{
+      toast('Маска снята');
+      if(campaignMaskCrimeActive&&wantedLevel>0){
+        var nearbyPolice=policeUnits.some(function(c){return Math.hypot(c.x-player.x,c.y-player.y)<220;});
+        if(!nearbyPolice){wantedLevel=0;wantedHeat=0;playerOpenedFire=false;policeUnits.length=0;policeSpawnTimer=0;campaignMaskCrimeActive=false;toast('🚔 Личность не опознана — розыск снят');}
+        else{campaignMaskCrimeActive=false;toast('Полиция рядом — тебя успели узнать',true);}
+      }
+    }
+    updateWeaponWheelUI();
+  }
   function updateWeaponWheelUI(){
     var overlay=document.getElementById('weaponWheelOverlay');if(!overlay)return;
     var items=overlay.querySelectorAll('.weapon-wheel-item');
@@ -2645,16 +2661,18 @@
       items[i].disabled=locked;items[i].classList.toggle('active',inventory.selected===n);
     }
     var selected=WEAPON_WHEEL_ITEMS[inventory.selected]||{icon:'✋',name:'Пустые руки'};
-    var icon=document.getElementById('weaponWheelCurrentIcon'),center=document.getElementById('weaponWheelCenterIcon'),name=document.getElementById('weaponWheelCenterName'),centerName=document.getElementById('weaponWheelCenterName');
+    var icon=document.getElementById('weaponWheelCurrentIcon'),center=document.getElementById('weaponWheelCenterIcon'),centerName=document.getElementById('weaponWheelCenterName');
+    if(campaignMaskOn&&!isCoopMode)selected={icon:'🎭',name:'Маска надета'};
     if(icon)icon.textContent=selected.icon;if(center)center.textContent=selected.icon;if(centerName)centerName.textContent=selected.name;
-    var label=document.getElementById('weaponWheelHint');if(label)label.textContent=inventory.selected===6?'Гранаты: '+inventory.grenades:inventory.selected===7?'Молотов: '+inventory.molotovs:inventory.selected===2?'Транспорт: '+(inventory.bike+inventory.car+inventory.bicycle):inventory.selected===1?'Патроны: '+player.ammo:'Выбери предмет на круге';
+    var maskItem=overlay.querySelector('[data-wheel-slot="8"]');if(maskItem){maskItem.classList.toggle('active',campaignMaskOn);maskItem.disabled=!!isCoopMode;}
+    var label=document.getElementById('weaponWheelHint');if(label)label.textContent=campaignMaskOn&&!isCoopMode?'Маска надета · нажми 🎭, чтобы снять':isCoopMode?'Круговое меню · кооператив':'Выбери оружие или маску';
   }
   function toggleWeaponWheel(){
     if(currentScreen!=='game'||player.hp<=0)return;
     if(isEmoteLocked()){toast('Во время эмоции нельзя менять предметы',true);return;}
     var o=document.getElementById('weaponWheelOverlay');if(!o)return;
     if(o.classList.contains('active')){closeWeaponWheel();return;}
-    updateWeaponWheelUI();o.classList.add('active');
+    updateWeaponWheelUI();o.classList.add('active');if(!isCoopMode)weaponWheelOpenedAt=Date.now();
   }
   function refreshInventoryUI(){
     var bar=document.getElementById('inventoryBar');if(!bar)return;var slots=bar.querySelectorAll('.inv-slot');
@@ -3132,7 +3150,7 @@
   }
   function isNight() { return getBrightness() < 0.35; }
 
-  function raiseWanted(amount,openedFire){wantedLevel=Math.max(0,Math.min(5,wantedLevel+Math.max(1,Math.floor(amount||1))));wantedHeat=Date.now();if(openedFire)playerOpenedFire=true;toast('🚨 Розыск: '+wantedLevel+' / 5 звёзд',true);}
+  function raiseWanted(amount,openedFire){wantedLevel=Math.max(0,Math.min(5,wantedLevel+Math.max(1,Math.floor(amount||1))));wantedHeat=Date.now();if(!isCoopMode&&campaignMaskOn)campaignMaskCrimeActive=true;if(openedFire)playerOpenedFire=true;toast('🚨 Розыск: '+wantedLevel+' / 5 звёзд',true);}
   function updateWantedPolice(dt){if(wantedLevel<=0||player.hp<=0)return;var now=Date.now();if(now-wantedHeat>22000&&policeUnits.length===0){wantedLevel=0;playerOpenedFire=false;toast('Розыск снят');return;}policeSpawnTimer-=dt;var targetCount=Math.min(12,wantedLevel*2+(wantedLevel===5?3:0));if(policeSpawnTimer<=0&&policeUnits.length<targetCount){var a=Math.random()*Math.PI*2,dist=520+Math.random()*180;policeUnits.push({x:Math.max(30,Math.min(WORLD_W-30,player.x+Math.cos(a)*dist)),y:Math.max(30,Math.min(WORLD_H-30,player.y+Math.sin(a)*dist)),r:12,attack:0});policeSpawnTimer=Math.max(1.2,4.8-wantedLevel*.55);}for(var i=policeUnits.length-1;i>=0;i--){var c=policeUnits[i],dx=player.x-c.x,dy=player.y-c.y,d=Math.hypot(dx,dy)||1,speed=92+wantedLevel*17;if(d>23){var nx=c.x+dx/d*speed*dt,ny=c.y+dy/d*speed*dt;if(!collidesWithBuilding(nx,c.y,c.r))c.x=nx;if(!collidesWithBuilding(c.x,ny,c.r))c.y=ny;}if(d<30){if(playerOpenedFire&&wantedLevel===5){c.attack-=dt;if(c.attack<=0){applyLocalDamage(8);player.damageFlash=.18;lastDamageCause='полиция';c.attack=.85;}}else if(arrestCooldown<=0){arrestCooldown=1.5;var fine=Math.min(save.coins,Math.max(50,Math.floor(save.coins*.10)));save.coins-=fine;markDirty();wantedLevel=0;wantedHeat=0;playerOpenedFire=false;policeUnits=[];player.x=WORLD_W/2;player.y=WORLD_H/2;player.hp=player.maxHp;player.armor=0;inventory.mounted=null;toast('👮 Тебя арестовали · штраф '+fine+' монет',true);return;}}}arrestCooldown=Math.max(0,arrestCooldown-dt);}
 
   // СЮЖЕТ И НУЖДЫ ОДИНОЧНОЙ КАМПАНИИ — кооператив не затрагивается.
@@ -4319,7 +4337,7 @@ function getCampaignMissionMapPoint(m){if(m&&Number.isFinite(m.mapX)&&Number.isF
   document.getElementById('weaponWheelToggle').addEventListener('click',toggleWeaponWheel);
   document.getElementById('weaponWheelClose').addEventListener('click',function(e){e.stopPropagation();closeWeaponWheel();});
   document.getElementById('weaponWheelOverlay').addEventListener('click',function(e){if(e.target===this)closeWeaponWheel();});
-  document.querySelectorAll('.weapon-wheel-item').forEach(function(btn){btn.addEventListener('click',function(e){e.stopPropagation();var n=Number(btn.getAttribute('data-wheel-slot'));if(btn.disabled)return;selectInventorySlot(n);closeWeaponWheel();updateWeaponWheelUI();});});
+  document.querySelectorAll('.weapon-wheel-item').forEach(function(btn){btn.addEventListener('click',function(e){e.stopPropagation();var n=Number(btn.getAttribute('data-wheel-slot'));if(btn.disabled)return;if(n===8){toggleCampaignMask();closeWeaponWheel();updateWeaponWheelUI();return;}selectInventorySlot(n);closeWeaponWheel();updateWeaponWheelUI();});});
   document.querySelectorAll('#inventoryBar .inv-slot').forEach(function(btn){btn.addEventListener('click',function(e){e.preventDefault();selectInventorySlot(Number(btn.getAttribute('data-slot')));});});
   document.getElementById('miniMapToggle').addEventListener('click',function(){document.getElementById('fullMapOverlay').classList.add('active');paintMap(document.getElementById('fullMapCanvas'),true);});
   document.getElementById('closeFullMap').addEventListener('click',function(){document.getElementById('fullMapOverlay').classList.remove('active');});
@@ -4360,7 +4378,7 @@ function getCampaignMissionMapPoint(m){if(m&&Number.isFinite(m.mapX)&&Number.isF
     var now = Date.now();
     var dt = Math.min((now - lastTime) / 1000, 0.05);
     lastTime = now;
-    if (currentScreen === 'game') { update(dt); draw(); }
+    if (currentScreen === 'game') { var wheelOpen=!!(document.getElementById('weaponWheelOverlay')&&document.getElementById('weaponWheelOverlay').classList.contains('active'));if(!(wheelOpen&&!isCoopMode))update(dt);draw(); }
     if (saveDirty && now - lastWriteTime > 2000) {
       writeSave(); saveDirty = false; lastWriteTime = now;
       if (authUser && !singleCampaignActive) syncAccountProfile();
