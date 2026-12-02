@@ -50,6 +50,7 @@ let page;
 let bootError = null;
 let bootedAt = null;
 const runtimeErrors = [];
+let runtimeErrorCount = 0;
 const actionLog = [];
 const pressedKeys = new Set();
 const agentState = {
@@ -92,7 +93,8 @@ async function runAutonomousSmokePatrol() {
     { label: 'Прыжок / действие (Пробел)', key: ' ', press: true }
   ];
   agentState.totalSteps = steps.length;
-  const initialErrors = runtimeErrors.length;
+  const initialErrors = runtimeErrorCount;
+  agentState.errorBaseline = initialErrors;
   try {
     for (let i = 0; i < steps.length; i++) {
       if (agentState.stopRequested) break;
@@ -121,7 +123,7 @@ async function runAutonomousSmokePatrol() {
     pressedKeys.clear();
     agentState.currentStep = 'Снимок экрана и проверка ошибок';
     if (page && !page.isClosed()) agentState.lastScreenshot = await page.screenshot({ type: 'jpeg', quality: 65 });
-    const newErrors = Math.max(0, runtimeErrors.length - initialErrors);
+    const newErrors = Math.max(0, runtimeErrorCount - initialErrors);
     const gameActive = page && !page.isClosed()
       ? await page.locator('#gameContainer').evaluate(el => el.classList.contains('playing')).catch(() => false)
       : false;
@@ -239,7 +241,8 @@ async function runStructuredQa() {
       { fps, frameMs: afterTraffic?.frameMs || 0 });
     agentState.currentStep = 'Проверка ошибок браузера';
     agentState.stepIndex = 6;
-    const freshErrors = runtimeErrors.slice(0, Math.max(0, runtimeErrors.length - agentState.errorBaseline));
+    const freshErrorCount = Math.max(0, runtimeErrorCount - agentState.errorBaseline);
+    const freshErrors = runtimeErrors.slice(0, Math.min(runtimeErrors.length, freshErrorCount));
     add('runtime-errors', freshErrors.length === 0 ? 'pass' : 'fail',
       'Новых ошибок браузера за тест: ' + freshErrors.length,
       freshErrors.slice(0, 8));
@@ -298,11 +301,13 @@ async function startBrowser() {
   });
   page = await context.newPage();
   page.on('pageerror', error => {
+    runtimeErrorCount++;
     runtimeErrors.unshift({ time: new Date().toISOString(), message: error.stack || error.message });
     if (runtimeErrors.length > 30) runtimeErrors.length = 30;
   });
   page.on('console', message => {
     if (message.type() === 'error') {
+      runtimeErrorCount++;
       runtimeErrors.unshift({ time: new Date().toISOString(), message: 'console: ' + message.text() });
       if (runtimeErrors.length > 30) runtimeErrors.length = 30;
     }
@@ -373,6 +378,7 @@ app.post('/api/agent/vision/run', async (req, res) => {
   agentState.error = null;
   agentState.lastDecision = null;
   agentState.modelCalls = 0;
+  agentState.errorBaseline = runtimeErrorCount;
   try {
     const active = await page.locator('#gameContainer').evaluate(el => el.classList.contains('playing')).catch(() => false);
     if (!active) {
@@ -441,7 +447,7 @@ app.post('/api/agent/vision/run', async (req, res) => {
     for (const pressed of pressedKeys) await page.keyboard.up(pressed).catch(() => {});
     pressedKeys.clear();
     agentState.lastScreenshot = await page.screenshot({ type: 'jpeg', quality: 65 });
-    const newErrors = Math.max(0, runtimeErrors.length - (agentState.errorBaseline || 0));
+    const newErrors = Math.max(0, runtimeErrorCount - (agentState.errorBaseline || 0));
     agentState.results.unshift({ time: new Date().toISOString(), step: 'Проверка ошибок браузера', ok: newErrors === 0, detail: 'Новых ошибок за этот запуск: ' + newErrors });
     agentState.currentStep = agentState.stopRequested ? 'Остановлено пользователем' : 'ИИ завершил 10 шагов';
   } catch (error) {
