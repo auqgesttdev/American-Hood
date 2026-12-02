@@ -5241,6 +5241,26 @@ function updateRareStreetEvents(dt){if(isCoopMode||currentScreen!=='game'||playe
         var allowedWeather = ['clear','rain','storm','snow','fog'];
         if (allowedWeather.indexOf(data.weather) < 0) throw new Error('Unsupported QA weather');
         currentWeather = data.weather; weatherTimer = 0; weatherDuration = 120;
+      } else if (action === 'campaign-objective') {
+        var qaIndex = Math.floor(Number(data.index));
+        if (!singleCampaignActive || qaIndex < 0 || qaIndex >= CAMPAIGN_MISSIONS.length) throw new Error('Invalid campaign objective fixture');
+        campaignMissionIndex = qaIndex; campaignMissionDone = [];
+        campaignMissionStartKills = save.totalKills; campaignMissionStartLoot = Number(singleCampaignData && singleCampaignData.lootCount || 0);
+        campaignOps = { stage:0, wave:0, clues:[false,false,false], enemyIds:[], alarm:0, package:false, finale:false };
+        campaignRescueStarted = false; campaignSceneActive = false; campaignSceneQueue = [];
+        var qaMission = currentCampaignMission(), qaType = qaMission && qaMission.type || 'location';
+        if (qaType === 'location') {
+          if (!Number.isFinite(qaMission.x) || !Number.isFinite(qaMission.y)) throw new Error('Location objective has no target');
+          player.x = qaMission.x; player.y = qaMission.y;
+        } else if (qaType === 'kills') save.totalKills = campaignMissionStartKills + Math.max(1, Number(qaMission.need)||1);
+        else if (qaType === 'loot') { singleCampaignData = singleCampaignData || {version:1,progress:{}}; singleCampaignData.lootCount = campaignMissionStartLoot + Math.max(1, Number(qaMission.need)||1); }
+        else if (qaType === 'pistol') { inventory.pistol = true; player.hasRifle = true; }
+        else if (qaType === 'gear') { player.armor = 100; player.ammo = 40; }
+        updateCampaignStory(0.016);
+        window.__AH_LAST_CAMPAIGN_QA__ = { index:qaIndex, name:qaMission.name, type:qaType,
+          completed:campaignMissionIndex === qaIndex + 1, resultingIndex:campaignMissionIndex,
+          specialSetpiece:[11,13,19,21,24,25,27,28,29].indexOf(qaIndex)>=0 };
+        markDirty(); writeSave(); refreshInventoryUI(); updateCampaignHintUI();
       } else if (action === 'clear-fixtures') {
         enemies = enemies.filter(function (enemy) { return !enemy.__ahQaFixture; });
         cityParkedCars = cityParkedCars.filter(function (vehicle) { return !vehicle.__ahQaFixture; });
