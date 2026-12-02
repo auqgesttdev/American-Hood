@@ -177,7 +177,7 @@ async function runStructuredQa() {
   agentState.scenario = 'Проверка состояния игры: запуск, движение, трафик, FPS и ошибки';
   agentState.currentStep = 'Подготовка';
   agentState.stepIndex = 0;
-  agentState.totalSteps = 11;
+  agentState.totalSteps = 18;
   agentState.results = [];
   agentState.error = null;
   agentState.lastReport = null;
