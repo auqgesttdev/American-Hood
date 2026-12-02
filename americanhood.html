@@ -5195,6 +5195,7 @@ function updateRareStreetEvents(dt){if(isCoopMode||currentScreen!=='game'||playe
         lastFrameMs: Math.round((diagnosticsFrameMs || 0) * 10) / 10,
         timestamp: Date.now()
       };
+    };
     // Mutating QA controls exist only in the isolated Playwright test browser.
     // They prepare deterministic fixtures; the assertions still use real game controls and logic.
     window.__AH_TEST_ACTION__ = function (action, data) {
@@ -5249,8 +5250,6 @@ function updateRareStreetEvents(dt){if(isCoopMode||currentScreen!=='game'||playe
         throw new Error('Unknown QA action: ' + action);
       }
       return window.__AH_TEST_BRIDGE__();
-    };
-
     };
   }
 })();
