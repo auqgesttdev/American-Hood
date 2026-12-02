@@ -2399,13 +2399,61 @@
     showYetiDialog('Что-то в чаще',
       'Ты впервые заходишь в Старый лес. Между стволами мелькает огромное белое существо. На секунду вы встречаетесь взглядами. Оно издаёт низкий рёв и бросается в твою сторону…\n\nУдар. Темнота.',
       [{text:'Очнуться утром',action:function(){
-        closeYetiDialog();player.x=7900;player.y=2220;player.hp=player.maxHp;player.armor=0;
+        closeYetiDialog();player.x=7900;player.y=2220;player.hp=player.maxHp;player.armor=0;yetiCreature.x=8580;yetiCreature.y=1500;yetiCreature.targetX=9000;yetiCreature.targetY=1200;yetiCreature.mode='stalking';
         dayPhase=.29;currentWeather='fog';weatherTimer=0;
         camera.x=Math.max(0,Math.min(WORLD_W-W,player.x-W/2));camera.y=Math.max(0,Math.min(WORLD_H-H,player.y-H/2));
         showYetiDialog('Утро у входа в лес',
           'Ты приходишь в себя на траве у входа в лес. Голова раскалывается, одежда испачкана землёй. Рядом стоит незнакомец с блокнотом и старой винтовкой.\n\n«Не двигайся резко. Я нашёл тебя на рассвете. Скажи… ты тоже видел белого великана?»',
           [{text:'Подняться и поговорить',action:function(){closeYetiDialog();toast('Незнакомец ждёт у входа в лес');updateYetiObjective();}}]);
       }}]);
+  }
+  var yetiCreature={x:8950,y:1180,dir:Math.PI,mode:'hidden',targetX:8950,targetY:1180,moveTimer:0,anim:0,roarTimer:0};
+  var yetiHunterLook={body:'#b68b70',outline:'#29231e',accent:'#39483d',pants:'#252b28',hairColor:'#4b4034',hairStyle:'short',eyeColor:'#d8e2d7',hat:'cap',accessory:'scarf'};
+  function updateYetiCreature(dt){
+    if(isCoopMode||!campaignActive()||yetiStory.stage===0||yetiStory.stage>=7){yetiCreature.mode='hidden';return;}
+    if(yetiStory.stage===5){yetiCreature.x=yetiCave.x;yetiCreature.y=yetiCave.y+18;yetiCreature.mode='trapped';return;}
+    if(yetiStory.stage===4){yetiCreature.targetX=yetiCave.x;yetiCreature.targetY=yetiCave.y+18;yetiCreature.mode='baited';}
+    else if(yetiCreature.mode==='hidden')yetiCreature.mode='stalking';
+    yetiCreature.anim+=dt;var dx=yetiCreature.targetX-yetiCreature.x,dy=yetiCreature.targetY-yetiCreature.y,d=Math.hypot(dx,dy);
+    if(yetiStory.stage>=1&&yetiStory.stage<=3){
+      var pd=Math.hypot(player.x-yetiCreature.x,player.y-yetiCreature.y);
+      if(pd<470&&pd>1){yetiCreature.targetX=Math.max(8400,Math.min(13850,yetiCreature.x+(yetiCreature.x-player.x)/pd*620));yetiCreature.targetY=Math.max(90,Math.min(2180,yetiCreature.y+(yetiCreature.y-player.y)/pd*520));yetiCreature.mode='fleeing';yetiCreature.moveTimer=2.8;}
+      yetiCreature.moveTimer-=dt;
+      if(d<45||yetiCreature.moveTimer<=0){yetiCreature.targetX=8500+Math.random()*5200;yetiCreature.targetY=100+Math.random()*2050;yetiCreature.moveTimer=5+Math.random()*6;if(yetiCreature.mode==='fleeing')yetiCreature.mode='stalking';}
+    }
+    if(d>2&&yetiStory.stage<5){var speed=yetiStory.stage===4?76:(yetiCreature.mode==='fleeing'?142:48);yetiCreature.x+=dx/d*speed*dt;yetiCreature.y+=dy/d*speed*dt;yetiCreature.dir=Math.atan2(dy,dx);}
+  }
+  function drawYetiSprite(x,y,dir,scale,anim,caged){
+    ctx.save();ctx.translate(x,y);ctx.scale(scale||1,scale||1);var sway=Math.sin(anim*3)*1.5;
+    drawObjectShadow(0,5,39,13,.34);
+    ctx.save();ctx.scale(Math.cos(dir)<0?-1:1,1);
+    // Массивная фигура, длинные руки и густая бело-серая шерсть.
+    ctx.strokeStyle='#aeb9ad';ctx.lineWidth=17;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(-20,-20);ctx.lineTo(-34+sway,-1);ctx.lineTo(-39+sway,15);ctx.moveTo(20,-20);ctx.lineTo(34-sway,-1);ctx.lineTo(39-sway,15);ctx.stroke();
+    ctx.strokeStyle='#d5ddd1';ctx.lineWidth=12;ctx.beginPath();ctx.moveTo(-17,-18);ctx.lineTo(-29+sway,-3);ctx.moveTo(17,-18);ctx.lineTo(29-sway,-3);ctx.stroke();
+    ctx.fillStyle='#c7d0c5';ctx.beginPath();ctx.ellipse(0,-22,27,34,0,0,Math.PI*2);ctx.fill();
+    ctx.fillStyle='#e2e7dc';ctx.beginPath();ctx.arc(0,-54,19,0,Math.PI*2);ctx.fill();
+    ctx.fillStyle='#7d8c83';ctx.beginPath();ctx.arc(-7,-57,2.7,0,Math.PI*2);ctx.arc(7,-57,2.7,0,Math.PI*2);ctx.fill();
+    ctx.fillStyle='#35423c';ctx.beginPath();ctx.ellipse(0,-48,5,3,0,0,Math.PI*2);ctx.fill();
+    ctx.strokeStyle='#5e6a62';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(-5,-41);ctx.lineTo(5,-41);ctx.stroke();
+    ctx.fillStyle='#b5c1b6';ctx.fillRect(-18,-1,13,16);ctx.fillRect(5,-1,13,16);
+    ctx.strokeStyle='#e5e9df';ctx.lineWidth=5;ctx.beginPath();ctx.moveTo(-22,-29);ctx.lineTo(-29,-18);ctx.moveTo(22,-29);ctx.lineTo(29,-18);ctx.stroke();
+    ctx.restore();
+    if(caged){ctx.strokeStyle='#7d8981';ctx.lineWidth=4;ctx.strokeRect(-52,-79,104,96);for(var bx=-42;bx<=42;bx+=21){ctx.beginPath();ctx.moveTo(bx,-78);ctx.lineTo(bx,17);ctx.stroke();}ctx.strokeStyle='#c5b88e';ctx.lineWidth=5;ctx.beginPath();ctx.moveTo(-55,18);ctx.lineTo(55,18);ctx.stroke();}
+    ctx.restore();
+  }
+  function drawYetiWorld(){
+    if(isCoopMode||!campaignActive())return;
+    // Вход в Старый лес и ориентир пещеры.
+    if(inView(8300,2200,220)){ctx.save();ctx.fillStyle='#4b3928';ctx.fillRect(8240,2165,120,18);ctx.fillStyle='#e4d7ae';ctx.font='bold 17px Arial';ctx.textAlign='center';ctx.fillText('СТАРЫЙ ЛЕС',8300,2145);ctx.restore();}
+    if(yetiStory.stage>=1&&yetiStory.stage<=4&&inView(yetiHunter.x,yetiHunter.y,90)){
+      drawHumanSprite(yetiHunter.x,yetiHunter.y,Math.PI/2,yetiHunterLook,1.18,false,null,false,0,false,false);
+      ctx.save();ctx.strokeStyle='#4b3b28';ctx.lineWidth=4;ctx.beginPath();ctx.moveTo(yetiHunter.x+8,yetiHunter.y-22);ctx.lineTo(yetiHunter.x+34,yetiHunter.y-43);ctx.stroke();ctx.fillStyle='#f0dfae';ctx.font='bold 13px Arial';ctx.textAlign='center';ctx.fillText('МАРК · ОХОТНИК',yetiHunter.x,yetiHunter.y-48);ctx.restore();
+    }
+    if(yetiStory.stage===2){for(var yi=0;yi<yetiClueSpots.length;yi++){if(yetiStory.clues[yi])continue;var clue=yetiClueSpots[yi];if(!inView(clue.x,clue.y,90))continue;var pulse=1+Math.sin(Date.now()/240+yi)*.12;ctx.save();ctx.translate(clue.x,clue.y);ctx.scale(pulse,pulse);ctx.fillStyle='rgba(224,235,213,.16)';ctx.beginPath();ctx.arc(0,0,25,0,Math.PI*2);ctx.fill();ctx.strokeStyle='#e6e5c7';ctx.lineWidth=2;ctx.setLineDash([4,4]);ctx.beginPath();ctx.arc(0,0,19,0,Math.PI*2);ctx.stroke();ctx.setLineDash([]);ctx.fillStyle='#f1edcf';ctx.font='bold 19px Arial';ctx.textAlign='center';ctx.fillText(yi===0?'👣':yi===1?'✦':'📷',0,7);ctx.restore();}}
+    if(yetiStory.stage>=4&&yetiStory.stage<=5&&inView(yetiCave.x,yetiCave.y,220)){
+      ctx.save();ctx.fillStyle='#303c35';ctx.beginPath();ctx.moveTo(yetiCave.x-125,yetiCave.y+42);ctx.lineTo(yetiCave.x-96,yetiCave.y-48);ctx.lineTo(yetiCave.x-38,yetiCave.y-92);ctx.lineTo(yetiCave.x+32,yetiCave.y-83);ctx.lineTo(yetiCave.x+105,yetiCave.y-30);ctx.lineTo(yetiCave.x+130,yetiCave.y+44);ctx.closePath();ctx.fill();ctx.fillStyle='#080d0c';ctx.beginPath();ctx.ellipse(yetiCave.x,yetiCave.y+7,53,53,0,Math.PI,Math.PI*2);ctx.fill();ctx.fillStyle='#d5d0b6';ctx.font='bold 13px Arial';ctx.textAlign='center';ctx.fillText('ПЕЩЕРА',yetiCave.x,yetiCave.y-104);ctx.restore();
+    }
+    if(yetiCreature.mode!=='hidden'&&yetiStory.stage>=1&&yetiStory.stage<=5&&inView(yetiCreature.x,yetiCreature.y,110))drawYetiSprite(yetiCreature.x,yetiCreature.y,yetiCreature.dir,1.22,yetiCreature.anim,yetiCreature.mode==='trapped');
   }
   function updateYetiStory(){
     if(!gameInProgress||!player||player.hp<=0)return;
@@ -2498,8 +2546,19 @@
         if(i<Math.floor(nTrees*.72)){tx=8250+rand()*1550;ty=250+rand()*1700;}
         else {tx=rand()*WORLD_W;ty=rand()*WORLD_H;}
         tr++;
-      } while (tr < 35 && (inAnyBuilding(tx, ty, 55) || isInLake(tx,ty,45) || (tx>650&&tx<8350&&ty>650&&ty<9350) || (tx>7950&&ty<2150)));
+      } while (tr < 35 && (inAnyBuilding(tx, ty, 55) || isInLake(tx,ty,45) || (tx>650&&tx<8350&&ty>650&&ty<9350) || (tx>7950&&tx<14000&&ty<2300&&i>=Math.floor(nTrees*.72)));
       if (!inAnyBuilding(tx, ty, 40)) trees.push({ x:tx, y:ty, r:22+rand()*16 });
+    }
+    // Отдельный густой массив Старого леса в северо-восточной части одиночной карты.
+    if(!isCoopMode){
+      for(var fti=0;fti<1450;fti++){
+        var ftx=8350+rand()*5550,fty=90+rand()*2160;
+        if(!inAnyBuilding(ftx,fty,38)&&!isInLake(ftx,fty,35))trees.push({x:ftx,y:fty,r:27+rand()*19,forest:true});
+      }
+      for(var fbi=0;fbi<330;fbi++){
+        var fbx=8350+rand()*5550,fby=90+rand()*2160;
+        if(!inAnyBuilding(fbx,fby,34)&&!isInLake(fbx,fby,30))bushes.push({x:fbx,y:fby,r:22+rand()*24,forest:true});
+      }
     }
     // КУСТЫ - КРУПНЕЕ И КУЧНЕЕ
     bushes = [];
@@ -3503,7 +3562,7 @@ function updateRareStreetEvents(dt){if(isCoopMode||currentScreen!=='game'||playe
       if (Number.isFinite(coopCat.targetDir)) coopCat.dir = lerpAngle(coopCat.dir || 0, coopCat.targetDir, Math.min(1, dt * 12));
     }
     if (alive && !(campaignActive()&&campaignTaxi&&campaignTaxi.state==='driving')) {
-      updateYetiStory();
+      updateYetiStory();updateYetiCreature(dt);
       var mx = 0, my = 0;
       if (keys['a'] || keys['arrowleft']) mx -= 1;
       if (keys['d'] || keys['arrowright']) mx += 1;
@@ -3910,6 +3969,14 @@ function updateRareStreetEvents(dt){if(isCoopMode||currentScreen!=='game'||playe
     }
     // Пешеходные переходы и светофоры на каждом крупном перекрёстке.
     for(var sx=0;sx<TRAFFIC_ROADS.length;sx++)for(var sy=0;sy<TRAFFIC_ROADS.length;sy++){var ix=TRAFFIC_ROADS[sx],iy=TRAFFIC_ROADS[sy];if(ix<camera.x-180||ix>camera.x+W+180||iy<camera.y-180||iy>camera.y+H+180)continue;ctx.fillStyle='rgba(245,245,230,.78)';for(var stripe=0;stripe<6;stripe++){ctx.fillRect(ix-48+stripe*16,iy-78,8,25);ctx.fillRect(ix-48+stripe*16,iy+53,8,25);ctx.fillRect(ix-78,iy-48+stripe*16,25,8);ctx.fillRect(ix+53,iy-48+stripe*16,25,8);}var phase=trafficSignalPhase(ix,iy),hGreen=phase==='horizontal',vGreen=phase==='vertical';ctx.save();ctx.fillStyle='#24282b';ctx.fillRect(ix-93,iy-96,13,39);ctx.fillRect(ix+80,iy+57,13,39);ctx.fillStyle=hGreen?'#35df72':'#e34a40';ctx.beginPath();ctx.arc(ix-86,iy-83,4,0,Math.PI*2);ctx.fill();ctx.fillStyle=vGreen?'#35df72':'#e34a40';ctx.beginPath();ctx.arc(ix+86,iy+70,4,0,Math.PI*2);ctx.fill();ctx.restore();}
+    if(!isCoopMode&&camera.x<14000&&camera.y<2350&&camera.x+W>8200&&camera.y+H>0){
+      ctx.fillStyle='#263f2d';ctx.fillRect(8200,0,WORLD_W-8200,2350);
+      // Подлесок и неровные пятна земли создают отдельный природный биом.
+      for(var fpatch=0;fpatch<95;fpatch++){var fpx=8350+(fpatch*617)%5550,fpy=70+(fpatch*283)%2180;ctx.fillStyle=fpatch%3?'rgba(75,105,58,.22)':'rgba(13,31,24,.25)';ctx.beginPath();ctx.ellipse(fpx,fpy,45+(fpatch%5)*13,24+(fpatch%4)*9,(fpatch%7)*.3,0,Math.PI*2);ctx.fill();}
+      // Старая грунтовая дорога петляет между деревьями к пещере.
+      ctx.strokeStyle='#806f50';ctx.lineWidth=82;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(8200,2180);ctx.bezierCurveTo(8750,2010,8600,1760,9180,1640);ctx.bezierCurveTo(9900,1500,10020,1180,9650,650);ctx.stroke();
+      ctx.strokeStyle='rgba(190,166,120,.22)';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(8200,2180);ctx.bezierCurveTo(8750,2010,8600,1760,9180,1640);ctx.bezierCurveTo(9900,1500,10020,1180,9650,650);ctx.stroke();
+    }
     if(WORLD_W>10000&&camera.x<13850&&camera.y<5600&&camera.x+W>9800&&camera.y+H>1700){ctx.fillStyle='rgba(20,35,42,.16)';ctx.fillRect(9800,1800,3900,3600);ctx.fillStyle='#d3d9d2';ctx.font='bold 30px sans-serif';ctx.textAlign='center';ctx.fillText('ПРОМЫШЛЕННЫЙ РАЙОН · ПОРТ',11750,1880);ctx.textAlign='left';}
     // Неоновые ориентиры и вывески города — только оформление карты.
     function vegasSign(x,y,w,label,color){
@@ -3995,11 +4062,18 @@ function updateRareStreetEvents(dt){if(isCoopMode||currentScreen!=='game'||playe
       if (!inView(t.x, t.y, t.r + 10)) continue;
       if(t.cut){ctx.fillStyle='#8b5a2b';ctx.fillRect(t.x-7,t.y-7,14,18);ctx.fillStyle='#c89b5b';ctx.beginPath();ctx.ellipse(t.x,t.y-7,7,4,0,0,Math.PI*2);ctx.fill();continue;}
       drawObjectShadow(t.x,t.y+t.r*.62,t.r*.92,t.r*.42,.2);
-      ctx.fillStyle = '#5a3a1a'; ctx.fillRect(t.x - t.r*0.18, t.y - t.r*0.1, t.r*0.36, t.r*0.5);
-      ctx.fillStyle = '#2e6b1e'; ctx.beginPath(); ctx.arc(t.x, t.y, t.r, 0, Math.PI*2); ctx.fill();
-      ctx.fillStyle = '#3d8526';
-      ctx.beginPath(); ctx.arc(t.x - t.r*0.3, t.y - t.r*0.3, t.r*0.65, 0, Math.PI*2); ctx.fill();
+      if(t.forest||(!isCoopMode&&t.x>8200&&t.y<2350)){
+        ctx.fillStyle='#493622';ctx.fillRect(t.x-t.r*.13,t.y-t.r*.05,t.r*.26,t.r*.72);
+        ctx.fillStyle='#173b2b';ctx.beginPath();ctx.moveTo(t.x,t.y-t.r*1.35);ctx.lineTo(t.x-t.r*1.05,t.y+t.r*.48);ctx.lineTo(t.x+t.r*1.05,t.y+t.r*.48);ctx.closePath();ctx.fill();
+        ctx.fillStyle='#245338';ctx.beginPath();ctx.moveTo(t.x,t.y-t.r*.92);ctx.lineTo(t.x-t.r*.82,t.y+t.r*.10);ctx.lineTo(t.x+t.r*.82,t.y+t.r*.10);ctx.closePath();ctx.fill();
+        ctx.fillStyle='#356b43';ctx.beginPath();ctx.moveTo(t.x,t.y-t.r*.52);ctx.lineTo(t.x-t.r*.56,t.y-t.r*.05);ctx.lineTo(t.x+t.r*.56,t.y-t.r*.05);ctx.closePath();ctx.fill();
+      }else{
+        ctx.fillStyle = '#5a3a1a'; ctx.fillRect(t.x - t.r*0.18, t.y - t.r*0.1, t.r*0.36, t.r*0.5);
+        ctx.fillStyle = '#2e6b1e'; ctx.beginPath(); ctx.arc(t.x, t.y, t.r, 0, Math.PI*2); ctx.fill();
+        ctx.fillStyle = '#3d8526';ctx.beginPath(); ctx.arc(t.x - t.r*0.3, t.y - t.r*0.3, t.r*0.65, 0, Math.PI*2); ctx.fill();
+      }
     }
+    drawYetiWorld();
     drawCampaignVending();
     drawCityLife();
     campaignNamedCast();
