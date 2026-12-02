@@ -177,7 +177,7 @@ async function runStructuredQa() {
   agentState.scenario = 'Проверка состояния игры: запуск, движение, трафик, FPS и ошибки';
   agentState.currentStep = 'Подготовка';
   agentState.stepIndex = 0;
-  agentState.totalSteps = 18;
+  agentState.totalSteps = 20;
   agentState.results = [];
   agentState.error = null;
   agentState.lastReport = null;
@@ -259,27 +259,36 @@ async function runStructuredQa() {
       { shops: shopCatalog, inventory: inventoryAudit, save: saveAudit, vehiclesNearby: snap.vehicleObjects || [] });
 
     agentState.stepIndex = 5;
+    agentState.stepIndex = 6;
     const population = snap.counts || {};
     const npcAudit = { civilians:Number(population.civilians)||0, gangs:Number(population.gangs)||0, enemies:Number(population.enemies)||0, trafficPolice:Number(population.trafficPolice)||0, nearby:snap.nearby||{} };
     const npcDataValid = ['civilians','gangs','enemies','trafficPolice'].every(k => Number.isFinite(population[k]));
     add('npc-population','Население города и NPC',npcDataValid?'pass':'warning','Горожане: '+npcAudit.civilians+'; банды: '+npcAudit.gangs+'; противники: '+npcAudit.enemies+'; полиция: '+npcAudit.trafficPolice+'. Поведение NPC требует отдельных сценариев.',npcAudit);
+    agentState.stepIndex = 7;
     const cityAudit = { buildings:Number(population.buildings)||0, trees:Number(population.trees)||0, bushes:Number(population.bushes)||0, streetProps:Number(snap.city?.streetProps)||0, litter:Number(snap.city?.litter)||0, parkedCars:Number(snap.city?.parkedCars)||0, world:snap.world||null };
     const cityValid = Number.isFinite(population.buildings) && cityAudit.buildings>0 && Number.isFinite(cityAudit.world?.width) && Number.isFinite(cityAudit.world?.height);
     add('city-content','Наполнение и границы города',cityValid?'pass':'warning','Здания: '+cityAudit.buildings+'; деревья: '+cityAudit.trees+'; кусты: '+cityAudit.bushes+'; уличные объекты: '+cityAudit.streetProps+'; мусор: '+cityAudit.litter+'; припаркованные машины: '+cityAudit.parkedCars,cityAudit);
+    agentState.stepIndex = 8;
     const combatAudit = { pistol:!!snap.inventory?.pistol, rifle:!!snap.inventory?.hasRifle, ammo:Number(snap.inventory?.ammo)||0, grenades:Number(snap.inventory?.grenades)||0, molotovs:Number(snap.inventory?.molotovs)||0, bulletsInWorld:Number(population.bullets)||0, nearbyEnemies:npcAudit.nearby.enemies||[], nearbyGangs:npcAudit.nearby.gangs||[] };
     add('combat-readiness','Оружие, боеприпасы и боевые объекты','warning','Пистолет: '+combatAudit.pistol+'; винтовка: '+combatAudit.rifle+'; патроны: '+combatAudit.ammo+'; гранаты: '+combatAudit.grenades+'; Молотовы: '+combatAudit.molotovs+'. Проверен снимок; нанесение урона не запускалось.',combatAudit);
+    agentState.stepIndex = 9;
     const vehicleAudit = { mounted:snap.player?.mounted||null, inventory:{bike:snap.inventory?.bike||0,car:snap.inventory?.car||0,bicycle:snap.inventory?.bicycle||0}, nearbyVehicles:snap.vehicleObjects||[], traffic:Number(population.traffic)||0, movingTraffic:Number(population.movingTraffic)||0 };
     add('vehicle-readiness','Транспорт и дорожный трафик',Array.isArray(snap.vehicleObjects)&&Number.isFinite(population.traffic)?'pass':'warning','Транспорт рядом: '+vehicleAudit.nearbyVehicles.length+'; машин на дороге: '+vehicleAudit.traffic+'; движутся: '+vehicleAudit.movingTraffic+'; игрок в транспорте: '+!!vehicleAudit.mounted+'. Угон и гараж требуют отдельного маршрута.',vehicleAudit);
+    agentState.stepIndex = 10;
     const wantedAudit = snap.wanted || {};
     const wantedValid = Number.isFinite(wantedAudit.level) && Number.isFinite(wantedAudit.arrestProgress);
     add('wanted-system','Розыск и задержание',wantedValid?'pass':'warning','Уровень розыска: '+(wantedAudit.level??'н/д')+'; прогресс задержания: '+(wantedAudit.arrestProgress??'н/д')+'. Проверены значения состояния, не полное задержание.',wantedAudit);
+    agentState.stepIndex = 11;
     const campaignAudit = { active:!!snap.campaignActive, current:snap.mission||null, index:snap.campaign?.missionIndex, total:snap.campaign?.missionCount, sceneActive:!!snap.campaignSceneActive, dialogueLinesRemaining:snap.campaignSceneLinesRemaining||0 };
     add('campaign-runtime','Текущее состояние сюжетной кампании',snap.campaign&&Number.isFinite(snap.campaign.missionCount)?'pass':'warning','Кампания активна: '+campaignAudit.active+'; миссия: '+(campaignAudit.current?.name||'не начата')+'; индекс: '+campaignAudit.index+'/'+campaignAudit.total+'; сюжетная сцена: '+campaignAudit.sceneActive+'. Проверено текущее состояние, не полное прохождение.',campaignAudit);
+    agentState.stepIndex = 12;
     const mobileAudit = await page.evaluate(() => { const selectors=['#mobileActions','#mobileAttack','#mobileVehicle','#weaponWheelToggle','#miniMapToggle','#pauseBtn']; const found=selectors.map(selector=>({selector,exists:!!document.querySelector(selector)})); return {found,present:found.filter(x=>x.exists).length,total:selectors.length,touchViewport:matchMedia('(pointer:coarse)').matches||innerWidth<=800}; });
     add('mobile-controls','Наличие мобильных элементов управления',mobileAudit.present>=4?'pass':'warning','Найдено элементов: '+mobileAudit.present+'/'+mobileAudit.total+'; мобильный viewport: '+mobileAudit.touchViewport+'. Реальные касания проверяются на телефоне.',mobileAudit);
+    agentState.stepIndex = 13;
     const shopUiAudit = await page.evaluate(() => ({shopScreen:!!document.querySelector('#shopScreen'),shopList:!!document.querySelector('#shopList'),fieldShop:!!document.querySelector('#fieldShopOverlay'),fieldShopList:!!document.querySelector('#fieldShopList'),closeButton:!!document.querySelector('#fieldShopClose')}));
     add('shop-ui','Интерфейс магазинов',Object.values(shopUiAudit).filter(Boolean).length>=3?'pass':'warning','Найдено элементов магазина: '+Object.values(shopUiAudit).filter(Boolean).length+'/5. Покупки не выполнялись, чтобы не менять тестовое сохранение.',shopUiAudit);
 
+    agentState.stepIndex = 14;
     const worldAudit = {
       weather: snap.weather || null, dayHour: snap.dayHour,
       nearby: snap.nearby || null, counts: snap.counts || null,
@@ -293,7 +302,7 @@ async function runStructuredQa() {
       'Погода: ' + (worldAudit.weather || 'н/д') + '; время суток: ' + (Number.isFinite(worldAudit.dayHour) ? worldAudit.dayHour : 'н/д') +
       '; видимых кнопок: ' + worldAudit.visibleUi.length + '. Это снимок состояния, не полная проверка поведения NPC/погоды/UI.',
       worldAudit);
-    agentState.stepIndex = 6;
+    agentState.stepIndex = 15;
     agentState.currentStep = 'Проверка слотов инвентаря, телефона, карты и паузы';
     const hudControls = { slots: [], phoneOpened: false, phoneClosed: false, mapOpened: false, mapClosed: false, pauseOpened: false, resumed: false, error: null };
     try {
@@ -335,7 +344,7 @@ async function runStructuredQa() {
 
     if (!snap || snap.screen !== 'game') throw new Error('Не удалось перейти в игровой экран');
     agentState.currentStep = 'Проверка координат игрока';
-    agentState.stepIndex = 7;
+    agentState.stepIndex = 16;
     const validCoords = Number.isFinite(snap.player?.x) && Number.isFinite(snap.player?.y) &&
       snap.player.x >= 0 && snap.player.y >= 0 && snap.player.x <= snap.world.width && snap.player.y <= snap.world.height;
     add('player-coordinates', 'Координаты игрока', validCoords ? 'pass' : 'fail',
@@ -356,7 +365,7 @@ async function runStructuredQa() {
     }
     snap = await readGameSnapshot();
     agentState.currentStep = 'Проверка движения персонажа';
-    agentState.stepIndex = 8;
+    agentState.stepIndex = 17;
     const beforeMove = snap.player;
     let inputDuringMove = await readGameSnapshot();
     let afterMove = inputDuringMove;
@@ -377,7 +386,7 @@ async function runStructuredQa() {
       (inputDuringMove?.movementBlockReason ? 'Движение временно заблокировано: ' + inputDuringMove.movementBlockReason : 'Смещение после W за 0,9 с: ' + moved.toFixed(1) + ' игровых единиц; клавиша принята: ' + !!inputDuringMove?.input?.w + '; фокус чата: ' + !!inputDuringMove?.input?.chatFocused + '; колесо оружия: ' + !!inputDuringMove?.input?.weaponWheelOpen),
       { before: beforeMove, after: afterMove?.player, distance: moved, inputDuringMove: inputDuringMove?.input || null, focusBeforeInput: snap.input || null });
     agentState.currentStep = 'Проверка движения трафика';
-    agentState.stepIndex = 9;
+    agentState.stepIndex = 18;
     const trafficBefore = afterMove?.traffic || [];
     await agentWait(2600);
     const afterTraffic = await readGameSnapshot();
@@ -397,14 +406,14 @@ async function runStructuredQa() {
       movedCars + ' машин изменили позицию; максимальное смещение: ' + maxTrafficDelta.toFixed(1),
       { beforeCount: trafficBefore.length, afterCount: trafficAfter.length, comparedCars, movedCars, beforeTick: afterMove?.trafficDiagnostics || null, afterTick: afterTraffic?.trafficDiagnostics || null, before: trafficBefore.slice(0, 8), after: trafficAfter.slice(0, 8) });
     agentState.currentStep = 'Проверка производительности';
-    agentState.stepIndex = 10;
+    agentState.stepIndex = 19;
     const fps = Number(afterTraffic?.fps || 0);
     const avgFrameMs = Number(afterTraffic?.frameMs || 0);
     add('frame-rate', 'Производительность', fps >= 30 && avgFrameMs <= 33.3 ? 'pass' : 'warning',
       'FPS: ' + (fps || 'н/д') + '; средний кадр за интервал: ' + (avgFrameMs || 'н/д') + ' мс; последний кадр: ' + (afterTraffic?.lastFrameMs || 'н/д') + ' мс',
       { fps, avgFrameMs, lastFrameMs: afterTraffic?.lastFrameMs || 0 });
     agentState.currentStep = 'Проверка ошибок браузера';
-    agentState.stepIndex = 11;
+    agentState.stepIndex = 20;
     const freshErrorCount = Math.max(0, runtimeErrorCount - agentState.errorBaseline);
     const freshErrors = runtimeErrors.slice(0, Math.min(runtimeErrors.length, freshErrorCount));
     add('runtime-errors', 'Ошибки браузера', freshErrors.length === 0 ? 'pass' : 'fail',
@@ -414,7 +423,7 @@ async function runStructuredQa() {
     const failures = checks.filter(c => c.status === 'fail').length;
     const warnings = checks.filter(c => c.status === 'warning').length;
     const report = {
-      schemaVersion: 2,
+      schemaVersion: 3,
       project: 'American Hood',
       generatedAt: new Date().toISOString(),
       scenario: agentState.scenario,
@@ -429,13 +438,20 @@ async function runStructuredQa() {
           { id: 'canvas-rendering', status: 'automated-check' },
           { id: 'interface-layout', status: 'automated-check' },
           { id: 'hud-controls', status: 'automated-check' },
-          { id: 'shops-purchases', status: 'manual-required' },
-          { id: 'combat-weapons', status: 'manual-required' },
-          { id: 'npc-police-gangs', status: 'manual-required' },
-          { id: 'vehicle-driving-garage', status: 'manual-required' },
+          { id: 'shops-interface', status: 'automated-check' },
+          { id: 'shops-purchases', status: 'manual-required', reason: 'Нужен отдельный маршрут и сброс тестового сохранения' },
+          { id: 'combat-inventory', status: 'snapshot-only' },
+          { id: 'combat-damage-and-death', status: 'manual-required' },
+          { id: 'npc-population', status: 'snapshot-only' },
+          { id: 'police-pursuit-and-arrest', status: 'manual-required' },
+          { id: 'vehicle-availability', status: 'snapshot-only' },
+          { id: 'vehicle-theft-driving-garage', status: 'manual-required' },
+          { id: 'save-state-integrity', status: 'snapshot-only' },
           { id: 'save-reload-persistence', status: 'manual-required' },
           { id: 'weather-events', status: 'snapshot-only' },
-          { id: 'mobile-touch-controls', status: 'manual-required' },
+          { id: 'mobile-controls-presence', status: 'automated-check' },
+          { id: 'mobile-touch-behavior', status: 'manual-required' },
+          { id: 'all-campaign-missions-playthrough', status: 'manual-required', missionCount: missionCatalog.length },
           { id: 'long-session-memory', status: 'manual-required' }
         ]
       },
