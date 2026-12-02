@@ -62,7 +62,7 @@ jobs:
             -d '{}' http://127.0.0.1:10000/api/agent/run
           for i in $(seq 1 30); do
             curl -fsS -u ci-viewer:ci-only-test-password-0123456789 http://127.0.0.1:10000/api/agent/status | tee /tmp/ah-agent.json
-            if grep -q '"finishedAt":' /tmp/ah-agent.json && grep -q '"running":false' /tmp/ah-agent.json; then break; fi
+            if jq -e '.running == false and (.finishedAt | type == "string")' /tmp/ah-agent.json >/dev/null; then break; fi
             sleep 2
           done
           grep -q '"step":"Итоговая проверка"' /tmp/ah-agent.json
@@ -70,7 +70,7 @@ jobs:
             -d '{}' http://127.0.0.1:10000/api/agent/qa/run
           for i in $(seq 1 30); do
             curl -fsS -u ci-viewer:ci-only-test-password-0123456789 http://127.0.0.1:10000/api/agent/status | tee /tmp/ah-qa-status.json
-            if grep -q '"running":false' /tmp/ah-qa-status.json && grep -q '"finishedAt":' /tmp/ah-qa-status.json; then break; fi
+            if jq -e '.running == false and (.finishedAt | type == "string")' /tmp/ah-qa-status.json >/dev/null; then break; fi
             sleep 2
           done
           curl -fsS -u ci-viewer:ci-only-test-password-0123456789 http://127.0.0.1:10000/api/agent/report.json | tee /tmp/ah-qa-report.json
@@ -92,7 +92,7 @@ jobs:
           grep -q '"shop-ui"' /tmp/ah-qa-report.json
           grep -q '"schemaVersion": 3' /tmp/ah-qa-report.json
           grep -q '"manual-required"' /tmp/ah-qa-report.json
-          grep -q 'Добавь GITHUB_REPORT_TOKEN' /tmp/ah-qa-status.json
+          jq -e '.reportDelivery.configured == false and (.reportDelivery.message | contains("GITHUB_REPORT_TOKEN"))' /tmp/ah-qa-status.json >/dev/null || { echo "QA report delivery status is missing or unexpected:"; cat /tmp/ah-qa-status.json; exit 1; }
           curl -fsS -u ci-viewer:ci-only-test-password-0123456789 http://127.0.0.1:10000/api/agent/vision/status | tee /tmp/ah-vision-status.json
           grep -q '"freeMode":true' /tmp/ah-vision-status.json
           code=$(curl -sS -u ci-viewer:ci-only-test-password-0123456789 -H 'Content-Type: application/json' -d '{}' -o /tmp/ah-vision-disabled.json -w '%{http_code}' http://127.0.0.1:10000/api/agent/vision/run)
