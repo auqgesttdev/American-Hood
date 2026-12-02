@@ -253,9 +253,13 @@ app.post('/api/agent/vision/run', async (req, res) => {
       agentState.stepIndex = i;
       agentState.currentStep = 'ИИ смотрит на экран · шаг ' + i + '/10';
       const shot = await page.screenshot({ type: 'jpeg', quality: 55 });
-      const response = await fetch('https://api.openai.com/v1/responses', {
+      const apiController = new AbortController();
+      agentState.controller = apiController;
+      const apiTimeout = setTimeout(() => apiController.abort(), 45000);
+      let response;
+      try { response = await fetch('https://api.openai.com/v1/responses', {
         method: 'POST',
-        signal: AbortSignal.timeout(45000),
+        signal: apiController.signal,
         headers: { 'Authorization': 'Bearer ' + process.env.OPENAI_API_KEY, 'Content-Type': 'application/json' },
         body: JSON.stringify({
           model: process.env.OPENAI_MODEL || 'gpt-6.2-astra',
@@ -268,9 +272,11 @@ app.post('/api/agent/vision/run', async (req, res) => {
             ]
           }]
         })
-      });
+      }); } finally { clearTimeout(apiTimeout); agentState.controller = null; }
+      if (agentState.stopRequested) break;
       const data = await response.json().catch(() => ({}));
       if (!response.ok) throw new Error(data.error?.message || 'Vision API HTTP ' + response.status);
+      agentState.modelCalls = (agentState.modelCalls || 0) + 1;
       const raw = typeof data.output_text === 'string' ? data.output_text :
         (data.output || []).flatMap(x => x.content || []).filter(x => x.type === 'output_text').map(x => x.text).join('\n');
       const cleaned = raw.replace(/^```(?:json)?\s*/i, '').replace(/\s*```\s*$/, '').trim();
@@ -323,7 +329,7 @@ app.post('/api/agent/vision/run', async (req, res) => {
 });
 
 app.get('/api/agent/status', (req, res) => {
-  const { lastScreenshot, ...publicState } = agentState;
+  const { lastScreenshot, controller, ...publicState } = agentState;
   publicState.visionConfigured = !!process.env.OPENAI_API_KEY;
   publicState.model = process.env.OPENAI_MODEL || 'gpt-6.2-astra';
   res.json(publicState);
@@ -345,6 +351,7 @@ app.post('/api/agent/run', (req, res) => {
 
 app.post('/api/agent/stop', async (req, res) => {
   agentState.stopRequested = true;
+  if (agentState.controller) agentState.controller.abort();
   for (const pressed of pressedKeys) await page.keyboard.up(pressed).catch(() => {});
   pressedKeys.clear();
   res.json({ ok: true, message: 'Stop requested' });
