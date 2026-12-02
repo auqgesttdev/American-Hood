@@ -4953,6 +4953,53 @@ function updateRareStreetEvents(dt){if(isCoopMode||currentScreen!=='game'||playe
     requestAnimationFrame(gameLoop);
   }
   requestAnimationFrame(gameLoop);
+
+  // Read-only diagnostics bridge: enabled only by the isolated live-test browser.
+  if (window.__AH_LIVE_TEST_ENABLED__ === true) {
+    window.__AH_TEST_BRIDGE__ = function () {
+      function count(v) { return Array.isArray(v) ? v.length : 0; }
+      function sample(list, limit) {
+        return (Array.isArray(list) ? list : []).slice(0, limit || 18).map(function (v) {
+          return {
+            x: Number.isFinite(v.x) ? Math.round(v.x) : null,
+            y: Number.isFinite(v.y) ? Math.round(v.y) : null,
+            speed: Number.isFinite(v.speed) ? Math.round(v.speed * 10) / 10 : null,
+            axis: v.axis || null,
+            mode: v.mode || null,
+            hp: Number.isFinite(v.hp) ? Math.round(v.hp) : null
+          };
+        });
+      }
+      return {
+        screen: currentScreen,
+        gameInProgress: !!gameInProgress,
+        campaignActive: !!singleCampaignActive,
+        coop: !!isCoopMode,
+        player: {
+          x: Math.round(player.x), y: Math.round(player.y),
+          hp: Math.round(player.hp), maxHp: Math.round(player.maxHp),
+          armor: Math.round(player.armor), mounted: !!inventory.mounted,
+          moving: !!player.isMoving
+        },
+        world: { width: WORLD_W, height: WORLD_H, cameraX: Math.round(camera.x), cameraY: Math.round(camera.y) },
+        counts: {
+          traffic: count(trafficCars), movingTraffic: trafficCars.filter(function(c){return Number(c.speed)>3 && !(c.crashTimer>0);}).length,
+          trafficPolice: count(trafficPolice), civilians: count(civilianNPCs),
+          gangs: count(gangNPCs), enemies: count(enemies), buildings: count(buildings),
+          trees: count(trees), bushes: count(bushes), particles: count(particles),
+          bullets: count(bullets) + count(enemyBullets)
+        },
+        traffic: sample(trafficCars, 24),
+        weather: currentWeather,
+        dayHour: Math.round(dayPhase * 240) / 10,
+        yeti: { stage: yetiStory ? yetiStory.stage : null, mode: yetiCreature ? yetiCreature.mode : null },
+        saveDirty: !!saveDirty,
+        fps: diagnosticsFps || 0,
+        frameMs: Math.round((diagnosticsFrameMs || 0) * 10) / 10,
+        timestamp: Date.now()
+      };
+    };
+  }
 })();
 
 
