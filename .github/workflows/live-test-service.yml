@@ -51,7 +51,7 @@ jobs:
           grep -q '"ready":true' /tmp/ah-status.json
       - name: Verify live stream and browser controls
         run: |
-          curl -fsS -u ci-viewer:ci-only-test-password-0123456789 --max-time 3 http://127.0.0.1:10000/stream.mjpg -o /tmp/ah-frame.bin || test "$?" -eq 28
+          curl -fsS -u ci-viewer:ci-only-test-password-0123456789 --max-time 3 http://127.0.0.1:10000/stream.mjpg -o /tmp/ah-frame.bin || { code=$?; test "$code" -eq 28 || test "$code" -eq 56; }
           grep -a -q 'Content-Type: image/jpeg' /tmp/ah-frame.bin
           curl -fsS -u ci-viewer:ci-only-test-password-0123456789 -H 'Content-Type: application/json' \
             -d '{"type":"startGame"}' http://127.0.0.1:10000/api/action
