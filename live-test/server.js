@@ -51,6 +51,7 @@ let bootError = null;
 let bootedAt = null;
 const runtimeErrors = [];
 const actionLog = [];
+const pressedKeys = new Set();
 
 function logAction(action, ok, detail = '') {
   actionLog.unshift({ time: new Date().toISOString(), action, ok, detail });
@@ -169,14 +170,14 @@ app.post('/api/action', async (req, res) => {
   if (!page || page.isClosed()) return res.status(503).json({ ok: false, error: 'Browser not ready' });
   const { type, key, x, y, button, text } = req.body || {};
   try {
-    if (type === 'keyDown' && typeof key === 'string' && key.length <= 20) await page.keyboard.down(key);
-    else if (type === 'keyUp' && typeof key === 'string' && key.length <= 20) await page.keyboard.up(key);
+    if (type === 'keyDown' && typeof key === 'string' && key.length <= 20) { await page.keyboard.down(key); pressedKeys.add(key); }
+    else if (type === 'keyUp' && typeof key === 'string' && key.length <= 20) { await page.keyboard.up(key); pressedKeys.delete(key); }
     else if (type === 'press' && typeof key === 'string' && key.length <= 20) await page.keyboard.press(key);
     else if (type === 'click' && Number.isFinite(x) && Number.isFinite(y)) await page.mouse.click(x, y, { button: button === 'right' ? 'right' : 'left' });
     else if (type === 'move' && Number.isFinite(x) && Number.isFinite(y)) await page.mouse.move(x, y);
     else if (type === 'text' && typeof text === 'string' && text.length <= 100) await page.keyboard.type(text);
     else if (type === 'startGame') await page.locator('#playBtn').click();
-    else if (type === 'releaseAll') await page.keyboard.press('Escape').catch(() => {});
+    else if (type === 'releaseAll') { for (const pressed of pressedKeys) await page.keyboard.up(pressed).catch(() => {}); pressedKeys.clear(); }
     else return res.status(400).json({ ok: false, error: 'Unsupported or invalid action' });
     logAction(type, true, key || '');
     res.json({ ok: true });
