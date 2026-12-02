@@ -175,7 +175,7 @@ async function runStructuredQa() {
   agentState.scenario = 'Проверка состояния игры: запуск, движение, трафик, FPS и ошибки';
   agentState.currentStep = 'Подготовка';
   agentState.stepIndex = 0;
-  agentState.totalSteps = 6;
+  agentState.totalSteps = 8;
   agentState.results = [];
   agentState.error = null;
   agentState.errorBaseline = runtimeErrorCount;
@@ -195,6 +195,7 @@ async function runStructuredQa() {
     agentState.stepIndex = 1;
     add('game-start', 'Запуск игры', snap && snap.screen === 'game' && snap.gameInProgress ? 'pass' : 'fail',
       'Экран: ' + (snap?.screen || 'неизвестен') + '; игра активна: ' + !!snap?.gameInProgress, snap);
+    agentState.stepIndex = 2;
     agentState.currentStep = 'Визуальная проверка игрового экрана';
     const visualAudit = await page.locator('#game').evaluate(canvas => {
       const rect = canvas.getBoundingClientRect();
@@ -228,7 +229,7 @@ async function runStructuredQa() {
       '; canvas на странице: ' + layoutAudit.canvasCount + '; игровой экран видим: ' + !!layoutAudit.gameVisible, layoutAudit);
     if (!snap || snap.screen !== 'game') throw new Error('Не удалось перейти в игровой экран');
     agentState.currentStep = 'Проверка координат игрока';
-    agentState.stepIndex = 2;
+    agentState.stepIndex = 4;
     const validCoords = Number.isFinite(snap.player?.x) && Number.isFinite(snap.player?.y) &&
       snap.player.x >= 0 && snap.player.y >= 0 && snap.player.x <= snap.world.width && snap.player.y <= snap.world.height;
     add('player-coordinates', 'Координаты игрока', validCoords ? 'pass' : 'fail',
@@ -249,7 +250,7 @@ async function runStructuredQa() {
     }
     snap = await readGameSnapshot();
     agentState.currentStep = 'Проверка движения персонажа';
-    agentState.stepIndex = 3;
+    agentState.stepIndex = 5;
     const beforeMove = snap.player;
     let inputDuringMove = await readGameSnapshot();
     let afterMove = inputDuringMove;
@@ -270,7 +271,7 @@ async function runStructuredQa() {
       (inputDuringMove?.movementBlockReason ? 'Движение временно заблокировано: ' + inputDuringMove.movementBlockReason : 'Смещение после W за 0,9 с: ' + moved.toFixed(1) + ' игровых единиц; клавиша принята: ' + !!inputDuringMove?.input?.w + '; фокус чата: ' + !!inputDuringMove?.input?.chatFocused + '; колесо оружия: ' + !!inputDuringMove?.input?.weaponWheelOpen),
       { before: beforeMove, after: afterMove?.player, distance: moved, inputDuringMove: inputDuringMove?.input || null, focusBeforeInput: snap.input || null });
     agentState.currentStep = 'Проверка движения трафика';
-    agentState.stepIndex = 4;
+    agentState.stepIndex = 6;
     const trafficBefore = afterMove?.traffic || [];
     await agentWait(2600);
     const afterTraffic = await readGameSnapshot();
@@ -290,14 +291,14 @@ async function runStructuredQa() {
       movedCars + ' машин изменили позицию; максимальное смещение: ' + maxTrafficDelta.toFixed(1),
       { beforeCount: trafficBefore.length, afterCount: trafficAfter.length, comparedCars, movedCars, beforeTick: afterMove?.trafficDiagnostics || null, afterTick: afterTraffic?.trafficDiagnostics || null, before: trafficBefore.slice(0, 8), after: trafficAfter.slice(0, 8) });
     agentState.currentStep = 'Проверка производительности';
-    agentState.stepIndex = 5;
+    agentState.stepIndex = 7;
     const fps = Number(afterTraffic?.fps || 0);
     const avgFrameMs = Number(afterTraffic?.frameMs || 0);
     add('frame-rate', 'Производительность', fps >= 30 && avgFrameMs <= 33.3 ? 'pass' : 'warning',
       'FPS: ' + (fps || 'н/д') + '; средний кадр за интервал: ' + (avgFrameMs || 'н/д') + ' мс; последний кадр: ' + (afterTraffic?.lastFrameMs || 'н/д') + ' мс',
       { fps, avgFrameMs, lastFrameMs: afterTraffic?.lastFrameMs || 0 });
     agentState.currentStep = 'Проверка ошибок браузера';
-    agentState.stepIndex = 6;
+    agentState.stepIndex = 8;
     const freshErrorCount = Math.max(0, runtimeErrorCount - agentState.errorBaseline);
     const freshErrors = runtimeErrors.slice(0, Math.min(runtimeErrors.length, freshErrorCount));
     add('runtime-errors', 'Ошибки браузера', freshErrors.length === 0 ? 'pass' : 'fail',
@@ -315,6 +316,8 @@ async function runStructuredQa() {
       verdict: failures ? 'issues-found' : warnings ? 'needs-review' : 'passed',
       checks,
       visualAudit: { canvas: visualAudit, layout: layoutAudit },
+      screenshotUrl: '/api/agent/screenshot.jpg',
+      gameBuild: GAME_SHA256.slice(0, 12),
       browserErrors: freshErrors.slice(0, 12),
       finalSnapshot: afterTraffic || snap,
       note: 'Бесплатный Playwright QA без внешнего ИИ API. Визуальная проверка измеряет отрисовку canvas и геометрию интерфейса, но не распознаёт смысл сцены как человек. Warning не является доказанным багом; движение трафика и FPS зависят от позиции игрока и текущей сцены.'
