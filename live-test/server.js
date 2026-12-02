@@ -213,7 +213,7 @@ async function runStructuredQa() {
     await agentWait(350);
     const afterMove = await readGameSnapshot();
     const moved = distance2D(beforeMove, afterMove?.player);
-    add('player-movement', moved > 8 ? 'pass' : 'warning',
+    add('player-movement', 'Движение персонажа', moved > 8 ? 'pass' : 'warning',
       'Смещение после W за 0,9 с: ' + moved.toFixed(1) + ' игровых единиц; клавиша принята: ' + !!inputDuringMove?.input?.w + '; фокус чата: ' + !!inputDuringMove?.input?.chatFocused + '; колесо оружия: ' + !!inputDuringMove?.input?.weaponWheelOpen,
       { before: beforeMove, after: afterMove?.player, distance: moved, inputDuringMove: inputDuringMove?.input || null, focusBeforeInput: snap.input || null });
     agentState.currentStep = 'Проверка движения трафика';
@@ -232,21 +232,21 @@ async function runStructuredQa() {
       if (nearest && nearestDistance < 500 && nearestDistance > 3) { movedCars++; maxTrafficDelta = Math.max(maxTrafficDelta, nearestDistance); }
     }
     const trafficStatus = trafficBefore.length === 0 ? 'warning' : movedCars > 0 ? 'pass' : 'warning';
-    add('traffic-motion', trafficStatus,
+    add('traffic-motion', 'Движение трафика', trafficStatus,
       trafficBefore.length === 0 ? 'До проверки рядом не было машин; проверка движения отложена' :
       movedCars + ' машин изменили позицию; максимальное смещение: ' + maxTrafficDelta.toFixed(1),
       { beforeCount: trafficBefore.length, afterCount: trafficAfter.length, movedCars, before: trafficBefore.slice(0, 8), after: trafficAfter.slice(0, 8) });
     agentState.currentStep = 'Проверка производительности';
     agentState.stepIndex = 5;
     const fps = Number(afterTraffic?.fps || 0);
-    add('frame-rate', fps >= 30 ? 'pass' : fps > 0 ? 'warning' : 'warning',
+    add('frame-rate', 'Производительность', fps >= 30 ? 'pass' : 'warning',
       'FPS по игровому диагностическому счётчику: ' + (fps || 'н/д') + '; кадр: ' + (afterTraffic?.frameMs || 'н/д') + ' мс',
       { fps, frameMs: afterTraffic?.frameMs || 0 });
     agentState.currentStep = 'Проверка ошибок браузера';
     agentState.stepIndex = 6;
     const freshErrorCount = Math.max(0, runtimeErrorCount - agentState.errorBaseline);
     const freshErrors = runtimeErrors.slice(0, Math.min(runtimeErrors.length, freshErrorCount));
-    add('runtime-errors', freshErrors.length === 0 ? 'pass' : 'fail',
+    add('runtime-errors', 'Ошибки браузера', freshErrors.length === 0 ? 'pass' : 'fail',
       'Новых ошибок браузера за тест: ' + freshErrors.length,
       freshErrors.slice(0, 8));
     agentState.lastScreenshot = await page.screenshot({ type: 'jpeg', quality: 68 });
@@ -558,6 +558,20 @@ app.post('/api/action', async (req, res) => {
     else if (type === 'move' && Number.isFinite(x) && Number.isFinite(y)) await page.mouse.move(x, y);
     else if (type === 'text' && typeof text === 'string' && text.length <= 100) await page.keyboard.type(text);
     else if (type === 'startGame') await page.locator('#playBtn').click();
+    else if (type === 'nextDialogue') {
+      const next = page.locator('#campaignSceneNext');
+      if (await next.count() && await next.isVisible()) await next.click();
+      else return res.status(409).json({ ok: false, error: 'Сейчас нет открытого сюжетного диалога' });
+    }
+    else if (type === 'clickDialogue') {
+      const selectors = ['#campaignSceneNext', '#streetEventOverlay button', '#campaignSceneOverlay button'];
+      let clicked = false;
+      for (const selector of selectors) {
+        const target = page.locator(selector).filter({ visible: true }).last();
+        if (await target.count()) { await target.click(); clicked = true; break; }
+      }
+      if (!clicked) return res.status(409).json({ ok: false, error: 'Не найдено доступное действие диалога или события' });
+    }
     else if (type === 'releaseAll') { for (const pressed of pressedKeys) await page.keyboard.up(pressed).catch(() => {}); pressedKeys.clear(); }
     else return res.status(400).json({ ok: false, error: 'Unsupported or invalid action' });
     logAction(type, true, key || '');
