@@ -175,7 +175,7 @@ async function runStructuredQa() {
   agentState.totalSteps = 6;
   agentState.results = [];
   agentState.error = null;
-  agentState.errorBaseline = runtimeErrors.length;
+  agentState.errorBaseline = runtimeErrorCount;
   const checks = [];
   const add = (id, title, status, detail, evidence) => {
     checks.push({ id, title, status, detail, evidence: evidence || null, time: new Date().toISOString() });
