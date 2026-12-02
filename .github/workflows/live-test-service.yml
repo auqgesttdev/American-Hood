@@ -100,6 +100,20 @@ jobs:
           grep -q '"police-pursuit"' /tmp/ah-qa-report.json
           grep -q '"weather-switch"' /tmp/ah-qa-report.json
           grep -q '"player-damage"' /tmp/ah-qa-report.json
+          grep -q '"campaign-mission-30"' /tmp/ah-qa-report.json
+          grep -q '"house-loot-crates"' /tmp/ah-qa-report.json
+          grep -q '"fishing-minigame"' /tmp/ah-qa-report.json
+          grep -q '"wall-construction"' /tmp/ah-qa-report.json
+          grep -q '"throwable-weapons"' /tmp/ah-qa-report.json
+          grep -q '"phone-apps"' /tmp/ah-qa-report.json
+          grep -q '"emote-system"' /tmp/ah-qa-report.json
+          grep -q '"save-reload-persistence"' /tmp/ah-qa-report.json
+          grep -q '"mobile-touch-input"' /tmp/ah-qa-report.json
+          grep -q '"death-state"' /tmp/ah-qa-report.json
+          grep -q '"long-session-soak"' /tmp/ah-qa-report.json
+          jq -e '.coverage.campaign.discovered == 30 and .coverage.campaign.executed == 30' /tmp/ah-qa-report.json >/dev/null
+          jq -e '[.checks[] | select(.id | startswith("campaign-mission-")) | select(.status == "pass")] | length == 30' /tmp/ah-qa-report.json >/dev/null
+          jq -e '.summary.failed == 0 and .summary.total >= 50' /tmp/ah-qa-report.json >/dev/null
           grep -q '"partial-coverage"' /tmp/ah-qa-report.json
           jq -e '.reportDelivery.configured == false and (.reportDelivery.message | contains("GITHUB_REPORT_TOKEN"))' /tmp/ah-qa-status.json >/dev/null || { echo "QA report delivery status is missing or unexpected:"; cat /tmp/ah-qa-status.json; exit 1; }
           curl -fsS -u ci-viewer:ci-only-test-password-0123456789 http://127.0.0.1:10000/api/agent/vision/status | tee /tmp/ah-vision-status.json
