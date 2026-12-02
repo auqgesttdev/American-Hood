@@ -2515,19 +2515,20 @@
     var needed=[];
     for(var cy=minY;cy<=maxY;cy++)for(var cx=minX;cx<=maxX;cx++)needed.push({key:cx+':'+cy,d:Math.hypot((cx+.5)*size-(camera.x+W/2),(cy+.5)*size-(camera.y+H/2))});
     needed.sort(function(a,b){return a.d-b.d;});
-    var signature=needed.map(function(v){return v.key;}).join('|');
+    var signature=needed.map(function(v){return v.key;}).join('|'),changed=false;
     if(signature!==worldStreamState.signature){
       var keep=Object.create(null);
       for(var ni=0;ni<needed.length;ni++)if(worldStreamState.loaded[needed[ni].key])keep[needed[ni].key]=true;
-      worldStreamState.loaded=keep;worldStreamState.needed=needed;worldStreamState.signature=signature;
+      worldStreamState.loaded=keep;worldStreamState.needed=needed;worldStreamState.signature=signature;changed=true;
     }
     // Не больше трёх новых чанков за кадр: ближайшие к камере активируются первыми.
     var activated=0;
     for(var qi=0;qi<worldStreamState.needed.length&&activated<3;qi++){
       var item=worldStreamState.needed[qi];
       if(worldStreamState.loaded[item.key])continue;
-      worldStreamState.loaded[item.key]=true;activated++;
+      worldStreamState.loaded[item.key]=true;activated++;changed=true;
     }
+    if(!changed)return;
     var visible=Object.create(null);
     for(var ti=0;ti<WORLD_STREAM_TYPES.length;ti++)visible[WORLD_STREAM_TYPES[ti]]=[];
     for(var key in worldStreamState.loaded){
