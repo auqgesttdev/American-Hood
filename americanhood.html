@@ -1189,7 +1189,7 @@
 
   // ============ КОНСТАНТЫ ============
   var WORLD_W = 10000, WORLD_H = 10000;
-  var TRAFFIC_ROADS=[1800,3900,6100,8200], trafficCars=[], trafficPolice=[], gangNPCs=[], gangTerritories=[], civilianNPCs=[];
+  var TRAFFIC_ROADS=[1800,3900,6100,8200], trafficCars=[], trafficPolice=[], gangNPCs=[], gangTerritories=[], civilianNPCs=[],civilianStreamTimer=0;
   var campaignWaypoint=null,campaignTaxi=null,campaignTaxiBoardButton=null,campaignTaxiHudButton=null,campaignTaxiSkipHudButton=null,campaignTaxiFare=35,campaignTaxiSelecting=false,campaignCityEvent=null,campaignCityEventTimer=72,campaignPistolShopOpened=false;
   var GANGS=[{id:'red',name:'South Bloods',short:'BLOODS',color:'#d93636',dark:'#751d25'},{id:'blue',name:'West Kings',short:'KINGS',color:'#3988e8',dark:'#173e78'},{id:'yellow',name:'Golden Crew',short:'GOLDEN',color:'#e6c33b',dark:'#786019'}];
   var SPAWN_X = WORLD_W / 2, SPAWN_Y = WORLD_H / 2, SPAWN_SAFE_RADIUS = 230;
@@ -2437,12 +2437,12 @@
     var rand = mulberry32(seed);
     // Плотность объектов увеличена для карты 10000x10000 без перегруза мобильных устройств.
     lakes=[];var lakeCount=campaignActive()?0:2+Math.floor(rand()*2);for(var lgi=0;lgi<lakeCount;lgi++){var lx,ly,lrx=250+rand()*170,lry=190+rand()*140,ltries=0;do{lx=500+rand()*(WORLD_W-1000);ly=500+rand()*(WORLD_H-1000);ltries++;}while(ltries<100&&(Math.hypot(lx-SPAWN_X,ly-SPAWN_Y)<900||shops.some(function(sh){return Math.hypot(lx-sh.x,ly-sh.y)<650;})||lakes.some(function(old){return Math.hypot(lx-old.x,ly-old.y)<Math.max(lrx,lry)+Math.max(old.rx,old.ry)+450;})));if(ltries<100)lakes.push({x:lx,y:ly,rx:lrx,ry:lry,seed:Math.floor(rand()*10000)});}
-    var nBuildings = WORLD_W>10000?190+Math.floor(rand()*21):185+Math.floor(rand()*21);
-    var nTrees = campaignActive()?48+Math.floor(rand()*18):(WORLD_W>10000?650+Math.floor(rand()*80):520+Math.floor(rand()*70));
-    var nBushes = campaignActive()?55+Math.floor(rand()*20):(WORLD_W>10000?480+Math.floor(rand()*80):390+Math.floor(rand()*90));
-    var nGrasses = campaignActive()?0:3600 + Math.floor(rand() * 700);
-    var nFlowers = campaignActive()?0:1050 + Math.floor(rand() * 250);
-    var nRocks = campaignActive()?24+Math.floor(rand()*12):150 + Math.floor(rand() * 50);
+    var nBuildings = 360+Math.floor(rand()*61);
+    var nTrees = campaignActive()?220+Math.floor(rand()*61):(WORLD_W>10000?650+Math.floor(rand()*80):520+Math.floor(rand()*70));
+    var nBushes = campaignActive()?220+Math.floor(rand()*61):(WORLD_W>10000?480+Math.floor(rand()*80):390+Math.floor(rand()*90));
+    var nGrasses = campaignActive()?1100+Math.floor(rand()*401):3600 + Math.floor(rand() * 700);
+    var nFlowers = campaignActive()?320+Math.floor(rand()*101):1050 + Math.floor(rand() * 250);
+    var nRocks = campaignActive()?75+Math.floor(rand()*31):150 + Math.floor(rand() * 50);
     var nChests = 0; // Старые сундуки отключены до появления новой системы наград.
     var nMedkits = 28 + Math.floor(rand() * 8);
     var nEnemies = 72 + Math.floor(rand() * 20);
@@ -2454,7 +2454,7 @@
     }
     buildings = [];
     var tries = 0;
-    while (buildings.length < nBuildings && tries < 500) {
+    while (buildings.length < nBuildings && tries < 1200) {
       tries++;
       var bw = 105 + rand() * 115, bh = 95 + rand() * 105;
       var bx = 650 + rand() * (WORLD_W - bw - 1300);
@@ -2598,8 +2598,9 @@
     playerWalls = [];
   }
   function initGangWorld(){
-    gangNPCs=[];gangTerritories=[];if(isCoopMode||WORLD_W<12000)return;
-    var defs=[{id:'red',x:700,y:700,w:3900,h:3900},{id:'blue',x:5050,y:700,w:3900,h:3900},{id:'yellow',x:9400,y:700,w:3900,h:3900}];
+    gangNPCs=[];gangTerritories=[];if(isCoopMode||WORLD_W<3000||WORLD_H<3000)return;
+    var margin=450,stripW=(WORLD_W-margin*2)/3,territoryH=WORLD_H-margin*2;
+    var defs=[{id:'red',x:margin,y:margin,w:stripW,h:territoryH},{id:'blue',x:margin+stripW,y:margin,w:stripW,h:territoryH},{id:'yellow',x:margin+stripW*2,y:margin,w:stripW,h:territoryH}];
     var saved=null;try{saved=JSON.parse(localStorage.getItem('ahSingleGangTerritories')||'null');}catch(e){}
     defs.forEach(function(d,i){var old=Array.isArray(saved)?saved.find(function(v){return v.id===d.id;}):null;gangTerritories.push({id:d.id,x:d.x,y:d.y,w:d.w,h:d.h,ownerId:old&&GANGS.some(function(g){return g.id===old.ownerId;})?old.ownerId:d.id,capturePoints:0});});
     gangTerritories.forEach(function(t){for(var n=0;n<18;n++){var x=t.x+150+Math.random()*(t.w-300),y=t.y+150+Math.random()*(t.h-300),tries=0;while(tries++<60&&(collidesWithBuilding(x,y,25)||isInLake(x,y,25))){x=t.x+150+Math.random()*(t.w-300);y=t.y+150+Math.random()*(t.h-300);}if(tries<60)gangNPCs.push({id:t.id+'-'+n,gangId:t.id,territoryId:t.id,x:x,y:y,homeX:x,homeY:y,r:13,hp:45,dir:Math.random()*Math.PI*2,moving:false,moveTimer:Math.random()*3,shootTimer:Date.now()+Math.random()*1500,respawnAt:0,isLeader:n===0,aggro:false});}});
@@ -2614,11 +2615,17 @@
       {body:'#8f5d43',accent:'#5b7655',pants:'#282d32',hairColor:'#171717',hairStyle:'curly',hat:'cap',accessory:'none'},
       {body:'#d3a27c',accent:'#a84d42',pants:'#3d3945',hairColor:'#5a4737',hairStyle:'bald',hat:'none',accessory:'shades'},
       {body:'#b77e5d',accent:'#d1d2cb',pants:'#344d69',hairColor:'#211c1a',hairStyle:'spiky',hat:'none',accessory:'none'},
-      {body:'#edc49e',accent:'#765b91',pants:'#353535',hairColor:'#6b4c32',hairStyle:'ponytail',hat:'none',accessory:'none'}
+      {body:'#edc49e',accent:'#765b91',pants:'#353535',hairColor:'#6b4c32',hairStyle:'ponytail',hat:'none',accessory:'none'},
+      {body:'#a96f51',accent:'#343b4d',pants:'#171d27',hairColor:'#171717',hairStyle:'mohawk',hat:'none',accessory:'chain'},
+      {body:'#d7aa83',accent:'#9a493d',pants:'#55504a',hairColor:'#7a4b2d',hairStyle:'bob',hat:'beanie',accessory:'scarf'},
+      {body:'#754b39',accent:'#d0b35d',pants:'#292d35',hairColor:'#211b18',hairStyle:'curly',hat:'cap',accessory:'headphones'},
+      {body:'#e5bd9b',accent:'#3c596b',pants:'#303d50',hairColor:'#9b7145',hairStyle:'fringe',hat:'none',accessory:'glasses'},
+      {body:'#b9825c',accent:'#777b83',pants:'#24272c',hairColor:'#25201e',hairStyle:'short',hat:'hood',accessory:'respirator'},
+      {body:'#c99573',accent:'#59764b',pants:'#3c3b32',hairColor:'#3c2b22',hairStyle:'long',hat:'panama',accessory:'earring'}
     ];
     var attempts=0;
-    while(civilianNPCs.length<100&&attempts<1800){
-      attempts++;var x,y;if(civilianNPCs.length<72){var crowdAngle=Math.random()*Math.PI*2,crowdRadius=340+Math.random()*1450;x=Math.max(250,Math.min(WORLD_W-250,player.x+Math.cos(crowdAngle)*crowdRadius));y=Math.max(250,Math.min(WORLD_H-250,player.y+Math.sin(crowdAngle)*crowdRadius));}else{x=250+Math.random()*(WORLD_W-500);y=250+Math.random()*(WORLD_H-500);}
+    while(civilianNPCs.length<140&&attempts<2600){
+      attempts++;var crowdAngle=Math.random()*Math.PI*2,crowdRadius=420+Math.random()*1650,x=Math.max(250,Math.min(WORLD_W-250,player.x+Math.cos(crowdAngle)*crowdRadius)),y=Math.max(250,Math.min(WORLD_H-250,player.y+Math.sin(crowdAngle)*crowdRadius));
       if(collidesWithBuilding(x,y,34)||isInLake(x,y,34)||Math.hypot(x-SPAWN_X,y-SPAWN_Y)<380)continue;
       var nearRoad=TRAFFIC_ROADS.some(function(v){return Math.abs(x-v)<180||Math.abs(y-v)<180;});
       if(!nearRoad&&Math.random()<.78)continue;
@@ -2714,6 +2721,7 @@ function drawCityLife(){if(isCoopMode)return;for(var i=0;i<cityVendors.length;i+
   function updateCivilianTalkButton(){if(isCoopMode||currentScreen!=='game'){if(civilianTalkButton)civilianTalkButton.style.display='none';return;}var c=nearestCivilian(105);if(!civilianTalkButton){civilianTalkButton=document.createElement('button');civilianTalkButton.type='button';civilianTalkButton.id='civilianTalkButton';civilianTalkButton.textContent='🗣️ Поговорить';civilianTalkButton.style.cssText='display:none;position:absolute;right:14px;bottom:218px;z-index:48;padding:12px 15px;border:2px solid #e8d09a;border-radius:13px;background:linear-gradient(145deg,#e8c56d,#a9782e);color:#17130b;font-weight:900;font-size:13px;box-shadow:0 4px 14px #0009;touch-action:manipulation';civilianTalkButton.addEventListener('pointerdown',function(e){e.preventDefault();var near=nearestCivilian(115);if(near)talkToCivilian(near);});(gameContainer||document.body).appendChild(civilianTalkButton);}civilianTalkButton.style.display=c&&!streetEventBusy?'block':'none';if(c)civilianTalkButton.textContent='🗣️ '+c.name.split(' ')[0];}
   function updateCivilianNPCs(dt){
     if(isCoopMode||!civilianNPCs.length)return;
+    civilianStreamTimer-=dt;if(civilianStreamTimer<=0){civilianStreamTimer=1.25;for(var streamI=0;streamI<civilianNPCs.length;streamI++){var streamC=civilianNPCs[streamI];if(Math.hypot(streamC.x-player.x,streamC.y-player.y)<2350)continue;var placed=false;for(var streamTry=0;streamTry<36&&!placed;streamTry++){var streamA=Math.random()*Math.PI*2,streamR=520+Math.random()*1450,streamX=Math.max(220,Math.min(WORLD_W-220,player.x+Math.cos(streamA)*streamR)),streamY=Math.max(220,Math.min(WORLD_H-220,player.y+Math.sin(streamA)*streamR));if(collidesWithBuilding(streamX,streamY,32)||isInLake(streamX,streamY,32))continue;var crowded=false;for(var streamJ=0;streamJ<civilianNPCs.length;streamJ++){var streamOther=civilianNPCs[streamJ];if(streamOther!==streamC&&!streamOther.dead&&Math.hypot(streamOther.x-streamX,streamOther.y-streamY)<58){crowded=true;break;}}if(crowded)continue;streamC.x=streamC.homeX=streamX;streamC.y=streamC.homeY=streamY;streamC.dead=false;streamC.hp=75;streamC.panic=0;streamC.crossing=null;streamC.behavior=0;streamC.moveTimer=1+Math.random()*4;streamC.behaviorTimer=8+Math.random()*20;streamC.moving=false;placed=true;}}}
     var threat=player.hp>0&&(player.hasRifle||inventory.selected===0||inventory.selected===1||playerOpenedFire);
     for(var i=0;i<civilianNPCs.length;i++){
       var c=civilianNPCs[i];if(c.dead)continue;var dx=player.x-c.x,dy=player.y-c.y,d=Math.hypot(dx,dy);
@@ -4138,8 +4146,8 @@ function updateRareStreetEvents(dt){if(isCoopMode||currentScreen!=='game'||playe
     }
     if(!isCoopMode&&gangTerritories.length){ctx.save();for(var gti=0;gti<gangTerritories.length;gti++){var gt=gangTerritories[gti],gcol=(GANGS.find(function(g){return g.id===gt.ownerId;})||GANGS[0]).color;if(!inView(gt.x+gt.w/2,gt.y+gt.h/2,Math.max(gt.w,gt.h)/2))continue;ctx.fillStyle=gcol+'12';ctx.fillRect(gt.x,gt.y,gt.w,gt.h);ctx.strokeStyle=gcol;ctx.lineWidth=7;ctx.setLineDash([26,18]);ctx.strokeRect(gt.x,gt.y,gt.w,gt.h);ctx.setLineDash([]);ctx.fillStyle=gcol;ctx.font='bold 34px sans-serif';ctx.textAlign='center';ctx.globalAlpha=.72;ctx.fillText((GANGS.find(function(g){return g.id===gt.ownerId;})||GANGS[0]).name,gt.x+gt.w/2,gt.y+42);ctx.globalAlpha=1;}ctx.restore();}
     if(!isCoopMode){ctx.save();[{p:HOSPITAL_POINT,e:'✚',t:'БОЛЬНИЦА',c:'#62df9b'},{p:POLICE_STATION_POINT,e:'🚔',t:'ПОЛИЦЕЙСКИЙ УЧАСТОК',c:'#76baff'}].forEach(function(v){if(!inView(v.p.x,v.p.y,110))return;ctx.fillStyle='#111d';ctx.fillRect(v.p.x-76,v.p.y-43,152,78);ctx.strokeStyle=v.c;ctx.lineWidth=3;ctx.strokeRect(v.p.x-76,v.p.y-43,152,78);ctx.fillStyle=v.c;ctx.font='bold 25px sans-serif';ctx.textAlign='center';ctx.fillText(v.e,v.p.x,v.p.y-7);ctx.font='bold 10px sans-serif';ctx.fillText(v.t,v.p.x,v.p.y+19);});ctx.restore();}
-    for(var cvi=0;cvi<civilianNPCs.length;cvi++){var cvn=civilianNPCs[cvi];if(!inView(cvn.x,cvn.y,45))continue;if(cvn.dead)continue;drawHumanSprite(cvn.x,cvn.y+HUMAN_FOOT_OFFSET,cvn.dir,cvn.look,.88,cvn.moving,null,false,0);if(cvn.armed){ctx.font='13px sans-serif';ctx.textAlign='center';ctx.fillText('🔫',cvn.x,cvn.y-31);ctx.textAlign='left';}if(cvn.panic>0&&Math.floor(Date.now()/350)%2===0){ctx.fillStyle='#fff0d0';ctx.font='bold 13px sans-serif';ctx.textAlign='center';ctx.fillText('!',cvn.x,cvn.y-31);ctx.textAlign='left';}else if(cvn.behavior===2){ctx.font='12px sans-serif';ctx.textAlign='center';ctx.fillText('📱',cvn.x,cvn.y-29);ctx.textAlign='left';}else if(cvn.behavior===3&&Math.floor(Date.now()/550)%2===0){ctx.font='12px sans-serif';ctx.textAlign='center';ctx.fillText('💬',cvn.x,cvn.y-29);ctx.textAlign='left';}else if(cvn.behavior===4||Math.hypot(cvn.x-player.x,cvn.y-player.y)<80){ctx.font='12px sans-serif';ctx.textAlign='center';ctx.fillText('…',cvn.x,cvn.y-29);ctx.textAlign='left';}}
-    for(var gni=0;gni<gangNPCs.length;gni++){var gn=gangNPCs[gni];if(gn.hp<=0||!inView(gn.x,gn.y,60))continue;var gg=GANGS.find(function(g){return g.id===gn.gangId;})||GANGS[0];var gskin={body:'#b9825c',outline:'#33251f',accent:gg.color,pants:'#24282b',hairColor:'#211c1a',hairStyle:'short',eyeColor:'#fff',hat:'none',accessory:'none'};gskin.pants=gn.gangId==='blue'?'#172d4b':gn.gangId==='yellow'?'#4b4124':'#292a2c';gskin.hat=gn.gangId==='blue'?'cap':'none';gskin.accessory=gn.gangId==='red'?'bandana':gn.gangId==='yellow'?'shades':'none';drawHumanSprite(gn.x,gn.y+HUMAN_FOOT_OFFSET,gn.dir,gskin,.92,gn.moving,null,false,0);drawGangInsignia(gn.x,gn.y,gn.gangId);ctx.fillStyle='#050505';ctx.fillRect(gn.x-14,gn.y-38,28,4);ctx.fillStyle=gg.color;ctx.fillRect(gn.x-14,gn.y-38,28*Math.max(0,gn.hp)/45,4);if(gn.isLeader){ctx.fillStyle='#fff';ctx.strokeStyle='#000';ctx.lineWidth=3;ctx.font='bold 11px sans-serif';ctx.textAlign='center';ctx.strokeText(gg.short+' · БОСС',gn.x,gn.y-47);ctx.fillText(gg.short+' · БОСС',gn.x,gn.y-47);ctx.textAlign='left';}}
+    for(var cvi=0;cvi<civilianNPCs.length;cvi++){var cvn=civilianNPCs[cvi];if(!inView(cvn.x,cvn.y,45))continue;if(cvn.dead)continue;drawHumanSprite(cvn.x,cvn.y+HUMAN_FOOT_OFFSET,cvn.dir,cvn.look,1.08,cvn.moving,null,false,0);if(cvn.armed){ctx.font='13px sans-serif';ctx.textAlign='center';ctx.fillText('🔫',cvn.x,cvn.y-31);ctx.textAlign='left';}if(cvn.panic>0&&Math.floor(Date.now()/350)%2===0){ctx.fillStyle='#fff0d0';ctx.font='bold 13px sans-serif';ctx.textAlign='center';ctx.fillText('!',cvn.x,cvn.y-31);ctx.textAlign='left';}else if(cvn.behavior===2){ctx.font='12px sans-serif';ctx.textAlign='center';ctx.fillText('📱',cvn.x,cvn.y-29);ctx.textAlign='left';}else if(cvn.behavior===3&&Math.floor(Date.now()/550)%2===0){ctx.font='12px sans-serif';ctx.textAlign='center';ctx.fillText('💬',cvn.x,cvn.y-29);ctx.textAlign='left';}else if(cvn.behavior===4||Math.hypot(cvn.x-player.x,cvn.y-player.y)<80){ctx.font='12px sans-serif';ctx.textAlign='center';ctx.fillText('…',cvn.x,cvn.y-29);ctx.textAlign='left';}}
+    for(var gni=0;gni<gangNPCs.length;gni++){var gn=gangNPCs[gni];if(gn.hp<=0||!inView(gn.x,gn.y,60))continue;var gg=GANGS.find(function(g){return g.id===gn.gangId;})||GANGS[0];var gskin={body:'#b9825c',outline:'#33251f',accent:gg.color,pants:'#24282b',hairColor:'#211c1a',hairStyle:'short',eyeColor:'#fff',hat:'none',accessory:'none'};gskin.pants=gn.gangId==='blue'?'#172d4b':gn.gangId==='yellow'?'#4b4124':'#292a2c';gskin.hat=gn.gangId==='blue'?'cap':'none';gskin.accessory=gn.gangId==='red'?'bandana':gn.gangId==='yellow'?'shades':'none';drawHumanSprite(gn.x,gn.y+HUMAN_FOOT_OFFSET,gn.dir,gskin,1.12,gn.moving,null,false,0);drawGangInsignia(gn.x,gn.y,gn.gangId);ctx.fillStyle='#050505';ctx.fillRect(gn.x-14,gn.y-38,28,4);ctx.fillStyle=gg.color;ctx.fillRect(gn.x-14,gn.y-38,28*Math.max(0,gn.hp)/45,4);if(gn.isLeader){ctx.fillStyle='#fff';ctx.strokeStyle='#000';ctx.lineWidth=3;ctx.font='bold 11px sans-serif';ctx.textAlign='center';ctx.strokeText(gg.short+' · БОСС',gn.x,gn.y-47);ctx.fillText(gg.short+' · БОСС',gn.x,gn.y-47);ctx.textAlign='left';}}
     for(var ebi=0;ebi<enemyBullets.length;ebi++){var ebp=enemyBullets[ebi];ctx.fillStyle='#ff5a4f';ctx.beginPath();ctx.arc(ebp.x,ebp.y,ebp.r,0,Math.PI*2);ctx.fill();}
     for (var i = 0; i < bullets.length; i++) {
       var b = bullets[i];
