@@ -5117,18 +5117,19 @@ function updateRareStreetEvents(dt){if(isCoopMode||currentScreen!=='game'||playe
       function count(v) { return Array.isArray(v) ? v.length : 0; }
       function sample(list, limit) {
         return (Array.isArray(list) ? list : []).slice(0, limit || 18).map(function (v) {
-          return {
-            id: Number.isFinite(v._qaId) ? v._qaId : null,
-            moveDelta: Number.isFinite(v._qaMoveDelta) ? v._qaMoveDelta : null,
-            updatedAt: Number.isFinite(v._qaUpdatedAt) ? v._qaUpdatedAt : null,
-            x: Number.isFinite(v.x) ? Math.round(v.x) : null,
-            y: Number.isFinite(v.y) ? Math.round(v.y) : null,
-            speed: Number.isFinite(v.speed) ? Math.round(v.speed * 10) / 10 : null,
-            axis: v.axis || null,
-            mode: v.mode || null,
-            hp: Number.isFinite(v.hp) ? Math.round(v.hp) : null
-          };
+          return {id:Number.isFinite(v._qaId)?v._qaId:(v.id==null?null:String(v.id)),
+            name:String(v.nickname||v.name||v.label||'').slice(0,60),type:v.type||v.kind||null,
+            state:v.state||v.mode||null,moveDelta:Number.isFinite(v._qaMoveDelta)?v._qaMoveDelta:null,
+            updatedAt:Number.isFinite(v._qaUpdatedAt)?v._qaUpdatedAt:null,
+            x:Number.isFinite(v.x)?Math.round(v.x):null,y:Number.isFinite(v.y)?Math.round(v.y):null,
+            speed:Number.isFinite(v.speed)?Math.round(v.speed*10)/10:null,axis:v.axis||null,
+            hp:Number.isFinite(v.hp)?Math.round(v.hp):null,boss:!!v.isBoss};
         });
+      }
+      function nearby(list,limit){
+        return (Array.isArray(list)?list:[]).filter(function(v){return Number.isFinite(v.x)&&Number.isFinite(v.y)&&Math.hypot(v.x-player.x,v.y-player.y)<850;})
+          .slice(0,limit||10).map(function(v){return{name:String(v.nickname||v.name||v.label||v.type||'Объект').slice(0,60),
+            x:Math.round(v.x),y:Math.round(v.y),hp:Number.isFinite(v.hp)?Math.round(v.hp):null,state:v.state||v.mode||null,boss:!!v.isBoss};});
       }
       return {
         screen: currentScreen,
@@ -5138,6 +5139,10 @@ function updateRareStreetEvents(dt){if(isCoopMode||currentScreen!=='game'||playe
         movementBlockReason: fishingGame ? 'fishing' : player.danceUntil > Date.now() ? 'dance' : (yetiStory && yetiStory.dialog) ? 'yeti-dialogue' : campaignSceneActive ? 'campaign-dialogue' : (campaignTaxi && campaignTaxi.state === 'driving') ? 'taxi-ride' : '',
         campaignActive: !!singleCampaignActive,
         campaign: { missionIndex: campaignMissionIndex, missionCount: CAMPAIGN_MISSIONS.length, missionName: currentCampaignMission() ? currentCampaignMission().name : 'Завершена' },
+        mission: (function(){var m=currentCampaignMission(),p=m?getCampaignMissionMapPoint(m):null;return m?{name:m.name||'',type:m.type||'',description:m.desc||'',objective:campaignHint(),target:p?{x:Math.round(p.x),y:Math.round(p.y),radius:Number(m.r)||180}:null,need:Number(m.need)||0,reward:Number(m.reward)||0,stage:campaignOps&&campaignOps.stage||0,wave:campaignOps&&campaignOps.wave||0,clues:campaignOps&&campaignOps.clues?campaignOps.clues.filter(Boolean).length:0}:null;})(),
+        shops: (Array.isArray(shops)?shops:[]).map(function(s){return{id:s.id||'',name:s.name||'',x:Math.round(s.x),y:Math.round(s.y)};}),
+        nearby: {civilians:nearby(civilianNPCs,8),gangs:nearby(gangNPCs,6),enemies:nearby(enemies,8),traffic:nearby(trafficCars,8)},
+        visibleUi: Array.from(document.querySelectorAll('button')).filter(function(b){var r=b.getBoundingClientRect(),s=getComputedStyle(b);return r.width>0&&r.height>0&&s.display!=='none'&&s.visibility!=='hidden';}).slice(0,24).map(function(b){return String(b.innerText||b.getAttribute('aria-label')||'').trim().replace(/\s+/g,' ').slice(0,70);}).filter(Boolean),
         city: { streetProps: count(cityStreetProps), litter: count(cityLitter), parkedCars: count(cityParkedCars) },
         wanted: { level: wantedLevel, arrestProgress: Math.round(arrestProgress * 10) / 10 },
         coop: !!isCoopMode,

@@ -390,30 +390,34 @@ app.post('/api/agent/vision/run', async (req, res) => {
   if (agentState.running) return res.status(409).json({ ok: false, error: 'Agent is already running' });
   agentState.running = true;
   agentState.stopRequested = false;
-  agentState.mode = 'vision';
+  agentState.mode = 'autonomous-play';
   agentState.startedAt = new Date().toISOString();
   agentState.finishedAt = null;
-  agentState.scenario = 'ИИ анализирует кадры и управляет одиночной игрой';
+  agentState.scenario = 'Автономное исследование одиночной кампании';
   agentState.currentStep = 'Подготовка';
   agentState.stepIndex = 0;
-  agentState.totalSteps = 10;
+  agentState.totalSteps = 20;
   agentState.results = [];
   agentState.error = null;
   agentState.lastDecision = null;
   agentState.modelCalls = 0;
   agentState.directionHistory = [];
+  agentState.possibleBugs = [];
+  agentState.timeline = [];
   agentState.errorBaseline = runtimeErrorCount;
+  res.status(202).json({ ok: true, message: 'Автономное исследование запущено', steps: 20 });
   try {
     const active = await page.locator('#gameContainer').evaluate(el => el.classList.contains('playing')).catch(() => false);
     if (!active) {
       await page.locator('#playBtn').click();
       await page.waitForTimeout(1500);
     }
-    for (let i = 1; i <= 10; i++) {
+    for (let i = 1; i <= 20; i++) {
       if (agentState.stopRequested) break;
       agentState.stepIndex = i;
-      agentState.currentStep = 'ИИ смотрит на экран · шаг ' + i + '/10';
-      const shot = await page.screenshot({ type: 'jpeg', quality: 55 });
+      agentState.currentStep = 'Автономный агент изучает игру · шаг ' + i + '/20';
+      const before = await readGameSnapshot();
+      const shot = await page.screenshot({ type: 'jpeg', quality: 72 });
       const apiController = new AbortController();
       agentState.controller = apiController;
       const apiTimeout = setTimeout(() => apiController.abort(), 45000);
@@ -428,9 +432,9 @@ app.post('/api/agent/vision/run', async (req, res) => {
           input: [{
             role: 'user',
             content: [
-              { type: 'input_text', text: 'Ты — QA-игрок American Hood. Исследуй игру системно, а не ходи бесконечно в одну сторону. Используй и скриншот, и приложенный снимок диагностического состояния. Сначала разбирай видимые диалоги: если они открыты, нажми E или мышью через доступный игровой интерфейс (из клавиш разрешены только e,f,space,w,a,s,d); не пытайся двигаться, пока движение заблокировано сюжетом. Для исследования перемещения чередуй направления: w, a, s, d, затем диагональные комбинации не поддерживаются — выбирай одну клавишу за шаг. Не выбирай одно и то же направление более двух шагов подряд; после каждого перемещения оцени изменение координат и выбирай направление к свободной видимой области. Если игрок упёрся в стену/здание — смени направление. Исследуй NPC, транспорт, объекты и интерфейс, не зацикливайся на движении. Ответь только JSON: {"observation":"что видно","possible_bugs":["только заметные дефекты"],"action":"press|hold|wait|stop","key":"w|a|s|d|e|f|space","duration_ms":600,"reason":"почему"}. Доступны только клавиши w,a,s,d,e,f,space. hold 250–900 мс, press один раз, wait 300–800 мс, stop завершает. Не используй кооператив, покупки, сбросы или удаление. Не выдумывай ошибки; подозрение отмечай только если дефект виден или повторяется.' },
-              { type: 'input_text', text: 'Диагностика: ' + JSON.stringify(await readGameSnapshot()) + '\nПоследние действия: ' + JSON.stringify(agentState.results.slice(0, 5).map(x => x.step + ': ' + x.detail)) },
-              { type: 'input_image', image_url: 'data:image/jpeg;base64,' + shot.toString('base64'), detail: 'low' }
+              { type: 'input_text', text: 'Ты — автономный QA-игрок American Hood. Исследуй одиночную кампанию и город. Используй скриншот и диагностику: мировые координаты игрока, цель и тип миссии, подсказку, ближайших NPC/врагов/машины, магазины и видимые кнопки. Сначала разбирай видимые диалоги: если они открыты, нажми E или мышью через доступный игровой интерфейс (из клавиш разрешены только e,f,space,w,a,s,d); не пытайся двигаться, пока движение заблокировано сюжетом. В мире W уменьшает Y, S увеличивает Y, A уменьшает X, D увеличивает X. Сверяй координаты игрока и цели миссии и двигайся к цели. Если координаты не меняются после двух попыток, обходи препятствие. Не выбирай одно направление более двух шагов подряд. Если игрок упёрся в стену/здание — смени направление. Следуй цели миссии, взаимодействуй E, исследуй NPC, транспорт, магазины и здания. Не зацикливайся на движении; не стреляй без причины. Ответь только JSON: {"observation":"что видно","possible_bugs":["только заметные дефекты"],"action":"press|hold|wait|click|stop","x":640,"y":400,"key":"w|a|s|d|e|f|space","duration_ms":600,"reason":"почему"}. Доступны только клавиши w,a,s,d,e,f,space. hold 250–900 мс, press один раз, wait 300–800 мс, stop завершает. Не включай кооператив, не открывай админку, не сбрасывай сохранения и не удаляй прогресс. Не выдумывай ошибки; подозрение отмечай только если дефект виден или повторяется.' },
+              { type: 'input_text', text: 'Диагностика: ' + JSON.stringify(before) + '\nПоследние действия: ' + JSON.stringify(agentState.results.slice(0, 5).map(x => x.step + ': ' + x.detail)) },
+              { type: 'input_image', image_url: 'data:image/jpeg;base64,' + shot.toString('base64'), detail: 'high' }
             ]
           }]
         })
@@ -447,7 +451,7 @@ app.post('/api/agent/vision/run', async (req, res) => {
       agentState.modelCalls++;
       const bugs = Array.isArray(decision.possible_bugs) ? decision.possible_bugs.slice(0, 4).map(x => String(x).slice(0, 250)) : [];
       agentState.lastDecision = { observation: String(decision.observation || '').slice(0, 400), action: decision.action, key: decision.key || '', possible_bugs: bugs, reason: String(decision.reason || '').slice(0, 250) };
-      for (const bug of bugs) agentState.results.unshift({ time: new Date().toISOString(), step: 'Подозрение на визуальный баг', ok: false, detail: bug });
+      for (const bug of bugs) { agentState.possibleBugs.push(bug); agentState.results.unshift({ time: new Date().toISOString(), step: 'Подозрение на визуальный баг', ok: false, detail: bug }); }
       const action = decision.action;
       let key = String(decision.key || '').toLowerCase();
       // Hard guard against the vision model getting stuck walking in one direction.
@@ -462,7 +466,8 @@ app.post('/api/agent/vision/run', async (req, res) => {
         if (history.length > 6) history.shift();
       }
       if (action === 'stop') break;
-      if (action === 'wait') await agentWait(Math.max(300, Math.min(1000, Number(decision.duration_ms) || 500)));
+      if (action === 'click' && Number.isFinite(Number(decision.x)) && Number.isFinite(Number(decision.y))) await page.mouse.click(Math.max(0,Math.min(1279,Number(decision.x))),Math.max(0,Math.min(799,Number(decision.y))));
+      else if (action === 'wait') await agentWait(Math.max(300, Math.min(1000, Number(decision.duration_ms) || 500)));
       else if (action === 'press' || action === 'hold') {
         const keyMap = { w: 'w', a: 'a', s: 's', d: 'd', e: 'e', f: 'f', space: 'Space' };
         if (!keyMap[key]) throw new Error('ИИ предложил запрещённую клавишу: ' + key);
@@ -475,7 +480,10 @@ app.post('/api/agent/vision/run', async (req, res) => {
           pressedKeys.delete(keyMap[key]);
         }
       } else throw new Error('ИИ предложил неизвестное действие: ' + action);
-      agentState.results.unshift({ time: new Date().toISOString(), step: 'ИИ: ' + action + (key ? ' [' + key + ']' : ''), ok: true, detail: String(decision.observation || decision.reason || '').slice(0, 200) });
+      const after = await readGameSnapshot().catch(() => null);
+      const stepResult = { time: new Date().toISOString(), step: 'ИИ: ' + action + (key ? ' [' + key + ']' : ''), ok: true, detail: String(decision.observation || decision.reason || '').slice(0, 200), missionBefore: before?.campaign?.missionIndex, missionAfter: after?.campaign?.missionIndex, playerBefore: before?.player, playerAfter: after?.player };
+      agentState.timeline.push(stepResult);
+      agentState.results.unshift(stepResult);
       if (agentState.results.length > 40) agentState.results.length = 40;
       logAction('Vision AI step ' + i, true, action + (key ? ' ' + key : ''));
       await agentWait(300);
@@ -485,10 +493,11 @@ app.post('/api/agent/vision/run', async (req, res) => {
     agentState.lastScreenshot = await page.screenshot({ type: 'jpeg', quality: 65 });
     const newErrors = Math.max(0, runtimeErrorCount - (agentState.errorBaseline || 0));
     agentState.results.unshift({ time: new Date().toISOString(), step: 'Проверка ошибок браузера', ok: newErrors === 0, detail: 'Новых ошибок за этот запуск: ' + newErrors });
-    agentState.currentStep = agentState.stopRequested ? 'Остановлено пользователем' : 'ИИ завершил 10 шагов';
+    agentState.currentStep = agentState.stopRequested ? 'Остановлено пользователем' : 'Автономное исследование завершено';
   } catch (error) {
     agentState.error = error.message;
-    agentState.currentStep = 'Ошибка визуального ИИ';
+    agentState.lastReport = { schemaVersion: 2, project: 'American Hood', generatedAt: new Date().toISOString(), verdict: 'test-error', error: error.message, timeline: agentState.timeline };
+    agentState.currentStep = 'Ошибка автономного ИИ';
     agentState.results.unshift({ time: new Date().toISOString(), step: 'Сбой ИИ', ok: false, detail: error.message });
     logAction('Vision AI', false, error.message);
   } finally {
@@ -497,7 +506,7 @@ app.post('/api/agent/vision/run', async (req, res) => {
     agentState.running = false;
     agentState.finishedAt = new Date().toISOString();
   }
-  res.json({ ok: !agentState.error, report: agentState.results, error: agentState.error });
+  // Запрос уже получил 202; прогресс и итоговый отчёт читаются через API статуса.
 });
 
 
