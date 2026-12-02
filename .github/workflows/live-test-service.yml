@@ -66,6 +66,11 @@ jobs:
             sleep 2
           done
           grep -q '"step":"Итоговая проверка"' /tmp/ah-agent.json
+          curl -fsS -u ci-viewer:ci-only-test-password-0123456789 http://127.0.0.1:10000/api/agent/vision/status | tee /tmp/ah-vision-status.json
+          grep -q '"configured":false' /tmp/ah-vision-status.json
+          code=$(curl -sS -u ci-viewer:ci-only-test-password-0123456789 -H 'Content-Type: application/json' -d '{}' -o /tmp/ah-vision-disabled.json -w '%{http_code}' http://127.0.0.1:10000/api/agent/vision/run)
+          test "$code" = "503"
+          grep -q 'OPENAI_API_KEY' /tmp/ah-vision-disabled.json
       - name: Print service logs on failure
         if: failure()
         run: docker logs ah-live-test
