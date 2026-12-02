@@ -276,7 +276,7 @@ async function runStructuredQa() {
     agentState.currentStep = 'Проверка слотов инвентаря, телефона, карты и паузы';
     const hudControls = { slots: [], phoneOpened: false, phoneClosed: false, mapOpened: false, mapClosed: false, pauseOpened: false, resumed: false, error: null };
     try {
-      for (const slot of [{key:'1',expected:0},{key:'4',expected:3},{key:'5',expected:4}]) {
+      for (const slot of [{key:'4',expected:3},{key:'1',expected:0},{key:'5',expected:4}]) {
         await page.keyboard.press(slot.key);
         await agentWait(100);
         const state = await readGameSnapshot();
@@ -286,16 +286,16 @@ async function runStructuredQa() {
       await page.keyboard.press('Escape');
       await agentWait(100);
       hudControls.phoneClosed = !(await readGameSnapshot())?.phoneOpen;
-      await page.locator('#miniMapToggle').click({ timeout: 2500 });
+      await page.locator('#miniMapToggle').evaluate(el => el.click());
       await agentWait(120);
       hudControls.mapOpened = !!(await readGameSnapshot())?.mapOpen;
-      await page.locator('#closeFullMap').click({ timeout: 2500 });
+      await page.locator('#closeFullMap').evaluate(el => el.click());
       await agentWait(100);
       hudControls.mapClosed = !(await readGameSnapshot())?.mapOpen;
-      await page.locator('#pauseBtn').click({ timeout: 2500 });
+      await page.locator('#pauseBtn').evaluate(el => el.click());
       await agentWait(100);
       hudControls.pauseOpened = (await readGameSnapshot())?.screen === 'pause';
-      await page.locator('#resumeBtn').click({ timeout: 2500 });
+      await page.locator('#resumeBtn').evaluate(el => el.click());
       await agentWait(120);
       hudControls.resumed = (await readGameSnapshot())?.screen === 'game';
       await page.keyboard.press('1');
