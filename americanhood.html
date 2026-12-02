@@ -2739,8 +2739,8 @@ function drawCityLife(){if(isCoopMode)return;for(var i=0;i<cityVendors.length;i+
         c.dir=Math.atan2((Math.random()-.5)*100,(Math.random()-.5)*100);c.moving=true;
       }
       if(c.moving){
-        var nx=c.x+Math.cos(c.dir)*19*dt,ny=c.y+Math.sin(c.dir)*19*dt;
-        if(Math.hypot(nx-c.homeX,ny-c.homeY)>115||collidesWithBuilding(nx,ny,10)){c.dir+=Math.PI*(.55+Math.random()*.4);c.moving=false;}
+        var nx=c.x+Math.cos(c.dir)*19*dt,ny=c.y+Math.sin(c.dir)*19*dt;var roadEdge=TRAFFIC_ROADS.some(function(v){return ((c.x-v)*(nx-v)<0&&Math.abs(c.y-v)<105)||((c.y-v)*(ny-v)<0&&Math.abs(c.x-v)<105);});
+        if(Math.hypot(nx-c.homeX,ny-c.homeY)>115||collidesWithBuilding(nx,ny,10)||roadEdge){c.dir+=Math.PI*(.55+Math.random()*.4);c.moving=false;}
         else{c.x=nx;c.y=ny;}
       }
       if(d<230&&c.reactTimer<=0){c.reactTimer=2+Math.random()*3;if(!threat){c.dir=Math.atan2(player.y-c.y,player.x-c.x);if(d<75&&c.mood==='нервный'&&Math.random()<.35){c.panic=1.2;c.dir=Math.atan2(c.y-player.y,c.x-player.x);}else if(d<70&&c.mood==='дружелюбный'&&Math.random()<.3){c.behavior=4;c.greetUntil=Date.now()+1800;}}}
