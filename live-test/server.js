@@ -71,7 +71,8 @@ async function startBrowser() {
   });
   context = await browser.newContext({
     viewport: { width: 1280, height: 800 },
-    deviceScaleFactor: 1
+    deviceScaleFactor: 1,
+    httpCredentials: { username: USER, password: PASSWORD }
   });
   page = await context.newPage();
   page.on('pageerror', error => {
