@@ -177,7 +177,7 @@ async function runStructuredQa() {
   agentState.scenario = 'Проверка состояния игры: запуск, движение, трафик, FPS и ошибки';
   agentState.currentStep = 'Подготовка';
   agentState.stepIndex = 0;
-  agentState.totalSteps = 8;
+  agentState.totalSteps = 10;
   agentState.results = [];
   agentState.error = null;
   agentState.reportDelivery = null;
@@ -230,9 +230,49 @@ async function runStructuredQa() {
       !layoutAudit.horizontalOverflow && layoutAudit.gameVisible ? 'pass' : 'warning',
       'Горизонтальное переполнение: ' + !!layoutAudit.horizontalOverflow +
       '; canvas на странице: ' + layoutAudit.canvasCount + '; игровой экран видим: ' + !!layoutAudit.gameVisible, layoutAudit);
+    agentState.stepIndex = 3;
+    const missionCatalog = Array.isArray(snap.missionCatalog) ? snap.missionCatalog : [];
+    const missionNames = missionCatalog.map(m => m.name).filter(Boolean);
+    const invalidMissions = missionCatalog.filter(m => !m.name || !m.description);
+    const duplicateMissionNames = missionNames.filter((name, index) => missionNames.indexOf(name) !== index);
+    const missionCatalogOk = missionCatalog.length > 0 && invalidMissions.length === 0 && duplicateMissionNames.length === 0;
+    add('mission-catalog', 'Каталог сюжетных миссий', missionCatalogOk ? 'pass' : 'fail',
+      'Обнаружено миссий: ' + missionCatalog.length + '; без названия/описания: ' + invalidMissions.length +
+      '; повторов названий: ' + duplicateMissionNames.length + '. Проверены метаданные всех миссий, но прохождение каждой миссии этим запуском не выполнялось.',
+      { total: missionCatalog.length, missions: missionCatalog, invalid: invalidMissions, duplicates: duplicateMissionNames });
+
+    agentState.stepIndex = 4;
+    const shopCatalog = Array.isArray(snap.shops) ? snap.shops : [];
+    const inventoryAudit = snap.inventory || {};
+    const saveAudit = snap.save || {};
+    const validShops = shopCatalog.filter(shop => shop.id && shop.name && Number.isFinite(shop.x) && Number.isFinite(shop.y));
+    const economyOk = shopCatalog.length > 0 && validShops.length === shopCatalog.length &&
+      Number.isFinite(saveAudit.coins) && Number.isFinite(saveAudit.level) &&
+      typeof inventoryAudit.pistol === 'boolean' && Number.isFinite(inventoryAudit.ammo);
+    add('shops-inventory-save-snapshot', 'Магазины, инвентарь и сохранение', economyOk ? 'pass' : 'warning',
+      'Магазинов в текущем режиме: ' + shopCatalog.length + '; корректных координат: ' + validShops.length +
+      '; баланс: ' + (Number.isFinite(saveAudit.coins) ? saveAudit.coins : 'н/д') +
+      '; уровень: ' + (Number.isFinite(saveAudit.level) ? saveAudit.level : 'н/д') +
+      '. Проверен снимок состояния, но покупка и перезагрузка сохранения не выполнялись.',
+      { shops: shopCatalog, inventory: inventoryAudit, save: saveAudit, vehiclesNearby: snap.vehicleObjects || [] });
+
+    agentState.stepIndex = 5;
+    const worldAudit = {
+      weather: snap.weather || null, dayHour: snap.dayHour,
+      nearby: snap.nearby || null, counts: snap.counts || null,
+      world: snap.world || null, visibleUi: snap.visibleUi || []
+    };
+    const worldOk = !!worldAudit.weather && Number.isFinite(worldAudit.dayHour) &&
+      worldAudit.dayHour >= 0 && worldAudit.dayHour <= 24 &&
+      Number.isFinite(worldAudit.world?.width) && worldAudit.world.width > 0 &&
+      Array.isArray(worldAudit.visibleUi);
+    add('world-and-ui-snapshot', 'Мир, погода, NPC и элементы интерфейса', worldOk ? 'pass' : 'warning',
+      'Погода: ' + (worldAudit.weather || 'н/д') + '; время суток: ' + (Number.isFinite(worldAudit.dayHour) ? worldAudit.dayHour : 'н/д') +
+      '; видимых кнопок: ' + worldAudit.visibleUi.length + '. Это снимок состояния, не полная проверка поведения NPC/погоды/UI.',
+      worldAudit);
     if (!snap || snap.screen !== 'game') throw new Error('Не удалось перейти в игровой экран');
     agentState.currentStep = 'Проверка координат игрока';
-    agentState.stepIndex = 4;
+    agentState.stepIndex = 6;
     const validCoords = Number.isFinite(snap.player?.x) && Number.isFinite(snap.player?.y) &&
       snap.player.x >= 0 && snap.player.y >= 0 && snap.player.x <= snap.world.width && snap.player.y <= snap.world.height;
     add('player-coordinates', 'Координаты игрока', validCoords ? 'pass' : 'fail',
@@ -253,7 +293,7 @@ async function runStructuredQa() {
     }
     snap = await readGameSnapshot();
     agentState.currentStep = 'Проверка движения персонажа';
-    agentState.stepIndex = 5;
+    agentState.stepIndex = 7;
     const beforeMove = snap.player;
     let inputDuringMove = await readGameSnapshot();
     let afterMove = inputDuringMove;
@@ -274,7 +314,7 @@ async function runStructuredQa() {
       (inputDuringMove?.movementBlockReason ? 'Движение временно заблокировано: ' + inputDuringMove.movementBlockReason : 'Смещение после W за 0,9 с: ' + moved.toFixed(1) + ' игровых единиц; клавиша принята: ' + !!inputDuringMove?.input?.w + '; фокус чата: ' + !!inputDuringMove?.input?.chatFocused + '; колесо оружия: ' + !!inputDuringMove?.input?.weaponWheelOpen),
       { before: beforeMove, after: afterMove?.player, distance: moved, inputDuringMove: inputDuringMove?.input || null, focusBeforeInput: snap.input || null });
     agentState.currentStep = 'Проверка движения трафика';
-    agentState.stepIndex = 6;
+    agentState.stepIndex = 8;
     const trafficBefore = afterMove?.traffic || [];
     await agentWait(2600);
     const afterTraffic = await readGameSnapshot();
@@ -294,14 +334,14 @@ async function runStructuredQa() {
       movedCars + ' машин изменили позицию; максимальное смещение: ' + maxTrafficDelta.toFixed(1),
       { beforeCount: trafficBefore.length, afterCount: trafficAfter.length, comparedCars, movedCars, beforeTick: afterMove?.trafficDiagnostics || null, afterTick: afterTraffic?.trafficDiagnostics || null, before: trafficBefore.slice(0, 8), after: trafficAfter.slice(0, 8) });
     agentState.currentStep = 'Проверка производительности';
-    agentState.stepIndex = 7;
+    agentState.stepIndex = 9;
     const fps = Number(afterTraffic?.fps || 0);
     const avgFrameMs = Number(afterTraffic?.frameMs || 0);
     add('frame-rate', 'Производительность', fps >= 30 && avgFrameMs <= 33.3 ? 'pass' : 'warning',
       'FPS: ' + (fps || 'н/д') + '; средний кадр за интервал: ' + (avgFrameMs || 'н/д') + ' мс; последний кадр: ' + (afterTraffic?.lastFrameMs || 'н/д') + ' мс',
       { fps, avgFrameMs, lastFrameMs: afterTraffic?.lastFrameMs || 0 });
     agentState.currentStep = 'Проверка ошибок браузера';
-    agentState.stepIndex = 8;
+    agentState.stepIndex = 10;
     const freshErrorCount = Math.max(0, runtimeErrorCount - agentState.errorBaseline);
     const freshErrors = runtimeErrors.slice(0, Math.min(runtimeErrors.length, freshErrorCount));
     add('runtime-errors', 'Ошибки браузера', freshErrors.length === 0 ? 'pass' : 'fail',
@@ -318,6 +358,23 @@ async function runStructuredQa() {
       summary: { total: checks.length, passed: checks.filter(c => c.status === 'pass').length, failed: failures, warnings },
       verdict: failures ? 'issues-found' : warnings ? 'needs-review' : 'passed',
       checks,
+      coverage: {
+        campaign: { discovered: missionCatalog.length, metadataValidated: missionCatalogOk ? missionCatalog.length : missionCatalog.length - invalidMissions.length, executed: 0, manualRequired: missionCatalog.map(m => m.name) },
+        systems: [
+          { id: 'movement', status: 'automated-smoke-test' },
+          { id: 'traffic-motion', status: 'automated-smoke-test' },
+          { id: 'canvas-rendering', status: 'automated-check' },
+          { id: 'interface-layout', status: 'automated-check' },
+          { id: 'shops-purchases', status: 'manual-required' },
+          { id: 'combat-weapons', status: 'manual-required' },
+          { id: 'npc-police-gangs', status: 'manual-required' },
+          { id: 'vehicle-driving-garage', status: 'manual-required' },
+          { id: 'save-reload-persistence', status: 'manual-required' },
+          { id: 'weather-events', status: 'snapshot-only' },
+          { id: 'mobile-touch-controls', status: 'manual-required' },
+          { id: 'long-session-memory', status: 'manual-required' }
+        ]
+      },
       visualAudit: { canvas: visualAudit, layout: layoutAudit },
       screenshotUrl: '/api/agent/screenshot.jpg',
       gameBuild: GAME_SHA256.slice(0, 12),
