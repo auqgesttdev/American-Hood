@@ -58,6 +58,14 @@ jobs:
           sleep 5
           curl -fsS -u ci-viewer:ci-only-test-password-0123456789 http://127.0.0.1:10000/api/status | tee /tmp/ah-status-after.json
           grep -q '"gameActive":true' /tmp/ah-status-after.json
+          curl -fsS -u ci-viewer:ci-only-test-password-0123456789 -H 'Content-Type: application/json' \
+            -d '{}' http://127.0.0.1:10000/api/agent/run
+          for i in $(seq 1 30); do
+            curl -fsS -u ci-viewer:ci-only-test-password-0123456789 http://127.0.0.1:10000/api/agent/status | tee /tmp/ah-agent.json
+            if grep -q '"finishedAt":' /tmp/ah-agent.json && grep -q '"running":false' /tmp/ah-agent.json; then break; fi
+            sleep 2
+          done
+          grep -q '"step":"Итоговая проверка"' /tmp/ah-agent.json
       - name: Print service logs on failure
         if: failure()
         run: docker logs ah-live-test
