@@ -79,11 +79,16 @@ jobs:
           grep -q '"runtime-errors"' /tmp/ah-qa-report.json
           grep -q '"visual-canvas"' /tmp/ah-qa-report.json
           grep -q '"visual-layout"' /tmp/ah-qa-report.json
+          grep -q '"mission-catalog"' /tmp/ah-qa-report.json
+          grep -q '"shops-inventory-save-snapshot"' /tmp/ah-qa-report.json
+          grep -q '"world-and-ui-snapshot"' /tmp/ah-qa-report.json
+          grep -q '"manual-required"' /tmp/ah-qa-report.json
+          grep -q 'Добавь GITHUB_REPORT_TOKEN' /tmp/ah-qa-status.json
           curl -fsS -u ci-viewer:ci-only-test-password-0123456789 http://127.0.0.1:10000/api/agent/vision/status | tee /tmp/ah-vision-status.json
           grep -q '"freeMode":true' /tmp/ah-vision-status.json
           code=$(curl -sS -u ci-viewer:ci-only-test-password-0123456789 -H 'Content-Type: application/json' -d '{}' -o /tmp/ah-vision-disabled.json -w '%{http_code}' http://127.0.0.1:10000/api/agent/vision/run)
           test "$code" = "410"
-          grep -q 'Бесплатная полная проверка QA' /tmp/ah-vision-disabled.json
+          grep -q 'Платный визуальный API отключён' /tmp/ah-vision-disabled.json
       - name: Print service logs on failure
         if: failure()
         run: docker logs ah-live-test
