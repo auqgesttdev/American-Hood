@@ -5176,6 +5176,10 @@ function updateRareStreetEvents(dt){if(isCoopMode||currentScreen!=='game'||playe
         vehicleObjects: sample(vehicles,12),
         parkedVehicles: sample(cityParkedCars,12),
         world: { width: WORLD_W, height: WORLD_H, cameraX: Math.round(camera.x), cameraY: Math.round(camera.y) },
+        fishingActive: !!fishingGame,
+        dancing: !!(player.danceUntil && player.danceUntil > Date.now()),
+        throwableCount: Array.isArray(thrownItems) ? thrownItems.length : 0,
+        wallCount: Array.isArray(playerWalls) ? playerWalls.length : 0,
         counts: {
           traffic: count(trafficCars), movingTraffic: trafficCars.filter(function(c){return Number(c.speed)>3 && !(c.crashTimer>0);}).length,
           trafficPolice: count(trafficPolice), policeUnits: count(policeUnits), civilians: count(civilianNPCs),
@@ -5310,6 +5314,58 @@ function updateRareStreetEvents(dt){if(isCoopMode||currentScreen!=='game'||playe
           clues:campaignOps.clues, enemyCount:enemies.filter(function(enemy){return !!enemy.campaignSetpieceId;}).length,
           finale:!!campaignOps.finale, rescueStarted:!!campaignRescueStarted };
         markDirty();writeSave();refreshInventoryUI();updateCampaignHintUI();
+      } else if (action === 'loot-crate') {
+        var qaTarget=null;
+        for(var qbi=0;qbi<buildings.length&&!qaTarget;qbi++){
+          var qaCrates=buildings[qbi].lootCrates||[];
+          for(var qci=0;qci<qaCrates.length;qci++){
+            if(!qaCrates[qci].looted||Number(qaCrates[qci].respawnAt||0)<=Date.now()){
+              qaTarget={crate:qaCrates[qci],buildingIndex:qbi,crateIndex:qci};break;
+            }
+          }
+        }
+        if(!qaTarget)throw new Error('No available house loot crate');
+        player.x=qaTarget.crate.x;player.y=qaTarget.crate.y;
+        lootHouseCrate(qaTarget);
+        if(campaignActive()){singleCampaignData=singleCampaignData||{version:1,progress:{}};singleCampaignData.lootCount=Number(singleCampaignData.lootCount||0)+1;}
+        window.__AH_LAST_LOOT_QA__={buildingIndex:qaTarget.buildingIndex,crateIndex:qaTarget.crateIndex,looted:!!qaTarget.crate.looted,lootCount:Number(singleCampaignData&&singleCampaignData.lootCount||0)};
+        markDirty();writeSave();refreshInventoryUI();
+      } else if (action === 'start-fishing') {
+        if(!lakes.length)throw new Error('No lakes in the world');
+        var qaLake=lakes[0];player.x=qaLake.x+qaLake.rx*1.05;player.y=qaLake.y;
+        camera.x=Math.max(0,Math.min(WORLD_W-W,player.x-W/2));camera.y=Math.max(0,Math.min(WORLD_H-H,player.y-H/2));
+        startFishing();
+        window.__AH_LAST_FISHING_QA__={active:!!fishingGame,shore:!!nearestLakeShore(player.x,player.y),overlay:!!document.getElementById('fishingGameOverlay').classList.contains('active')};
+      } else if (action === 'finish-fishing') {
+        if(!fishingGame)throw new Error('Fishing minigame is not active');
+        fishingGame.hookX=fishingGame.coinX;fishingGame.hookY=fishingGame.coinY;
+        finishFishingMinigame(true);
+        window.__AH_LAST_FISHING_QA__={active:!!fishingGame,overlay:!!document.getElementById('fishingGameOverlay').classList.contains('active')};
+      } else if (action === 'build-wall') {
+        var oldCampaignMode=singleCampaignActive,oldCoopMode=isCoopMode,oldSelected=inventory.selected,oldWood=inventory.wood;
+        var oldPlayerX=player.x,oldPlayerY=player.y,oldDir=player.dir,oldWallCount=playerWalls.length,qaPlaced=[];
+        singleCampaignActive=false;isCoopMode=false;inventory.selected=5;inventory.wood=6;player.hp=Math.max(1,player.hp);
+        function qaPlaceWallAtAngle(angle){
+          for(var qx=900;qx<WORLD_W-900;qx+=500)for(var qy=900;qy<WORLD_H-900;qy+=500){
+            player.x=angle===0?qx-54:qx;player.y=angle===0?qy:qy-54;player.dir=angle;player.visualDir=angle;
+            if(canPlaceWallAt(qx,qy,angle)){
+              setWallPlacementAngle(angle);placeBuildWall();
+              if(playerWalls.length>oldWallCount+qaPlaced.length){qaPlaced.push(playerWalls[playerWalls.length-1]);return true;}
+            }
+          }
+          return false;
+        }
+        var horizontalOk=qaPlaceWallAtAngle(0),horizontalWall=qaPlaced[0]||null;
+        var verticalOk=qaPlaceWallAtAngle(Math.PI/2),verticalWall=qaPlaced[1]||null;
+        var damageOk=false;
+        if(horizontalWall){player.x=horizontalWall.x-54;player.y=horizontalWall.y;player.dir=0;damageNearbyWall(35);damageOk=horizontalWall.hp===85;}
+        window.__AH_LAST_WALL_QA__={horizontal:horizontalOk,vertical:verticalOk,damage:damageOk,placed:qaPlaced.length,
+          angles:qaPlaced.map(function(w){return w.angle;}),hp:horizontalWall&&horizontalWall.hp};
+        playerWalls=playerWalls.filter(function(w){return qaPlaced.indexOf(w)<0;});
+        singleCampaignActive=oldCampaignMode;isCoopMode=oldCoopMode;inventory.selected=oldSelected;inventory.wood=oldWood;
+        player.x=oldPlayerX;player.y=oldPlayerY;player.dir=oldDir;player.visualDir=oldDir;
+        camera.x=Math.max(0,Math.min(WORLD_W-W,player.x-W/2));camera.y=Math.max(0,Math.min(WORLD_H-H,player.y-H/2));
+        refreshInventoryUI();syncWallBuildControls();
       } else if (action === 'clear-fixtures') {
         enemies = enemies.filter(function (enemy) { return !enemy.__ahQaFixture; });
         cityParkedCars = cityParkedCars.filter(function (vehicle) { return !vehicle.__ahQaFixture; });
