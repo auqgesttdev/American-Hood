@@ -2488,15 +2488,15 @@
     var rand = mulberry32(seed);
     // Плотность объектов увеличена для карты 10000x10000 без перегруза мобильных устройств.
     lakes=[];var lakeCount=campaignActive()?0:2+Math.floor(rand()*2);for(var lgi=0;lgi<lakeCount;lgi++){var lx,ly,lrx=250+rand()*170,lry=190+rand()*140,ltries=0;do{lx=500+rand()*(WORLD_W-1000);ly=500+rand()*(WORLD_H-1000);ltries++;}while(ltries<100&&(Math.hypot(lx-SPAWN_X,ly-SPAWN_Y)<900||shops.some(function(sh){return Math.hypot(lx-sh.x,ly-sh.y)<650;})||lakes.some(function(old){return Math.hypot(lx-old.x,ly-old.y)<Math.max(lrx,lry)+Math.max(old.rx,old.ry)+450;})));if(ltries<100)lakes.push({x:lx,y:ly,rx:lrx,ry:lry,seed:Math.floor(rand()*10000)});}
-    var nBuildings = 360+Math.floor(rand()*61);
-    var nTrees = campaignActive()?220+Math.floor(rand()*61):(WORLD_W>10000?650+Math.floor(rand()*80):520+Math.floor(rand()*70));
-    var nBushes = campaignActive()?220+Math.floor(rand()*61):(WORLD_W>10000?480+Math.floor(rand()*80):390+Math.floor(rand()*90));
-    var nGrasses = campaignActive()?1100+Math.floor(rand()*401):3600 + Math.floor(rand() * 700);
-    var nFlowers = campaignActive()?320+Math.floor(rand()*101):1050 + Math.floor(rand() * 250);
-    var nRocks = campaignActive()?75+Math.floor(rand()*31):150 + Math.floor(rand() * 50);
+    var nBuildings = campaignActive()?175+Math.floor(rand()*26):220+Math.floor(rand()*31);
+    var nTrees = campaignActive()?150+Math.floor(rand()*31):(WORLD_W>10000?260+Math.floor(rand()*31):220+Math.floor(rand()*31));
+    var nBushes = campaignActive()?105+Math.floor(rand()*26):(WORLD_W>10000?185+Math.floor(rand()*26):155+Math.floor(rand()*26));
+    var nGrasses = campaignActive()?520+Math.floor(rand()*131):1450+Math.floor(rand()*251);
+    var nFlowers = campaignActive()?140+Math.floor(rand()*41):420+Math.floor(rand()*81);
+    var nRocks = campaignActive()?45+Math.floor(rand()*16):85+Math.floor(rand()*26);
     var nChests = 0; // Старые сундуки отключены до появления новой системы наград.
-    var nMedkits = 28 + Math.floor(rand() * 8);
-    var nEnemies = 72 + Math.floor(rand() * 20);
+    var nMedkits = 16 + Math.floor(rand() * 5);
+    var nEnemies = campaignActive()?30+Math.floor(rand()*9):42+Math.floor(rand()*11);
 
     var nickPool = ENEMY_NICKS.slice();
     for (var i = nickPool.length - 1; i > 0; i--) {
@@ -2554,7 +2554,7 @@
     }
     // Отдельный густой массив Старого леса в северо-восточной части одиночной карты.
     if(!isCoopMode){
-      for(var fti=0;fti<1450;fti++){
+      for(var fti=0;fti<430;fti++){
         var ftx=8350+rand()*5550,fty=90+rand()*2160;
         if(!inAnyBuilding(ftx,fty,38)&&!isInLake(ftx,fty,35))trees.push({x:ftx,y:fty,r:27+rand()*19,forest:true});
       }
@@ -2565,9 +2565,9 @@
       var bx2, by2, br = 0;
       do { bx2 = rand()*WORLD_W; by2 = rand()*WORLD_H; br++; }
       while (br < 25 && (inAnyBuilding(bx2, by2, 60) || isInLake(bx2,by2,55) || Math.hypot(bx2-WORLD_W/2, by2-WORLD_H/2) < 120));
-      if (!inAnyBuilding(bx2, by2, 50)) bushes.push({ x:bx2, y:by2, r:45+rand()*20 });
+      if (!inAnyBuilding(bx2, by2, 50) && !TRAFFIC_ROADS.some(function(v){return Math.abs(bx2-v)<115||Math.abs(by2-v)<115;})) bushes.push({ x:bx2, y:by2, r:24+rand()*15 });
     }
-    if(!isCoopMode){for(var fbi=0;fbi<330;fbi++){var fbx=8350+rand()*5550,fby=90+rand()*2160;if(!inAnyBuilding(fbx,fby,34)&&!isInLake(fbx,fby,30))bushes.push({x:fbx,y:fby,r:22+rand()*24,forest:true});}}
+    if(!isCoopMode){for(var fbi=0;fbi<55;fbi++){var fbx=8350+rand()*5550,fby=90+rand()*2160;if(!inAnyBuilding(fbx,fby,34)&&!isInLake(fbx,fby,30))bushes.push({x:fbx,y:fby,r:22+rand()*24,forest:true});}}
     // КЛАСТЕРЫ КУСТОВ (12 групп по 4-7 кустов)
     for (var c = 0; c < 12; c++) {
       var ccx, ccy, ctr = 0;
@@ -2578,8 +2578,8 @@
       for (var k = 0; k < clusterN; k++) {
         var cbx = ccx + (rand()-0.5) * 180;
         var cby = ccy + (rand()-0.5) * 180;
-        if (!inAnyBuilding(cbx, cby, 50)) {
-          bushes.push({ x:cbx, y:cby, r:45+rand()*22 });
+        if (!inAnyBuilding(cbx, cby, 50) && !TRAFFIC_ROADS.some(function(v){return Math.abs(cbx-v)<115||Math.abs(cby-v)<115;})) {
+          bushes.push({ x:cbx, y:cby, r:24+rand()*15 });
         }
       }
     }
@@ -2595,8 +2595,8 @@
     for (var i = 0; i < nEnemies; i++) {
       var ex, ey, er = 0;
       do { ex = rand()*WORLD_W; ey = rand()*WORLD_H; er++; }
-      while (er < 80 && (inAnyBuilding(ex, ey, 75) || Math.hypot(ex-SPAWN_X, ey-SPAWN_Y) < SPAWN_SAFE_RADIUS + 120));
-      if (er < 80 && !inAnyBuilding(ex, ey, 75) && !isInSpawnSafeZone(ex,ey,120)) {
+      while (er < 80 && (inAnyBuilding(ex, ey, 75) || (ex>7950&&ey<2350) || Math.hypot(ex-SPAWN_X, ey-SPAWN_Y) < SPAWN_SAFE_RADIUS + 120));
+      if (er < 80 && !inAnyBuilding(ex, ey, 75) && !(ex>7950&&ey<2350) && !isInSpawnSafeZone(ex,ey,120)) {
         var hasWeapon = rand() < 0.28;
         var hasPistol = rand() < 0.22;
         var hp = hasWeapon ? 80 : 55;
@@ -2625,7 +2625,7 @@
       for (var gi = 0; gi < guards; gi++) {
         var ga=0,gd=90,gx=chests[ci].x,gy=chests[ci].y,guardTry=0;
         do{ga=rand()*Math.PI*2;gd=75+rand()*65;gx=chests[ci].x+Math.cos(ga)*gd;gy=chests[ci].y+Math.sin(ga)*gd;guardTry++;}while(guardTry<60&&(inAnyBuilding(gx,gy,75)||isInSpawnSafeZone(gx,gy,120)));
-        if(guardTry>=60||inAnyBuilding(gx,gy,75)||isInSpawnSafeZone(gx,gy,120))continue;
+        if(guardTry>=60||inAnyBuilding(gx,gy,75)||isInSpawnSafeZone(gx,gy,120)||(gx>7950&&gy<2350))continue;
         var gn = nickPool.length ? nickPool.pop() : ('Охранник ' + (ci+1) + '-' + (gi+1));
         var gp = rand() < 0.25, gw = rand() < 0.45, ghp = gp ? 90 : 65;
         enemies.push({x:gx,y:gy,r:15,speed:gp?112:88,hp:ghp,maxHp:ghp,damage:gp?12:9,
@@ -2659,11 +2659,11 @@
   }
   function initGangWorld(){
     gangNPCs=[];gangTerritories=[];if(isCoopMode||WORLD_W<3000||WORLD_H<3000)return;
-    var margin=450,stripW=(WORLD_W-margin*2)/3,territoryH=WORLD_H-margin*2;
-    var defs=[{id:'red',x:margin,y:margin,w:stripW,h:territoryH},{id:'blue',x:margin+stripW,y:margin,w:stripW,h:territoryH},{id:'yellow',x:margin+stripW*2,y:margin,w:stripW,h:territoryH}];
+    var margin=450,cityRight=Math.min(8000,WORLD_W-450),cityTop=2450,stripW=(cityRight-margin)/3,territoryH=WORLD_H-cityTop-margin;
+    var defs=[{id:'red',x:margin,y:cityTop,w:stripW,h:territoryH},{id:'blue',x:margin+stripW,y:cityTop,w:stripW,h:territoryH},{id:'yellow',x:margin+stripW*2,y:cityTop,w:stripW,h:territoryH}];
     var saved=null;try{saved=JSON.parse(localStorage.getItem('ahSingleGangTerritories')||'null');}catch(e){}
     defs.forEach(function(d,i){var old=Array.isArray(saved)?saved.find(function(v){return v.id===d.id;}):null;gangTerritories.push({id:d.id,x:d.x,y:d.y,w:d.w,h:d.h,ownerId:old&&GANGS.some(function(g){return g.id===old.ownerId;})?old.ownerId:d.id,capturePoints:0});});
-    gangTerritories.forEach(function(t){for(var n=0;n<18;n++){var x=t.x+150+Math.random()*(t.w-300),y=t.y+150+Math.random()*(t.h-300),tries=0;while(tries++<60&&(collidesWithBuilding(x,y,25)||isInLake(x,y,25))){x=t.x+150+Math.random()*(t.w-300);y=t.y+150+Math.random()*(t.h-300);}if(tries<60)gangNPCs.push({id:t.id+'-'+n,gangId:t.id,territoryId:t.id,x:x,y:y,homeX:x,homeY:y,r:13,hp:45,dir:Math.random()*Math.PI*2,moving:false,moveTimer:Math.random()*3,shootTimer:Date.now()+Math.random()*1500,respawnAt:0,isLeader:n===0,aggro:false});}});
+    gangTerritories.forEach(function(t){for(var n=0;n<5;n++){var x=t.x+150+Math.random()*(t.w-300),y=t.y+150+Math.random()*(t.h-300),tries=0;while(tries++<60&&(collidesWithBuilding(x,y,25)||isInLake(x,y,25))){x=t.x+150+Math.random()*(t.w-300);y=t.y+150+Math.random()*(t.h-300);}if(tries<60)gangNPCs.push({id:t.id+'-'+n,gangId:t.id,territoryId:t.id,x:x,y:y,homeX:x,homeY:y,r:13,hp:45,dir:Math.random()*Math.PI*2,moving:false,moveTimer:Math.random()*3,shootTimer:Date.now()+Math.random()*1500,respawnAt:0,isLeader:n===0,aggro:false});}});
   }
   function saveGangTerritories(){try{localStorage.setItem('ahSingleGangTerritories',JSON.stringify(gangTerritories.map(function(t){return {id:t.id,ownerId:t.ownerId};})));}catch(e){}}
   // Мирные жители Лас-Вегаса: только одиночный режим, без боевой механики.
@@ -2684,9 +2684,9 @@
       {body:'#c99573',accent:'#59764b',pants:'#3c3b32',hairColor:'#3c2b22',hairStyle:'long',hat:'panama',accessory:'earring'}
     ];
     var attempts=0;
-    while(civilianNPCs.length<140&&attempts<2600){
-      attempts++;var crowdAngle=Math.random()*Math.PI*2,crowdRadius=420+Math.random()*1650,x=Math.max(250,Math.min(WORLD_W-250,player.x+Math.cos(crowdAngle)*crowdRadius)),y=Math.max(250,Math.min(WORLD_H-250,player.y+Math.sin(crowdAngle)*crowdRadius));
-      if(collidesWithBuilding(x,y,34)||isInLake(x,y,34)||Math.hypot(x-SPAWN_X,y-SPAWN_Y)<380)continue;
+    while(civilianNPCs.length<65&&attempts<1500){
+      attempts++;var crowdAngle=Math.random()*Math.PI*2,crowdRadius=320+Math.random()*1050,x=Math.max(250,Math.min(WORLD_W-250,player.x+Math.cos(crowdAngle)*crowdRadius)),y=Math.max(250,Math.min(WORLD_H-250,player.y+Math.sin(crowdAngle)*crowdRadius));
+      if((x>7950&&y<2350)||collidesWithBuilding(x,y,34)||isInLake(x,y,34)||Math.hypot(x-SPAWN_X,y-SPAWN_Y)<380)continue;
       var nearRoad=TRAFFIC_ROADS.some(function(v){return Math.abs(x-v)<180||Math.abs(y-v)<180;});
       if(!nearRoad&&Math.random()<.78)continue;
       var look=outfits[Math.floor(Math.random()*outfits.length)];
@@ -2781,7 +2781,7 @@ function drawCityLife(){if(isCoopMode)return;for(var i=0;i<cityVendors.length;i+
   function updateCivilianTalkButton(){if(civilianTalkButton)civilianTalkButton.style.display='none';}
   function updateCivilianNPCs(dt){
     if(isCoopMode||!civilianNPCs.length)return;
-    civilianStreamTimer-=dt;if(civilianStreamTimer<=0){civilianStreamTimer=1.25;for(var streamI=0;streamI<civilianNPCs.length;streamI++){var streamC=civilianNPCs[streamI];if(Math.hypot(streamC.x-player.x,streamC.y-player.y)<2350)continue;var placed=false;for(var streamTry=0;streamTry<36&&!placed;streamTry++){var streamA=Math.random()*Math.PI*2,streamR=520+Math.random()*1450,streamX=Math.max(220,Math.min(WORLD_W-220,player.x+Math.cos(streamA)*streamR)),streamY=Math.max(220,Math.min(WORLD_H-220,player.y+Math.sin(streamA)*streamR));if(collidesWithBuilding(streamX,streamY,32)||isInLake(streamX,streamY,32))continue;var crowded=false;for(var streamJ=0;streamJ<civilianNPCs.length;streamJ++){var streamOther=civilianNPCs[streamJ];if(streamOther!==streamC&&!streamOther.dead&&Math.hypot(streamOther.x-streamX,streamOther.y-streamY)<58){crowded=true;break;}}if(crowded)continue;streamC.x=streamC.homeX=streamX;streamC.y=streamC.homeY=streamY;streamC.dead=false;streamC.hp=75;streamC.panic=0;streamC.crossing=null;streamC.behavior=0;streamC.moveTimer=1+Math.random()*4;streamC.behaviorTimer=8+Math.random()*20;streamC.moving=false;placed=true;}}}
+    if(player.x>7950&&player.y<2350)return;civilianStreamTimer-=dt;if(civilianStreamTimer<=0){civilianStreamTimer=1.25;for(var streamI=0;streamI<civilianNPCs.length;streamI++){var streamC=civilianNPCs[streamI];if(Math.hypot(streamC.x-player.x,streamC.y-player.y)<2350)continue;var placed=false;for(var streamTry=0;streamTry<36&&!placed;streamTry++){var streamA=Math.random()*Math.PI*2,streamR=520+Math.random()*1450,streamX=Math.max(220,Math.min(WORLD_W-220,player.x+Math.cos(streamA)*streamR)),streamY=Math.max(220,Math.min(WORLD_H-220,player.y+Math.sin(streamA)*streamR));if((streamX>7950&&streamY<2350)||collidesWithBuilding(streamX,streamY,32)||isInLake(streamX,streamY,32))continue;var crowded=false;for(var streamJ=0;streamJ<civilianNPCs.length;streamJ++){var streamOther=civilianNPCs[streamJ];if(streamOther!==streamC&&!streamOther.dead&&Math.hypot(streamOther.x-streamX,streamOther.y-streamY)<58){crowded=true;break;}}if(crowded)continue;streamC.x=streamC.homeX=streamX;streamC.y=streamC.homeY=streamY;streamC.dead=false;streamC.hp=75;streamC.panic=0;streamC.crossing=null;streamC.behavior=0;streamC.moveTimer=1+Math.random()*4;streamC.behaviorTimer=8+Math.random()*20;streamC.moving=false;placed=true;}}}
     var threat=player.hp>0&&(player.hasRifle||inventory.selected===0||inventory.selected===1||playerOpenedFire);
     for(var i=0;i<civilianNPCs.length;i++){
       var c=civilianNPCs[i];if(c.dead)continue;var dx=player.x-c.x,dy=player.y-c.y,d=Math.hypot(dx,dy);
@@ -4380,7 +4380,7 @@ function updateRareStreetEvents(dt){if(isCoopMode||currentScreen!=='game'||playe
     var sx=full?mw/WORLD_W:mw/2400, sy=full?mh/WORLD_H:mh/2400;
     if(!full){mctx.save();mctx.translate(mw/2-player.x*sx,mh/2-player.y*sy);}
     mctx.strokeStyle='rgba(180,220,170,.10)';mctx.lineWidth=1;
-    for(var rmi=0;rmi<TRAFFIC_ROADS.length;rmi++){var rr=TRAFFIC_ROADS[rmi];mctx.fillStyle='#77756f';mctx.fillRect(rr*sx-3,0,6,mh);mctx.fillRect(0,rr*sy-3,mw,6);}
+    for(var rmi=0;rmi<TRAFFIC_ROADS.length;rmi++){var rr=TRAFFIC_ROADS[rmi];mctx.fillStyle=full?'#77756f':'#555b59';var roadW=full?Math.max(3,7*sx):5;mctx.fillRect(rr*sx-roadW/2,0,roadW,mh);mctx.fillRect(0,rr*sy-roadW/2,mw,roadW);}
     var mapDistricts=[{name:'WEST SIDE',x:0,y:0,w:4600,h:7000,color:'#4b78a8'},{name:'DOWNTOWN',x:4600,y:0,w:4600,h:7000,color:'#bd9952'},{name:'EAST VEGAS',x:9200,y:0,w:4800,h:7000,color:'#a45b59'},{name:'SOUTH SIDE',x:0,y:7000,w:7000,h:7000,color:'#8b5a88'},{name:'INDUSTRIAL',x:7000,y:7000,w:7000,h:7000,color:'#668a75'}];
     mctx.save();for(var mdi=0;mdi<mapDistricts.length;mdi++){var md=mapDistricts[mdi],mx0=md.x*sx,my0=md.y*sy,mw0=md.w*sx,mh0=md.h*sy;mctx.fillStyle=md.color+(full?'18':'10');mctx.fillRect(mx0,my0,mw0,mh0);mctx.strokeStyle=md.color+(full?'cc':'88');mctx.lineWidth=full?2:1;mctx.strokeRect(mx0,my0,mw0,mh0);if(full||mw>=45){mctx.fillStyle=full?'#fff':'#e8e4d7';mctx.font=full?'bold 18px Arial':'bold 7px Arial';mctx.textAlign='center';mctx.textBaseline='middle';mctx.shadowColor='#000';mctx.shadowBlur=full?5:2;mctx.fillText(md.name,mx0+mw0/2,my0+mh0/2);}}mctx.restore();
     if(!isCoopMode){var forestX=8300*sx,forestY=0,forestW=(WORLD_W-8300)*sx,forestH=2300*sy;mctx.fillStyle='#557d4b44';mctx.fillRect(forestX,forestY,forestW,forestH);mctx.strokeStyle='#9ac77b';mctx.lineWidth=full?2:1;mctx.strokeRect(forestX,forestY,forestW,forestH);mctx.fillStyle='#e6f0d2';mctx.font=full?'bold 14px Arial':'bold 7px Arial';mctx.textAlign='center';mctx.fillText('OLD FOREST',forestX+forestW/2,forestY+forestH/2);}
@@ -4402,9 +4402,9 @@ function updateRareStreetEvents(dt){if(isCoopMode||currentScreen!=='game'||playe
     if(!full)mctx.restore();
     mctx.strokeStyle='#e7ffe9';mctx.lineWidth=full?2:1;mctx.strokeRect(0,0,mw,mh);
   }
-  function drawWorldMaps(){
+  var lastMiniMapPaint=0;function drawWorldMaps(){
     if(currentScreen!=='game')return;
-    paintMap(document.getElementById('miniMapCanvas'),false);
+    var now=Date.now();if(now-lastMiniMapPaint>=220){paintMap(document.getElementById('miniMapCanvas'),false);lastMiniMapPaint=now;}
     var overlay=document.getElementById('fullMapOverlay');if(overlay&&overlay.classList.contains('active'))paintMap(document.getElementById('fullMapCanvas'),true);
   }
 
