@@ -5149,6 +5149,8 @@ function updateRareStreetEvents(dt){if(isCoopMode||currentScreen!=='game'||playe
       }
       return {
         screen: currentScreen,
+        phoneOpen: !!(phoneOverlay && phoneOverlay.classList.contains('active')),
+        mapOpen: !!(document.getElementById('fullMapOverlay') && document.getElementById('fullMapOverlay').classList.contains('active')),
         gameInProgress: !!gameInProgress,
         campaignSceneActive: !!campaignSceneActive,
         campaignSceneLinesRemaining: Array.isArray(campaignSceneQueue) ? campaignSceneQueue.length : 0,
