@@ -1,0 +1,3139 @@
+{
+  "schemaVersion": 2,
+  "project": "American Hood",
+  "generatedAt": "2026-12-02T23:20:15.727Z",
+  "scenario": "Проверка состояния игры: запуск, движение, трафик, FPS и ошибки",
+  "summary": {
+    "total": 12,
+    "passed": 10,
+    "failed": 0,
+    "warnings": 2
+  },
+  "verdict": "needs-review",
+  "checks": [
+    {
+      "id": "game-start",
+      "title": "Запуск игры",
+      "status": "pass",
+      "detail": "Экран: game; игра активна: true",
+      "evidence": {
+        "screen": "game",
+        "phoneOpen": false,
+        "mapOpen": false,
+        "gameInProgress": true,
+        "campaignSceneActive": false,
+        "campaignSceneLinesRemaining": 0,
+        "movementBlockReason": "",
+        "campaignActive": true,
+        "campaign": {
+          "missionIndex": 0,
+          "missionCount": 30,
+          "missionName": "Добро пожаловать домой"
+        },
+        "missionCatalog": [
+          {
+            "index": 1,
+            "name": "Добро пожаловать домой",
+            "description": "Найди Рико у старого дома",
+            "type": "location",
+            "need": 0,
+            "reward": 180,
+            "x": 5410,
+            "y": 4820
+          },
+          {
+            "index": 2,
+            "name": "Первый заработок",
+            "description": "Обыщи 2 тайника в домах",
+            "type": "loot",
+            "need": 2,
+            "reward": 260,
+            "x": null,
+            "y": null
+          },
+          {
+            "index": 3,
+            "name": "Свои правила",
+            "description": "Купи пистолет в оружейном магазине",
+            "type": "pistol",
+            "need": 0,
+            "reward": 320,
+            "x": 2100,
+            "y": 2500
+          },
+          {
+            "index": 4,
+            "name": "Долг улицам",
+            "description": "Победи 4 противников",
+            "type": "kills",
+            "need": 4,
+            "reward": 420,
+            "x": null,
+            "y": null
+          },
+          {
+            "index": 5,
+            "name": "Красный район",
+            "description": "Доберись до территории South Bloods",
+            "type": "location",
+            "need": 0,
+            "reward": 550,
+            "x": 9750,
+            "y": 9600
+          },
+          {
+            "index": 6,
+            "name": "Чужой склад",
+            "description": "Победи ещё 8 противников",
+            "type": "kills",
+            "need": 8,
+            "reward": 650,
+            "x": null,
+            "y": null
+          },
+          {
+            "index": 7,
+            "name": "Доставка для своих",
+            "description": "Доберись до восточного магазина",
+            "type": "location",
+            "need": 0,
+            "reward": 480,
+            "x": 7900,
+            "y": 2500
+          },
+          {
+            "index": 8,
+            "name": "Подготовка к войне",
+            "description": "Купи броню и патроны",
+            "type": "gear",
+            "need": 0,
+            "reward": 700,
+            "x": null,
+            "y": null
+          },
+          {
+            "index": 9,
+            "name": "Налёт на район",
+            "description": "Победи 12 противников",
+            "type": "kills",
+            "need": 12,
+            "reward": 900,
+            "x": null,
+            "y": null
+          },
+          {
+            "index": 10,
+            "name": "Имя на улицах",
+            "description": "Вернись в красный район",
+            "type": "location",
+            "need": 0,
+            "reward": 1400,
+            "x": 9750,
+            "y": 9600
+          },
+          {
+            "index": 11,
+            "name": "Наличные для своих",
+            "description": "Найди 3 тайника для банды",
+            "type": "loot",
+            "need": 3,
+            "reward": 550,
+            "x": null,
+            "y": null
+          },
+          {
+            "index": 12,
+            "name": "Склад на окраине",
+            "description": "Доберись до заброшенного склада",
+            "type": "location",
+            "need": 0,
+            "reward": 400,
+            "x": 7000,
+            "y": 2650
+          },
+          {
+            "index": 13,
+            "name": "Охрана склада",
+            "description": "Устрани 8 охранников",
+            "type": "kills",
+            "need": 8,
+            "reward": 700,
+            "x": null,
+            "y": null
+          },
+          {
+            "index": 14,
+            "name": "Доставка без вопросов",
+            "description": "Доберись до восточной точки",
+            "type": "location",
+            "need": 0,
+            "reward": 600,
+            "x": 7900,
+            "y": 2500
+          },
+          {
+            "index": 15,
+            "name": "Деньги пахнут порохом",
+            "description": "Обыщи 4 тайника",
+            "type": "loot",
+            "need": 4,
+            "reward": 750,
+            "x": null,
+            "y": null
+          },
+          {
+            "index": 16,
+            "name": "Чужая территория",
+            "description": "Разведай район West Kings",
+            "type": "location",
+            "need": 0,
+            "reward": 650,
+            "x": 6500,
+            "y": 1500
+          },
+          {
+            "index": 17,
+            "name": "Разговор с королями",
+            "description": "Победи 10 противников",
+            "type": "kills",
+            "need": 10,
+            "reward": 950,
+            "x": null,
+            "y": null
+          },
+          {
+            "index": 18,
+            "name": "Золотой след",
+            "description": "Доберись до территории Golden Crew",
+            "type": "location",
+            "need": 0,
+            "reward": 700,
+            "x": 11200,
+            "y": 1500
+          },
+          {
+            "index": 19,
+            "name": "Подготовка к большой войне",
+            "description": "Купи броню и патроны",
+            "type": "gear",
+            "need": 0,
+            "reward": 500,
+            "x": null,
+            "y": null
+          },
+          {
+            "index": 20,
+            "name": "Война районов",
+            "description": "Победи 14 противников",
+            "type": "kills",
+            "need": 14,
+            "reward": 1600,
+            "x": null,
+            "y": null
+          },
+          {
+            "index": 21,
+            "name": "Последний звонок",
+            "description": "Вернись к месту встречи с Рико",
+            "type": "location",
+            "need": 0,
+            "reward": 450,
+            "x": 5410,
+            "y": 4820
+          },
+          {
+            "index": 22,
+            "name": "Следы предательства",
+            "description": "Обыщи 5 тайников",
+            "type": "loot",
+            "need": 5,
+            "reward": 900,
+            "x": null,
+            "y": null
+          },
+          {
+            "index": 23,
+            "name": "Немая улика",
+            "description": "Доберись до старого склада",
+            "type": "location",
+            "need": 0,
+            "reward": 500,
+            "x": 7000,
+            "y": 2650
+          },
+          {
+            "index": 24,
+            "name": "Свидетели молчат",
+            "description": "Победи 12 противников",
+            "type": "kills",
+            "need": 12,
+            "reward": 1100,
+            "x": null,
+            "y": null
+          },
+          {
+            "index": 25,
+            "name": "Цена молчания",
+            "description": "Найди информатора на востоке",
+            "type": "location",
+            "need": 0,
+            "reward": 650,
+            "x": 7900,
+            "y": 2500
+          },
+          {
+            "index": 26,
+            "name": "Предатель среди своих",
+            "description": "Вернись в штаб South Bloods",
+            "type": "location",
+            "need": 0,
+            "reward": 800,
+            "x": 9750,
+            "y": 9600
+          },
+          {
+            "index": 27,
+            "name": "Охота на предателя",
+            "description": "Победи 8 бойцов предателя",
+            "type": "kills",
+            "need": 8,
+            "reward": 1300,
+            "x": null,
+            "y": null
+          },
+          {
+            "index": 28,
+            "name": "Последний шанс",
+            "description": "Доберись до территории Golden Crew",
+            "type": "location",
+            "need": 0,
+            "reward": 900,
+            "x": 11200,
+            "y": 1500
+          },
+          {
+            "index": 29,
+            "name": "Кровавая расплата",
+            "description": "Победи 20 противников",
+            "type": "kills",
+            "need": 20,
+            "reward": 2200,
+            "x": null,
+            "y": null
+          },
+          {
+            "index": 30,
+            "name": "Король улиц",
+            "description": "Вернись в район South Bloods",
+            "type": "location",
+            "need": 0,
+            "reward": 3500,
+            "x": 9750,
+            "y": 9600
+          }
+        ],
+        "mission": {
+          "name": "Добро пожаловать домой",
+          "type": "",
+          "description": "Найди Рико у старого дома",
+          "objective": "Найди Рико у старого дома",
+          "target": {
+            "x": 5410,
+            "y": 4820,
+            "radius": 115
+          },
+          "need": 0,
+          "reward": 180,
+          "stage": 0,
+          "wave": 0,
+          "clues": 0
+        },
+        "shops": [
+          {
+            "id": "gun",
+            "name": "Оружейный магазин",
+            "x": 2100,
+            "y": 2500
+          },
+          {
+            "id": "pharmacy",
+            "name": "Аптека",
+            "x": 7900,
+            "y": 2500
+          },
+          {
+            "id": "supply",
+            "name": "Магазин снаряжения",
+            "x": 5000,
+            "y": 8200
+          },
+          {
+            "id": "diner",
+            "name": "24/7 Diner",
+            "x": 3300,
+            "y": 6500
+          },
+          {
+            "id": "garage",
+            "name": "Автомастерская",
+            "x": 10500,
+            "y": 6900
+          },
+          {
+            "id": "clothes",
+            "name": "Магазин одежды",
+            "x": 12100,
+            "y": 2800
+          },
+          {
+            "id": "market",
+            "name": "Мини-маркет",
+            "x": 2500,
+            "y": 10800
+          },
+          {
+            "id": "bar",
+            "name": "Бар на углу",
+            "x": 11200,
+            "y": 11200
+          },
+          {
+            "id": "motel",
+            "name": "Мотель Sunset",
+            "x": 8500,
+            "y": 11200
+          },
+          {
+            "id": "pawn",
+            "name": "Ломбард",
+            "x": 6200,
+            "y": 9200
+          },
+          {
+            "id": "laundry",
+            "name": "Прачечная",
+            "x": 4300,
+            "y": 8900
+          }
+        ],
+        "nearby": {
+          "civilians": [
+            {
+              "name": "Таша Кинг",
+              "x": 4669,
+              "y": 4438,
+              "hp": 75,
+              "state": null,
+              "boss": false
+            },
+            {
+              "name": "Дезмонд Джонсон",
+              "x": 4605,
+              "y": 5358,
+              "hp": 75,
+              "state": null,
+              "boss": false
+            },
+            {
+              "name": "Майя Картер",
+              "x": 5677,
+              "y": 5614,
+              "hp": 75,
+              "state": null,
+              "boss": false
+            },
+            {
+              "name": "София Картер",
+              "x": 4632,
+              "y": 4887,
+              "hp": 75,
+              "state": null,
+              "boss": false
+            },
+            {
+              "name": "Нина Миллер",
+              "x": 5278,
+              "y": 5571,
+              "hp": 75,
+              "state": null,
+              "boss": false
+            },
+            {
+              "name": "Эдди Джонсон",
+              "x": 4932,
+              "y": 5769,
+              "hp": 75,
+              "state": null,
+              "boss": false
+            },
+            {
+              "name": "Дезмонд Коллинз",
+              "x": 5218,
+              "y": 5776,
+              "hp": 75,
+              "state": null,
+              "boss": false
+            },
+            {
+              "name": "Джей Коллинз",
+              "x": 4853,
+              "y": 4696,
+              "hp": 75,
+              "state": null,
+              "boss": false
+            }
+          ],
+          "gangs": [
+            {
+              "name": "Объект",
+              "x": 5069,
+              "y": 5586,
+              "hp": 45,
+              "state": null,
+              "boss": false
+            }
+          ],
+          "enemies": [
+            {
+              "name": "Петро",
+              "x": 4880,
+              "y": 5212,
+              "hp": 55,
+              "state": "idle",
+              "boss": false
+            }
+          ],
+          "traffic": [
+            {
+              "name": "car",
+              "x": 5827,
+              "y": 4465,
+              "hp": null,
+              "state": null,
+              "boss": false
+            },
+            {
+              "name": "car",
+              "x": 5827,
+              "y": 4700,
+              "hp": null,
+              "state": null,
+              "boss": false
+            },
+            {
+              "name": "car",
+              "x": 5285,
+              "y": 5773,
+              "hp": null,
+              "state": null,
+              "boss": false
+            },
+            {
+              "name": "car",
+              "x": 5773,
+              "y": 4867,
+              "hp": null,
+              "state": null,
+              "boss": false
+            },
+            {
+              "name": "car",
+              "x": 5827,
+              "y": 4585,
+              "hp": null,
+              "state": null,
+              "boss": false
+            },
+            {
+              "name": "car",
+              "x": 4988,
+              "y": 5773,
+              "hp": null,
+              "state": null,
+              "boss": false
+            },
+            {
+              "name": "car",
+              "x": 5773,
+              "y": 5304,
+              "hp": null,
+              "state": null,
+              "boss": false
+            },
+            {
+              "name": "car",
+              "x": 5773,
+              "y": 4599,
+              "hp": null,
+              "state": null,
+              "boss": false
+            }
+          ]
+        },
+        "visibleUi": [
+          "1 🪓 Бита",
+          "2 🔫 Пистолет",
+          "4 🚬 Сигарета",
+          "5 📱 Телефон",
+          "7 💣 Граната 0",
+          "8 🔥 Молотов 0",
+          "☰",
+          "🔧",
+          "КАРТА",
+          "💾 Сохранить игру",
+          "🧪"
+        ],
+        "city": {
+          "streetProps": 328,
+          "litter": 126,
+          "parkedCars": 70
+        },
+        "wanted": {
+          "level": 0,
+          "arrestProgress": 0
+        },
+        "coop": false,
+        "player": {
+          "x": 5170,
+          "y": 4978,
+          "hp": 100,
+          "maxHp": 100,
+          "armor": 0,
+          "mounted": false,
+          "moving": false
+        },
+        "inventory": {
+          "pistol": false,
+          "bike": 0,
+          "car": 0,
+          "bicycle": 0,
+          "wood": 0,
+          "grenades": 0,
+          "molotovs": 0,
+          "cigarette": true,
+          "selected": 0,
+          "mounted": null,
+          "ammo": 0,
+          "hasRifle": false
+        },
+        "save": {
+          "nickname": "auqgestt",
+          "coins": 0,
+          "level": 0,
+          "totalExp": 0,
+          "totalKills": 0
+        },
+        "vehicleObjects": [],
+        "world": {
+          "width": 14000,
+          "height": 14000,
+          "cameraX": 4530,
+          "cameraY": 4578
+        },
+        "counts": {
+          "traffic": 28,
+          "movingTraffic": 28,
+          "trafficPolice": 0,
+          "civilians": 48,
+          "gangs": 9,
+          "enemies": 21,
+          "buildings": 226,
+          "trees": 397,
+          "bushes": 118,
+          "particles": 0,
+          "bullets": 0
+        },
+        "traffic": [
+          {
+            "id": 28,
+            "name": "",
+            "type": "car",
+            "state": null,
+            "moveDelta": 0,
+            "updatedAt": 1796253596125,
+            "x": 5827,
+            "y": 4465,
+            "speed": 124.5,
+            "axis": "v",
+            "hp": null,
+            "boss": false
+          },
+          {
+            "id": 27,
+            "name": "",
+            "type": "car",
+            "state": null,
+            "moveDelta": 0,
+            "updatedAt": 1796253596125,
+            "x": 4672,
+            "y": 5827,
+            "speed": 148.8,
+            "axis": "h",
+            "hp": null,
+            "boss": false
+          },
+          {
+            "id": 26,
+            "name": "",
+            "type": "car",
+            "state": null,
+            "moveDelta": 0,
+            "updatedAt": 1796253596125,
+            "x": 5827,
+            "y": 4700,
+            "speed": 111.3,
+            "axis": "v",
+            "hp": null,
+            "boss": false
+          },
+          {
+            "id": 25,
+            "name": "",
+            "type": "car",
+            "state": null,
+            "moveDelta": 0,
+            "updatedAt": 1796253596125,
+            "x": 5285,
+            "y": 5773,
+            "speed": 136.9,
+            "axis": "h",
+            "hp": null,
+            "boss": false
+          },
+          {
+            "id": 24,
+            "name": "",
+            "type": "car",
+            "state": null,
+            "moveDelta": 0,
+            "updatedAt": 1796253596125,
+            "x": 5773,
+            "y": 4867,
+            "speed": 159.2,
+            "axis": "v",
+            "hp": null,
+            "boss": false
+          },
+          {
+            "id": 23,
+            "name": "",
+            "type": "car",
+            "state": null,
+            "moveDelta": 0,
+            "updatedAt": 1796253596125,
+            "x": 4511,
+            "y": 5773,
+            "speed": 119.9,
+            "axis": "h",
+            "hp": null,
+            "boss": false
+          },
+          {
+            "id": 22,
+            "name": "",
+            "type": "car",
+            "state": null,
+            "moveDelta": 0,
+            "updatedAt": 1796253596125,
+            "x": 5827,
+            "y": 4585,
+            "speed": 115.1,
+            "axis": "v",
+            "hp": null,
+            "boss": false
+          },
+          {
+            "id": 21,
+            "name": "",
+            "type": "car",
+            "state": null,
+            "moveDelta": 0,
+            "updatedAt": 1796253596125,
+            "x": 4774,
+            "y": 5773,
+            "speed": 179,
+            "axis": "h",
+            "hp": null,
+            "boss": false
+          },
+          {
+            "id": 20,
+            "name": "",
+            "type": "car",
+            "state": null,
+            "moveDelta": 0,
+            "updatedAt": 1796253596125,
+            "x": 4584,
+            "y": 5773,
+            "speed": 138.9,
+            "axis": "h",
+            "hp": null,
+            "boss": false
+          },
+          {
+            "id": 19,
+            "name": "",
+            "type": "car",
+            "state": null,
+            "moveDelta": 0,
+            "updatedAt": 1796253596125,
+            "x": 4641,
+            "y": 5827,
+            "speed": 141.5,
+            "axis": "h",
+            "hp": null,
+            "boss": false
+          },
+          {
+            "id": 18,
+            "name": "",
+            "type": "car",
+            "state": null,
+            "moveDelta": 0,
+            "updatedAt": 1796253596125,
+            "x": 4988,
+            "y": 5773,
+            "speed": 136.6,
+            "axis": "h",
+            "hp": null,
+            "boss": false
+          },
+          {
+            "id": 17,
+            "name": "",
+            "type": "bicycle",
+            "state": null,
+            "moveDelta": 0,
+            "updatedAt": 1796253596125,
+            "x": 5863,
+            "y": 5827,
+            "speed": 169.6,
+            "axis": "h",
+            "hp": null,
+            "boss": false
+          },
+          {
+            "id": 16,
+            "name": "",
+            "type": "car",
+            "state": null,
+            "moveDelta": 0,
+            "updatedAt": 1796253596125,
+            "x": 5773,
+            "y": 5304,
+            "speed": 143.6,
+            "axis": "v",
+            "hp": null,
+            "boss": false
+          },
+          {
+            "id": 15,
+            "name": "",
+            "type": "car",
+            "state": null,
+            "moveDelta": 0,
+            "updatedAt": 1796253596125,
+            "x": 5565,
+            "y": 5773,
+            "speed": 73,
+            "axis": "h",
+            "hp": null,
+            "boss": false
+          },
+          {
+            "id": 14,
+            "name": "",
+            "type": "car",
+            "state": null,
+            "moveDelta": 0,
+            "updatedAt": 1796253596125,
+            "x": 5773,
+            "y": 4599,
+            "speed": 184.2,
+            "axis": "v",
+            "hp": null,
+            "boss": false
+          },
+          {
+            "id": 13,
+            "name": "",
+            "type": "car",
+            "state": null,
+            "moveDelta": 0,
+            "updatedAt": 1796253596125,
+            "x": 5411,
+            "y": 5773,
+            "speed": 133.7,
+            "axis": "h",
+            "hp": null,
+            "boss": false
+          },
+          {
+            "id": 12,
+            "name": "",
+            "type": "car",
+            "state": null,
+            "moveDelta": 0,
+            "updatedAt": 1796253596125,
+            "x": 5803,
+            "y": 5773,
+            "speed": 109.3,
+            "axis": "h",
+            "hp": null,
+            "boss": false
+          },
+          {
+            "id": 11,
+            "name": "",
+            "type": "car",
+            "state": null,
+            "moveDelta": 0,
+            "updatedAt": 1796253596125,
+            "x": 5827,
+            "y": 5581,
+            "speed": 134.3,
+            "axis": "v",
+            "hp": null,
+            "boss": false
+          },
+          {
+            "id": 10,
+            "name": "",
+            "type": "car",
+            "state": null,
+            "moveDelta": 0,
+            "updatedAt": 1796253596125,
+            "x": 5092,
+            "y": 5773,
+            "speed": 109.8,
+            "axis": "h",
+            "hp": null,
+            "boss": false
+          },
+          {
+            "id": 9,
+            "name": "",
+            "type": "bike",
+            "state": null,
+            "moveDelta": 0,
+            "updatedAt": 1796253596125,
+            "x": 5827,
+            "y": 4879,
+            "speed": 132.8,
+            "axis": "v",
+            "hp": null,
+            "boss": false
+          },
+          {
+            "id": 8,
+            "name": "",
+            "type": "car",
+            "state": null,
+            "moveDelta": 0,
+            "updatedAt": 1796253596125,
+            "x": 5827,
+            "y": 4442,
+            "speed": 134.1,
+            "axis": "v",
+            "hp": null,
+            "boss": false
+          },
+          {
+            "id": 7,
+            "name": "",
+            "type": "bike",
+            "state": null,
+            "moveDelta": 0,
+            "updatedAt": 1796253596125,
+            "x": 5773,
+            "y": 4604,
+            "speed": 118.2,
+            "axis": "v",
+            "hp": null,
+            "boss": false
+          },
+          {
+            "id": 6,
+            "name": "",
+            "type": "car",
+            "state": null,
+            "moveDelta": 0,
+            "updatedAt": 1796253596125,
+            "x": 4518,
+            "y": 5773,
+            "speed": 148.1,
+            "axis": "h",
+            "hp": null,
+            "boss": false
+          },
+          {
+            "id": 5,
+            "name": "",
+            "type": "bike",
+            "state": null,
+            "moveDelta": 0,
+            "updatedAt": 1796253596125,
+            "x": 5486,
+            "y": 5827,
+            "speed": 130.4,
+            "axis": "h",
+            "hp": null,
+            "boss": false
+          }
+        ],
+        "trafficDiagnostics": {
+          "tick": 97,
+          "lastUpdateAt": 1796253596125,
+          "totalCars": 28
+        },
+        "weather": "clear",
+        "dayHour": 1.8,
+        "yeti": {
+          "stage": 0,
+          "mode": "hidden"
+        },
+        "saveDirty": false,
+        "input": {
+          "w": false,
+          "a": false,
+          "s": false,
+          "d": false,
+          "chatFocused": false,
+          "weaponWheelOpen": false
+        },
+        "fps": 8,
+        "frameMs": 125,
+        "lastFrameMs": 101,
+        "timestamp": 1796253596231
+      },
+      "time": "2026-12-02T23:19:56.725Z"
+    },
+    {
+      "id": "visual-canvas",
+      "title": "Отрисовка игрового мира",
+      "status": "pass",
+      "detail": "Canvas: 1280×800; видим: true; разнообразие цветов: 80; пиксели отрисованы: true",
+      "evidence": {
+        "width": 1280,
+        "height": 800,
+        "visible": true,
+        "painted": true,
+        "uniqueColors": 80,
+        "sampledPixels": 3507,
+        "nonTransparentSamples": 3507
+      },
+      "time": "2026-12-02T23:19:57.430Z"
+    },
+    {
+      "id": "visual-layout",
+      "title": "Границы интерфейса и игрового экрана",
+      "status": "pass",
+      "detail": "Горизонтальное переполнение: false; canvas на странице: 7; игровой экран видим: true",
+      "evidence": {
+        "viewport": {
+          "width": 1280,
+          "height": 800
+        },
+        "document": {
+          "width": 1280,
+          "height": 800
+        },
+        "horizontalOverflow": false,
+        "canvasCount": 7,
+        "gameVisible": true
+      },
+      "time": "2026-12-02T23:19:57.627Z"
+    },
+    {
+      "id": "mission-catalog",
+      "title": "Каталог сюжетных миссий",
+      "status": "pass",
+      "detail": "Обнаружено миссий: 30; без названия/описания: 0; повторов названий: 0. Проверены метаданные всех миссий, но прохождение каждой миссии этим запуском не выполнялось.",
+      "evidence": {
+        "total": 30,
+        "missions": [
+          {
+            "index": 1,
+            "name": "Добро пожаловать домой",
+            "description": "Найди Рико у старого дома",
+            "type": "location",
+            "need": 0,
+            "reward": 180,
+            "x": 5410,
+            "y": 4820
+          },
+          {
+            "index": 2,
+            "name": "Первый заработок",
+            "description": "Обыщи 2 тайника в домах",
+            "type": "loot",
+            "need": 2,
+            "reward": 260,
+            "x": null,
+            "y": null
+          },
+          {
+            "index": 3,
+            "name": "Свои правила",
+            "description": "Купи пистолет в оружейном магазине",
+            "type": "pistol",
+            "need": 0,
+            "reward": 320,
+            "x": 2100,
+            "y": 2500
+          },
+          {
+            "index": 4,
+            "name": "Долг улицам",
+            "description": "Победи 4 противников",
+            "type": "kills",
+            "need": 4,
+            "reward": 420,
+            "x": null,
+            "y": null
+          },
+          {
+            "index": 5,
+            "name": "Красный район",
+            "description": "Доберись до территории South Bloods",
+            "type": "location",
+            "need": 0,
+            "reward": 550,
+            "x": 9750,
+            "y": 9600
+          },
+          {
+            "index": 6,
+            "name": "Чужой склад",
+            "description": "Победи ещё 8 противников",
+            "type": "kills",
+            "need": 8,
+            "reward": 650,
+            "x": null,
+            "y": null
+          },
+          {
+            "index": 7,
+            "name": "Доставка для своих",
+            "description": "Доберись до восточного магазина",
+            "type": "location",
+            "need": 0,
+            "reward": 480,
+            "x": 7900,
+            "y": 2500
+          },
+          {
+            "index": 8,
+            "name": "Подготовка к войне",
+            "description": "Купи броню и патроны",
+            "type": "gear",
+            "need": 0,
+            "reward": 700,
+            "x": null,
+            "y": null
+          },
+          {
+            "index": 9,
+            "name": "Налёт на район",
+            "description": "Победи 12 противников",
+            "type": "kills",
+            "need": 12,
+            "reward": 900,
+            "x": null,
+            "y": null
+          },
+          {
+            "index": 10,
+            "name": "Имя на улицах",
+            "description": "Вернись в красный район",
+            "type": "location",
+            "need": 0,
+            "reward": 1400,
+            "x": 9750,
+            "y": 9600
+          },
+          {
+            "index": 11,
+            "name": "Наличные для своих",
+            "description": "Найди 3 тайника для банды",
+            "type": "loot",
+            "need": 3,
+            "reward": 550,
+            "x": null,
+            "y": null
+          },
+          {
+            "index": 12,
+            "name": "Склад на окраине",
+            "description": "Доберись до заброшенного склада",
+            "type": "location",
+            "need": 0,
+            "reward": 400,
+            "x": 7000,
+            "y": 2650
+          },
+          {
+            "index": 13,
+            "name": "Охрана склада",
+            "description": "Устрани 8 охранников",
+            "type": "kills",
+            "need": 8,
+            "reward": 700,
+            "x": null,
+            "y": null
+          },
+          {
+            "index": 14,
+            "name": "Доставка без вопросов",
+            "description": "Доберись до восточной точки",
+            "type": "location",
+            "need": 0,
+            "reward": 600,
+            "x": 7900,
+            "y": 2500
+          },
+          {
+            "index": 15,
+            "name": "Деньги пахнут порохом",
+            "description": "Обыщи 4 тайника",
+            "type": "loot",
+            "need": 4,
+            "reward": 750,
+            "x": null,
+            "y": null
+          },
+          {
+            "index": 16,
+            "name": "Чужая территория",
+            "description": "Разведай район West Kings",
+            "type": "location",
+            "need": 0,
+            "reward": 650,
+            "x": 6500,
+            "y": 1500
+          },
+          {
+            "index": 17,
+            "name": "Разговор с королями",
+            "description": "Победи 10 противников",
+            "type": "kills",
+            "need": 10,
+            "reward": 950,
+            "x": null,
+            "y": null
+          },
+          {
+            "index": 18,
+            "name": "Золотой след",
+            "description": "Доберись до территории Golden Crew",
+            "type": "location",
+            "need": 0,
+            "reward": 700,
+            "x": 11200,
+            "y": 1500
+          },
+          {
+            "index": 19,
+            "name": "Подготовка к большой войне",
+            "description": "Купи броню и патроны",
+            "type": "gear",
+            "need": 0,
+            "reward": 500,
+            "x": null,
+            "y": null
+          },
+          {
+            "index": 20,
+            "name": "Война районов",
+            "description": "Победи 14 противников",
+            "type": "kills",
+            "need": 14,
+            "reward": 1600,
+            "x": null,
+            "y": null
+          },
+          {
+            "index": 21,
+            "name": "Последний звонок",
+            "description": "Вернись к месту встречи с Рико",
+            "type": "location",
+            "need": 0,
+            "reward": 450,
+            "x": 5410,
+            "y": 4820
+          },
+          {
+            "index": 22,
+            "name": "Следы предательства",
+            "description": "Обыщи 5 тайников",
+            "type": "loot",
+            "need": 5,
+            "reward": 900,
+            "x": null,
+            "y": null
+          },
+          {
+            "index": 23,
+            "name": "Немая улика",
+            "description": "Доберись до старого склада",
+            "type": "location",
+            "need": 0,
+            "reward": 500,
+            "x": 7000,
+            "y": 2650
+          },
+          {
+            "index": 24,
+            "name": "Свидетели молчат",
+            "description": "Победи 12 противников",
+            "type": "kills",
+            "need": 12,
+            "reward": 1100,
+            "x": null,
+            "y": null
+          },
+          {
+            "index": 25,
+            "name": "Цена молчания",
+            "description": "Найди информатора на востоке",
+            "type": "location",
+            "need": 0,
+            "reward": 650,
+            "x": 7900,
+            "y": 2500
+          },
+          {
+            "index": 26,
+            "name": "Предатель среди своих",
+            "description": "Вернись в штаб South Bloods",
+            "type": "location",
+            "need": 0,
+            "reward": 800,
+            "x": 9750,
+            "y": 9600
+          },
+          {
+            "index": 27,
+            "name": "Охота на предателя",
+            "description": "Победи 8 бойцов предателя",
+            "type": "kills",
+            "need": 8,
+            "reward": 1300,
+            "x": null,
+            "y": null
+          },
+          {
+            "index": 28,
+            "name": "Последний шанс",
+            "description": "Доберись до территории Golden Crew",
+            "type": "location",
+            "need": 0,
+            "reward": 900,
+            "x": 11200,
+            "y": 1500
+          },
+          {
+            "index": 29,
+            "name": "Кровавая расплата",
+            "description": "Победи 20 противников",
+            "type": "kills",
+            "need": 20,
+            "reward": 2200,
+            "x": null,
+            "y": null
+          },
+          {
+            "index": 30,
+            "name": "Король улиц",
+            "description": "Вернись в район South Bloods",
+            "type": "location",
+            "need": 0,
+            "reward": 3500,
+            "x": 9750,
+            "y": 9600
+          }
+        ],
+        "invalid": [],
+        "duplicates": []
+      },
+      "time": "2026-12-02T23:19:57.627Z"
+    },
+    {
+      "id": "shops-inventory-save-snapshot",
+      "title": "Магазины, инвентарь и сохранение",
+      "status": "pass",
+      "detail": "Магазинов в текущем режиме: 11; корректных координат: 11; баланс: 0; уровень: 0. Проверен снимок состояния, но покупка и перезагрузка сохранения не выполнялись.",
+      "evidence": {
+        "shops": [
+          {
+            "id": "gun",
+            "name": "Оружейный магазин",
+            "x": 2100,
+            "y": 2500
+          },
+          {
+            "id": "pharmacy",
+            "name": "Аптека",
+            "x": 7900,
+            "y": 2500
+          },
+          {
+            "id": "supply",
+            "name": "Магазин снаряжения",
+            "x": 5000,
+            "y": 8200
+          },
+          {
+            "id": "diner",
+            "name": "24/7 Diner",
+            "x": 3300,
+            "y": 6500
+          },
+          {
+            "id": "garage",
+            "name": "Автомастерская",
+            "x": 10500,
+            "y": 6900
+          },
+          {
+            "id": "clothes",
+            "name": "Магазин одежды",
+            "x": 12100,
+            "y": 2800
+          },
+          {
+            "id": "market",
+            "name": "Мини-маркет",
+            "x": 2500,
+            "y": 10800
+          },
+          {
+            "id": "bar",
+            "name": "Бар на углу",
+            "x": 11200,
+            "y": 11200
+          },
+          {
+            "id": "motel",
+            "name": "Мотель Sunset",
+            "x": 8500,
+            "y": 11200
+          },
+          {
+            "id": "pawn",
+            "name": "Ломбард",
+            "x": 6200,
+            "y": 9200
+          },
+          {
+            "id": "laundry",
+            "name": "Прачечная",
+            "x": 4300,
+            "y": 8900
+          }
+        ],
+        "inventory": {
+          "pistol": false,
+          "bike": 0,
+          "car": 0,
+          "bicycle": 0,
+          "wood": 0,
+          "grenades": 0,
+          "molotovs": 0,
+          "cigarette": true,
+          "selected": 0,
+          "mounted": null,
+          "ammo": 0,
+          "hasRifle": false
+        },
+        "save": {
+          "nickname": "auqgestt",
+          "coins": 0,
+          "level": 0,
+          "totalExp": 0,
+          "totalKills": 0
+        },
+        "vehiclesNearby": []
+      },
+      "time": "2026-12-02T23:19:57.627Z"
+    },
+    {
+      "id": "world-and-ui-snapshot",
+      "title": "Мир, погода, NPC и элементы интерфейса",
+      "status": "pass",
+      "detail": "Погода: clear; время суток: 1.8; видимых кнопок: 11. Это снимок состояния, не полная проверка поведения NPC/погоды/UI.",
+      "evidence": {
+        "weather": "clear",
+        "dayHour": 1.8,
+        "nearby": {
+          "civilians": [
+            {
+              "name": "Таша Кинг",
+              "x": 4669,
+              "y": 4438,
+              "hp": 75,
+              "state": null,
+              "boss": false
+            },
+            {
+              "name": "Дезмонд Джонсон",
+              "x": 4605,
+              "y": 5358,
+              "hp": 75,
+              "state": null,
+              "boss": false
+            },
+            {
+              "name": "Майя Картер",
+              "x": 5677,
+              "y": 5614,
+              "hp": 75,
+              "state": null,
+              "boss": false
+            },
+            {
+              "name": "София Картер",
+              "x": 4632,
+              "y": 4887,
+              "hp": 75,
+              "state": null,
+              "boss": false
+            },
+            {
+              "name": "Нина Миллер",
+              "x": 5278,
+              "y": 5571,
+              "hp": 75,
+              "state": null,
+              "boss": false
+            },
+            {
+              "name": "Эдди Джонсон",
+              "x": 4932,
+              "y": 5769,
+              "hp": 75,
+              "state": null,
+              "boss": false
+            },
+            {
+              "name": "Дезмонд Коллинз",
+              "x": 5218,
+              "y": 5776,
+              "hp": 75,
+              "state": null,
+              "boss": false
+            },
+            {
+              "name": "Джей Коллинз",
+              "x": 4853,
+              "y": 4696,
+              "hp": 75,
+              "state": null,
+              "boss": false
+            }
+          ],
+          "gangs": [
+            {
+              "name": "Объект",
+              "x": 5069,
+              "y": 5586,
+              "hp": 45,
+              "state": null,
+              "boss": false
+            }
+          ],
+          "enemies": [
+            {
+              "name": "Петро",
+              "x": 4880,
+              "y": 5212,
+              "hp": 55,
+              "state": "idle",
+              "boss": false
+            }
+          ],
+          "traffic": [
+            {
+              "name": "car",
+              "x": 5827,
+              "y": 4465,
+              "hp": null,
+              "state": null,
+              "boss": false
+            },
+            {
+              "name": "car",
+              "x": 5827,
+              "y": 4700,
+              "hp": null,
+              "state": null,
+              "boss": false
+            },
+            {
+              "name": "car",
+              "x": 5285,
+              "y": 5773,
+              "hp": null,
+              "state": null,
+              "boss": false
+            },
+            {
+              "name": "car",
+              "x": 5773,
+              "y": 4867,
+              "hp": null,
+              "state": null,
+              "boss": false
+            },
+            {
+              "name": "car",
+              "x": 5827,
+              "y": 4585,
+              "hp": null,
+              "state": null,
+              "boss": false
+            },
+            {
+              "name": "car",
+              "x": 4988,
+              "y": 5773,
+              "hp": null,
+              "state": null,
+              "boss": false
+            },
+            {
+              "name": "car",
+              "x": 5773,
+              "y": 5304,
+              "hp": null,
+              "state": null,
+              "boss": false
+            },
+            {
+              "name": "car",
+              "x": 5773,
+              "y": 4599,
+              "hp": null,
+              "state": null,
+              "boss": false
+            }
+          ]
+        },
+        "counts": {
+          "traffic": 28,
+          "movingTraffic": 28,
+          "trafficPolice": 0,
+          "civilians": 48,
+          "gangs": 9,
+          "enemies": 21,
+          "buildings": 226,
+          "trees": 397,
+          "bushes": 118,
+          "particles": 0,
+          "bullets": 0
+        },
+        "world": {
+          "width": 14000,
+          "height": 14000,
+          "cameraX": 4530,
+          "cameraY": 4578
+        },
+        "visibleUi": [
+          "1 🪓 Бита",
+          "2 🔫 Пистолет",
+          "4 🚬 Сигарета",
+          "5 📱 Телефон",
+          "7 💣 Граната 0",
+          "8 🔥 Молотов 0",
+          "☰",
+          "🔧",
+          "КАРТА",
+          "💾 Сохранить игру",
+          "🧪"
+        ]
+      },
+      "time": "2026-12-02T23:19:57.627Z"
+    },
+    {
+      "id": "hud-controls",
+      "title": "Управление HUD и основными окнами",
+      "status": "pass",
+      "detail": "Слоты: 3/3; телефон открыть/закрыть: true/true; карта открыть/закрыть: true/true; пауза/возврат: true/true",
+      "evidence": {
+        "slots": [
+          {
+            "key": "4",
+            "expected": 3,
+            "actual": 3,
+            "ok": true
+          },
+          {
+            "key": "1",
+            "expected": 0,
+            "actual": 0,
+            "ok": true
+          },
+          {
+            "key": "5",
+            "expected": 4,
+            "actual": 4,
+            "ok": true
+          }
+        ],
+        "phoneOpened": true,
+        "phoneClosed": true,
+        "mapOpened": true,
+        "mapClosed": true,
+        "pauseOpened": true,
+        "resumed": true,
+        "error": null
+      },
+      "time": "2026-12-02T23:20:07.525Z"
+    },
+    {
+      "id": "player-coordinates",
+      "title": "Координаты игрока",
+      "status": "pass",
+      "detail": "Игрок: 5170, 4978; мир: 14000×14000",
+      "evidence": {
+        "x": 5170,
+        "y": 4978,
+        "hp": 100,
+        "maxHp": 100,
+        "armor": 0,
+        "mounted": false,
+        "moving": false
+      },
+      "time": "2026-12-02T23:20:07.525Z"
+    },
+    {
+      "id": "player-movement",
+      "title": "Движение персонажа",
+      "status": "pass",
+      "detail": "Смещение после W за 0,9 с: 76.0 игровых единиц; клавиша принята: true; фокус чата: false; колесо оружия: false",
+      "evidence": {
+        "before": {
+          "x": 5170,
+          "y": 4978,
+          "hp": 100,
+          "maxHp": 100,
+          "armor": 0,
+          "mounted": false,
+          "moving": false
+        },
+        "after": {
+          "x": 5170,
+          "y": 4902,
+          "hp": 100,
+          "maxHp": 100,
+          "armor": 0,
+          "mounted": false,
+          "moving": false
+        },
+        "distance": 76,
+        "inputDuringMove": {
+          "w": true,
+          "a": false,
+          "s": false,
+          "d": false,
+          "chatFocused": false,
+          "weaponWheelOpen": false
+        },
+        "focusBeforeInput": {
+          "w": false,
+          "a": false,
+          "s": false,
+          "d": false,
+          "chatFocused": false,
+          "weaponWheelOpen": false
+        }
+      },
+      "time": "2026-12-02T23:20:11.527Z"
+    },
+    {
+      "id": "traffic-motion",
+      "title": "Движение трафика",
+      "status": "warning",
+      "detail": "0 машин изменили позицию; максимальное смещение: 0.0",
+      "evidence": {
+        "beforeCount": 24,
+        "afterCount": 24,
+        "comparedCars": 24,
+        "movedCars": 0,
+        "beforeTick": {
+          "tick": 185,
+          "lastUpdateAt": 1796253611130,
+          "totalCars": 28
+        },
+        "afterTick": {
+          "tick": 210,
+          "lastUpdateAt": 1796253614032,
+          "totalCars": 28
+        },
+        "before": [
+          {
+            "id": 28,
+            "name": "",
+            "type": "car",
+            "state": null,
+            "moveDelta": 0,
+            "updatedAt": 1796253611130,
+            "x": 5827,
+            "y": 4465,
+            "speed": 124.5,
+            "axis": "v",
+            "hp": null,
+            "boss": false
+          },
+          {
+            "id": 27,
+            "name": "",
+            "type": "car",
+            "state": null,
+            "moveDelta": 0,
+            "updatedAt": 1796253611130,
+            "x": 4672,
+            "y": 5827,
+            "speed": 148.8,
+            "axis": "h",
+            "hp": null,
+            "boss": false
+          },
+          {
+            "id": 26,
+            "name": "",
+            "type": "car",
+            "state": null,
+            "moveDelta": 0,
+            "updatedAt": 1796253611130,
+            "x": 5827,
+            "y": 4700,
+            "speed": 111.3,
+            "axis": "v",
+            "hp": null,
+            "boss": false
+          },
+          {
+            "id": 25,
+            "name": "",
+            "type": "car",
+            "state": null,
+            "moveDelta": 0,
+            "updatedAt": 1796253611130,
+            "x": 5285,
+            "y": 5773,
+            "speed": 136.9,
+            "axis": "h",
+            "hp": null,
+            "boss": false
+          },
+          {
+            "id": 24,
+            "name": "",
+            "type": "car",
+            "state": null,
+            "moveDelta": 0,
+            "updatedAt": 1796253611130,
+            "x": 5773,
+            "y": 4867,
+            "speed": 159.2,
+            "axis": "v",
+            "hp": null,
+            "boss": false
+          },
+          {
+            "id": 23,
+            "name": "",
+            "type": "car",
+            "state": null,
+            "moveDelta": 0,
+            "updatedAt": 1796253611130,
+            "x": 4511,
+            "y": 5773,
+            "speed": 119.9,
+            "axis": "h",
+            "hp": null,
+            "boss": false
+          },
+          {
+            "id": 22,
+            "name": "",
+            "type": "car",
+            "state": null,
+            "moveDelta": 0,
+            "updatedAt": 1796253611130,
+            "x": 5827,
+            "y": 4585,
+            "speed": 115.1,
+            "axis": "v",
+            "hp": null,
+            "boss": false
+          },
+          {
+            "id": 21,
+            "name": "",
+            "type": "car",
+            "state": null,
+            "moveDelta": 0,
+            "updatedAt": 1796253611130,
+            "x": 4774,
+            "y": 5773,
+            "speed": 179,
+            "axis": "h",
+            "hp": null,
+            "boss": false
+          }
+        ],
+        "after": [
+          {
+            "id": 28,
+            "name": "",
+            "type": "car",
+            "state": null,
+            "moveDelta": 0,
+            "updatedAt": 1796253614032,
+            "x": 5827,
+            "y": 4465,
+            "speed": 124.5,
+            "axis": "v",
+            "hp": null,
+            "boss": false
+          },
+          {
+            "id": 27,
+            "name": "",
+            "type": "car",
+            "state": null,
+            "moveDelta": 0,
+            "updatedAt": 1796253614032,
+            "x": 4672,
+            "y": 5827,
+            "speed": 148.8,
+            "axis": "h",
+            "hp": null,
+            "boss": false
+          },
+          {
+            "id": 26,
+            "name": "",
+            "type": "car",
+            "state": null,
+            "moveDelta": 0,
+            "updatedAt": 1796253614032,
+            "x": 5827,
+            "y": 4700,
+            "speed": 111.3,
+            "axis": "v",
+            "hp": null,
+            "boss": false
+          },
+          {
+            "id": 25,
+            "name": "",
+            "type": "car",
+            "state": null,
+            "moveDelta": 0,
+            "updatedAt": 1796253614032,
+            "x": 5285,
+            "y": 5773,
+            "speed": 136.9,
+            "axis": "h",
+            "hp": null,
+            "boss": false
+          },
+          {
+            "id": 24,
+            "name": "",
+            "type": "car",
+            "state": null,
+            "moveDelta": 0,
+            "updatedAt": 1796253614032,
+            "x": 5773,
+            "y": 4867,
+            "speed": 159.2,
+            "axis": "v",
+            "hp": null,
+            "boss": false
+          },
+          {
+            "id": 23,
+            "name": "",
+            "type": "car",
+            "state": null,
+            "moveDelta": 0,
+            "updatedAt": 1796253614032,
+            "x": 4511,
+            "y": 5773,
+            "speed": 119.9,
+            "axis": "h",
+            "hp": null,
+            "boss": false
+          },
+          {
+            "id": 22,
+            "name": "",
+            "type": "car",
+            "state": null,
+            "moveDelta": 0,
+            "updatedAt": 1796253614032,
+            "x": 5827,
+            "y": 4585,
+            "speed": 115.1,
+            "axis": "v",
+            "hp": null,
+            "boss": false
+          },
+          {
+            "id": 21,
+            "name": "",
+            "type": "car",
+            "state": null,
+            "moveDelta": 0,
+            "updatedAt": 1796253614032,
+            "x": 4774,
+            "y": 5773,
+            "speed": 179,
+            "axis": "h",
+            "hp": null,
+            "boss": false
+          }
+        ]
+      },
+      "time": "2026-12-02T23:20:14.326Z"
+    },
+    {
+      "id": "frame-rate",
+      "title": "Производительность",
+      "status": "warning",
+      "detail": "FPS: 10; средний кадр за интервал: 100.5 мс; последний кадр: 6 мс",
+      "evidence": {
+        "fps": 10,
+        "avgFrameMs": 100.5,
+        "lastFrameMs": 6
+      },
+      "time": "2026-12-02T23:20:14.326Z"
+    },
+    {
+      "id": "runtime-errors",
+      "title": "Ошибки браузера",
+      "status": "pass",
+      "detail": "Новых ошибок браузера за тест: 0",
+      "evidence": [],
+      "time": "2026-12-02T23:20:14.326Z"
+    }
+  ],
+  "coverage": {
+    "campaign": {
+      "discovered": 30,
+      "metadataValidated": 30,
+      "executed": 0,
+      "manualRequired": [
+        "Добро пожаловать домой",
+        "Первый заработок",
+        "Свои правила",
+        "Долг улицам",
+        "Красный район",
+        "Чужой склад",
+        "Доставка для своих",
+        "Подготовка к войне",
+        "Налёт на район",
+        "Имя на улицах",
+        "Наличные для своих",
+        "Склад на окраине",
+        "Охрана склада",
+        "Доставка без вопросов",
+        "Деньги пахнут порохом",
+        "Чужая территория",
+        "Разговор с королями",
+        "Золотой след",
+        "Подготовка к большой войне",
+        "Война районов",
+        "Последний звонок",
+        "Следы предательства",
+        "Немая улика",
+        "Свидетели молчат",
+        "Цена молчания",
+        "Предатель среди своих",
+        "Охота на предателя",
+        "Последний шанс",
+        "Кровавая расплата",
+        "Король улиц"
+      ]
+    },
+    "systems": [
+      {
+        "id": "movement",
+        "status": "automated-smoke-test"
+      },
+      {
+        "id": "traffic-motion",
+        "status": "automated-smoke-test"
+      },
+      {
+        "id": "canvas-rendering",
+        "status": "automated-check"
+      },
+      {
+        "id": "interface-layout",
+        "status": "automated-check"
+      },
+      {
+        "id": "hud-controls",
+        "status": "automated-check"
+      },
+      {
+        "id": "shops-purchases",
+        "status": "manual-required"
+      },
+      {
+        "id": "combat-weapons",
+        "status": "manual-required"
+      },
+      {
+        "id": "npc-police-gangs",
+        "status": "manual-required"
+      },
+      {
+        "id": "vehicle-driving-garage",
+        "status": "manual-required"
+      },
+      {
+        "id": "save-reload-persistence",
+        "status": "manual-required"
+      },
+      {
+        "id": "weather-events",
+        "status": "snapshot-only"
+      },
+      {
+        "id": "mobile-touch-controls",
+        "status": "manual-required"
+      },
+      {
+        "id": "long-session-memory",
+        "status": "manual-required"
+      }
+    ]
+  },
+  "visualAudit": {
+    "canvas": {
+      "width": 1280,
+      "height": 800,
+      "visible": true,
+      "painted": true,
+      "uniqueColors": 80,
+      "sampledPixels": 3507,
+      "nonTransparentSamples": 3507
+    },
+    "layout": {
+      "viewport": {
+        "width": 1280,
+        "height": 800
+      },
+      "document": {
+        "width": 1280,
+        "height": 800
+      },
+      "horizontalOverflow": false,
+      "canvasCount": 7,
+      "gameVisible": true
+    }
+  },
+  "screenshotUrl": "/api/agent/screenshot.jpg",
+  "gameBuild": "785292965641",
+  "browserErrors": [],
+  "finalSnapshot": {
+    "screen": "game",
+    "phoneOpen": false,
+    "mapOpen": false,
+    "gameInProgress": true,
+    "campaignSceneActive": false,
+    "campaignSceneLinesRemaining": 0,
+    "movementBlockReason": "",
+    "campaignActive": true,
+    "campaign": {
+      "missionIndex": 0,
+      "missionCount": 30,
+      "missionName": "Добро пожаловать домой"
+    },
+    "missionCatalog": [
+      {
+        "index": 1,
+        "name": "Добро пожаловать домой",
+        "description": "Найди Рико у старого дома",
+        "type": "location",
+        "need": 0,
+        "reward": 180,
+        "x": 5410,
+        "y": 4820
+      },
+      {
+        "index": 2,
+        "name": "Первый заработок",
+        "description": "Обыщи 2 тайника в домах",
+        "type": "loot",
+        "need": 2,
+        "reward": 260,
+        "x": null,
+        "y": null
+      },
+      {
+        "index": 3,
+        "name": "Свои правила",
+        "description": "Купи пистолет в оружейном магазине",
+        "type": "pistol",
+        "need": 0,
+        "reward": 320,
+        "x": 2100,
+        "y": 2500
+      },
+      {
+        "index": 4,
+        "name": "Долг улицам",
+        "description": "Победи 4 противников",
+        "type": "kills",
+        "need": 4,
+        "reward": 420,
+        "x": null,
+        "y": null
+      },
+      {
+        "index": 5,
+        "name": "Красный район",
+        "description": "Доберись до территории South Bloods",
+        "type": "location",
+        "need": 0,
+        "reward": 550,
+        "x": 9750,
+        "y": 9600
+      },
+      {
+        "index": 6,
+        "name": "Чужой склад",
+        "description": "Победи ещё 8 противников",
+        "type": "kills",
+        "need": 8,
+        "reward": 650,
+        "x": null,
+        "y": null
+      },
+      {
+        "index": 7,
+        "name": "Доставка для своих",
+        "description": "Доберись до восточного магазина",
+        "type": "location",
+        "need": 0,
+        "reward": 480,
+        "x": 7900,
+        "y": 2500
+      },
+      {
+        "index": 8,
+        "name": "Подготовка к войне",
+        "description": "Купи броню и патроны",
+        "type": "gear",
+        "need": 0,
+        "reward": 700,
+        "x": null,
+        "y": null
+      },
+      {
+        "index": 9,
+        "name": "Налёт на район",
+        "description": "Победи 12 противников",
+        "type": "kills",
+        "need": 12,
+        "reward": 900,
+        "x": null,
+        "y": null
+      },
+      {
+        "index": 10,
+        "name": "Имя на улицах",
+        "description": "Вернись в красный район",
+        "type": "location",
+        "need": 0,
+        "reward": 1400,
+        "x": 9750,
+        "y": 9600
+      },
+      {
+        "index": 11,
+        "name": "Наличные для своих",
+        "description": "Найди 3 тайника для банды",
+        "type": "loot",
+        "need": 3,
+        "reward": 550,
+        "x": null,
+        "y": null
+      },
+      {
+        "index": 12,
+        "name": "Склад на окраине",
+        "description": "Доберись до заброшенного склада",
+        "type": "location",
+        "need": 0,
+        "reward": 400,
+        "x": 7000,
+        "y": 2650
+      },
+      {
+        "index": 13,
+        "name": "Охрана склада",
+        "description": "Устрани 8 охранников",
+        "type": "kills",
+        "need": 8,
+        "reward": 700,
+        "x": null,
+        "y": null
+      },
+      {
+        "index": 14,
+        "name": "Доставка без вопросов",
+        "description": "Доберись до восточной точки",
+        "type": "location",
+        "need": 0,
+        "reward": 600,
+        "x": 7900,
+        "y": 2500
+      },
+      {
+        "index": 15,
+        "name": "Деньги пахнут порохом",
+        "description": "Обыщи 4 тайника",
+        "type": "loot",
+        "need": 4,
+        "reward": 750,
+        "x": null,
+        "y": null
+      },
+      {
+        "index": 16,
+        "name": "Чужая территория",
+        "description": "Разведай район West Kings",
+        "type": "location",
+        "need": 0,
+        "reward": 650,
+        "x": 6500,
+        "y": 1500
+      },
+      {
+        "index": 17,
+        "name": "Разговор с королями",
+        "description": "Победи 10 противников",
+        "type": "kills",
+        "need": 10,
+        "reward": 950,
+        "x": null,
+        "y": null
+      },
+      {
+        "index": 18,
+        "name": "Золотой след",
+        "description": "Доберись до территории Golden Crew",
+        "type": "location",
+        "need": 0,
+        "reward": 700,
+        "x": 11200,
+        "y": 1500
+      },
+      {
+        "index": 19,
+        "name": "Подготовка к большой войне",
+        "description": "Купи броню и патроны",
+        "type": "gear",
+        "need": 0,
+        "reward": 500,
+        "x": null,
+        "y": null
+      },
+      {
+        "index": 20,
+        "name": "Война районов",
+        "description": "Победи 14 противников",
+        "type": "kills",
+        "need": 14,
+        "reward": 1600,
+        "x": null,
+        "y": null
+      },
+      {
+        "index": 21,
+        "name": "Последний звонок",
+        "description": "Вернись к месту встречи с Рико",
+        "type": "location",
+        "need": 0,
+        "reward": 450,
+        "x": 5410,
+        "y": 4820
+      },
+      {
+        "index": 22,
+        "name": "Следы предательства",
+        "description": "Обыщи 5 тайников",
+        "type": "loot",
+        "need": 5,
+        "reward": 900,
+        "x": null,
+        "y": null
+      },
+      {
+        "index": 23,
+        "name": "Немая улика",
+        "description": "Доберись до старого склада",
+        "type": "location",
+        "need": 0,
+        "reward": 500,
+        "x": 7000,
+        "y": 2650
+      },
+      {
+        "index": 24,
+        "name": "Свидетели молчат",
+        "description": "Победи 12 противников",
+        "type": "kills",
+        "need": 12,
+        "reward": 1100,
+        "x": null,
+        "y": null
+      },
+      {
+        "index": 25,
+        "name": "Цена молчания",
+        "description": "Найди информатора на востоке",
+        "type": "location",
+        "need": 0,
+        "reward": 650,
+        "x": 7900,
+        "y": 2500
+      },
+      {
+        "index": 26,
+        "name": "Предатель среди своих",
+        "description": "Вернись в штаб South Bloods",
+        "type": "location",
+        "need": 0,
+        "reward": 800,
+        "x": 9750,
+        "y": 9600
+      },
+      {
+        "index": 27,
+        "name": "Охота на предателя",
+        "description": "Победи 8 бойцов предателя",
+        "type": "kills",
+        "need": 8,
+        "reward": 1300,
+        "x": null,
+        "y": null
+      },
+      {
+        "index": 28,
+        "name": "Последний шанс",
+        "description": "Доберись до территории Golden Crew",
+        "type": "location",
+        "need": 0,
+        "reward": 900,
+        "x": 11200,
+        "y": 1500
+      },
+      {
+        "index": 29,
+        "name": "Кровавая расплата",
+        "description": "Победи 20 противников",
+        "type": "kills",
+        "need": 20,
+        "reward": 2200,
+        "x": null,
+        "y": null
+      },
+      {
+        "index": 30,
+        "name": "Король улиц",
+        "description": "Вернись в район South Bloods",
+        "type": "location",
+        "need": 0,
+        "reward": 3500,
+        "x": 9750,
+        "y": 9600
+      }
+    ],
+    "mission": {
+      "name": "Добро пожаловать домой",
+      "type": "",
+      "description": "Найди Рико у старого дома",
+      "objective": "Найди Рико у старого дома",
+      "target": {
+        "x": 5410,
+        "y": 4820,
+        "radius": 115
+      },
+      "need": 0,
+      "reward": 180,
+      "stage": 0,
+      "wave": 0,
+      "clues": 0
+    },
+    "shops": [
+      {
+        "id": "gun",
+        "name": "Оружейный магазин",
+        "x": 2100,
+        "y": 2500
+      },
+      {
+        "id": "pharmacy",
+        "name": "Аптека",
+        "x": 7900,
+        "y": 2500
+      },
+      {
+        "id": "supply",
+        "name": "Магазин снаряжения",
+        "x": 5000,
+        "y": 8200
+      },
+      {
+        "id": "diner",
+        "name": "24/7 Diner",
+        "x": 3300,
+        "y": 6500
+      },
+      {
+        "id": "garage",
+        "name": "Автомастерская",
+        "x": 10500,
+        "y": 6900
+      },
+      {
+        "id": "clothes",
+        "name": "Магазин одежды",
+        "x": 12100,
+        "y": 2800
+      },
+      {
+        "id": "market",
+        "name": "Мини-маркет",
+        "x": 2500,
+        "y": 10800
+      },
+      {
+        "id": "bar",
+        "name": "Бар на углу",
+        "x": 11200,
+        "y": 11200
+      },
+      {
+        "id": "motel",
+        "name": "Мотель Sunset",
+        "x": 8500,
+        "y": 11200
+      },
+      {
+        "id": "pawn",
+        "name": "Ломбард",
+        "x": 6200,
+        "y": 9200
+      },
+      {
+        "id": "laundry",
+        "name": "Прачечная",
+        "x": 4300,
+        "y": 8900
+      }
+    ],
+    "nearby": {
+      "civilians": [
+        {
+          "name": "Таша Кинг",
+          "x": 4630,
+          "y": 4481,
+          "hp": 75,
+          "state": null,
+          "boss": false
+        },
+        {
+          "name": "Дезмонд Джонсон",
+          "x": 4669,
+          "y": 5322,
+          "hp": 75,
+          "state": null,
+          "boss": false
+        },
+        {
+          "name": "София Картер",
+          "x": 4632,
+          "y": 4887,
+          "hp": 75,
+          "state": null,
+          "boss": false
+        },
+        {
+          "name": "Нина Миллер",
+          "x": 5312,
+          "y": 5480,
+          "hp": 67,
+          "state": null,
+          "boss": false
+        },
+        {
+          "name": "Джей Коллинз",
+          "x": 4807,
+          "y": 4720,
+          "hp": 75,
+          "state": null,
+          "boss": false
+        },
+        {
+          "name": "Донни Брукс",
+          "x": 5050,
+          "y": 5455,
+          "hp": 75,
+          "state": null,
+          "boss": false
+        },
+        {
+          "name": "Антонио Миллер",
+          "x": 4545,
+          "y": 4917,
+          "hp": 75,
+          "state": null,
+          "boss": false
+        },
+        {
+          "name": "Ким Уокер",
+          "x": 5380,
+          "y": 5707,
+          "hp": 75,
+          "state": null,
+          "boss": false
+        }
+      ],
+      "gangs": [
+        {
+          "name": "Объект",
+          "x": 4887,
+          "y": 5453,
+          "hp": 45,
+          "state": null,
+          "boss": false
+        }
+      ],
+      "enemies": [
+        {
+          "name": "Петро",
+          "x": 4880,
+          "y": 5212,
+          "hp": 55,
+          "state": "idle",
+          "boss": false
+        }
+      ],
+      "traffic": [
+        {
+          "name": "car",
+          "x": 5827,
+          "y": 4465,
+          "hp": null,
+          "state": null,
+          "boss": false
+        },
+        {
+          "name": "car",
+          "x": 5827,
+          "y": 4700,
+          "hp": null,
+          "state": null,
+          "boss": false
+        },
+        {
+          "name": "car",
+          "x": 5773,
+          "y": 4867,
+          "hp": null,
+          "state": null,
+          "boss": false
+        },
+        {
+          "name": "car",
+          "x": 5827,
+          "y": 4585,
+          "hp": null,
+          "state": null,
+          "boss": false
+        },
+        {
+          "name": "car",
+          "x": 5773,
+          "y": 5304,
+          "hp": null,
+          "state": null,
+          "boss": false
+        },
+        {
+          "name": "car",
+          "x": 5773,
+          "y": 4599,
+          "hp": null,
+          "state": null,
+          "boss": false
+        },
+        {
+          "name": "bike",
+          "x": 5827,
+          "y": 4879,
+          "hp": null,
+          "state": null,
+          "boss": false
+        },
+        {
+          "name": "car",
+          "x": 5827,
+          "y": 4442,
+          "hp": null,
+          "state": null,
+          "boss": false
+        }
+      ]
+    },
+    "visibleUi": [
+      "1 🪓 Бита",
+      "2 🔫 Пистолет",
+      "4 🚬 Сигарета",
+      "5 📱 Телефон",
+      "7 💣 Граната 0",
+      "8 🔥 Молотов 0",
+      "☰",
+      "🔧",
+      "КАРТА",
+      "💾 Сохранить игру",
+      "🧪"
+    ],
+    "city": {
+      "streetProps": 328,
+      "litter": 126,
+      "parkedCars": 70
+    },
+    "wanted": {
+      "level": 0,
+      "arrestProgress": 0
+    },
+    "coop": false,
+    "player": {
+      "x": 5170,
+      "y": 4902,
+      "hp": 100,
+      "maxHp": 100,
+      "armor": 0,
+      "mounted": false,
+      "moving": false
+    },
+    "inventory": {
+      "pistol": false,
+      "bike": 0,
+      "car": 0,
+      "bicycle": 0,
+      "wood": 0,
+      "grenades": 0,
+      "molotovs": 0,
+      "cigarette": true,
+      "selected": 0,
+      "mounted": null,
+      "ammo": 0,
+      "hasRifle": false
+    },
+    "save": {
+      "nickname": "auqgestt",
+      "coins": 0,
+      "level": 0,
+      "totalExp": 0,
+      "totalKills": 0
+    },
+    "vehicleObjects": [],
+    "world": {
+      "width": 14000,
+      "height": 14000,
+      "cameraX": 4530,
+      "cameraY": 4502
+    },
+    "counts": {
+      "traffic": 28,
+      "movingTraffic": 28,
+      "trafficPolice": 0,
+      "civilians": 48,
+      "gangs": 9,
+      "enemies": 21,
+      "buildings": 226,
+      "trees": 397,
+      "bushes": 118,
+      "particles": 0,
+      "bullets": 0
+    },
+    "traffic": [
+      {
+        "id": 28,
+        "name": "",
+        "type": "car",
+        "state": null,
+        "moveDelta": 0,
+        "updatedAt": 1796253614032,
+        "x": 5827,
+        "y": 4465,
+        "speed": 124.5,
+        "axis": "v",
+        "hp": null,
+        "boss": false
+      },
+      {
+        "id": 27,
+        "name": "",
+        "type": "car",
+        "state": null,
+        "moveDelta": 0,
+        "updatedAt": 1796253614032,
+        "x": 4672,
+        "y": 5827,
+        "speed": 148.8,
+        "axis": "h",
+        "hp": null,
+        "boss": false
+      },
+      {
+        "id": 26,
+        "name": "",
+        "type": "car",
+        "state": null,
+        "moveDelta": 0,
+        "updatedAt": 1796253614032,
+        "x": 5827,
+        "y": 4700,
+        "speed": 111.3,
+        "axis": "v",
+        "hp": null,
+        "boss": false
+      },
+      {
+        "id": 25,
+        "name": "",
+        "type": "car",
+        "state": null,
+        "moveDelta": 0,
+        "updatedAt": 1796253614032,
+        "x": 5285,
+        "y": 5773,
+        "speed": 136.9,
+        "axis": "h",
+        "hp": null,
+        "boss": false
+      },
+      {
+        "id": 24,
+        "name": "",
+        "type": "car",
+        "state": null,
+        "moveDelta": 0,
+        "updatedAt": 1796253614032,
+        "x": 5773,
+        "y": 4867,
+        "speed": 159.2,
+        "axis": "v",
+        "hp": null,
+        "boss": false
+      },
+      {
+        "id": 23,
+        "name": "",
+        "type": "car",
+        "state": null,
+        "moveDelta": 0,
+        "updatedAt": 1796253614032,
+        "x": 4511,
+        "y": 5773,
+        "speed": 119.9,
+        "axis": "h",
+        "hp": null,
+        "boss": false
+      },
+      {
+        "id": 22,
+        "name": "",
+        "type": "car",
+        "state": null,
+        "moveDelta": 0,
+        "updatedAt": 1796253614032,
+        "x": 5827,
+        "y": 4585,
+        "speed": 115.1,
+        "axis": "v",
+        "hp": null,
+        "boss": false
+      },
+      {
+        "id": 21,
+        "name": "",
+        "type": "car",
+        "state": null,
+        "moveDelta": 0,
+        "updatedAt": 1796253614032,
+        "x": 4774,
+        "y": 5773,
+        "speed": 179,
+        "axis": "h",
+        "hp": null,
+        "boss": false
+      },
+      {
+        "id": 20,
+        "name": "",
+        "type": "car",
+        "state": null,
+        "moveDelta": 0,
+        "updatedAt": 1796253614032,
+        "x": 4584,
+        "y": 5773,
+        "speed": 138.9,
+        "axis": "h",
+        "hp": null,
+        "boss": false
+      },
+      {
+        "id": 19,
+        "name": "",
+        "type": "car",
+        "state": null,
+        "moveDelta": 0,
+        "updatedAt": 1796253614032,
+        "x": 4641,
+        "y": 5827,
+        "speed": 141.5,
+        "axis": "h",
+        "hp": null,
+        "boss": false
+      },
+      {
+        "id": 18,
+        "name": "",
+        "type": "car",
+        "state": null,
+        "moveDelta": 0,
+        "updatedAt": 1796253614032,
+        "x": 4988,
+        "y": 5773,
+        "speed": 136.6,
+        "axis": "h",
+        "hp": null,
+        "boss": false
+      },
+      {
+        "id": 17,
+        "name": "",
+        "type": "bicycle",
+        "state": null,
+        "moveDelta": 0,
+        "updatedAt": 1796253614032,
+        "x": 5863,
+        "y": 5827,
+        "speed": 169.6,
+        "axis": "h",
+        "hp": null,
+        "boss": false
+      },
+      {
+        "id": 16,
+        "name": "",
+        "type": "car",
+        "state": null,
+        "moveDelta": 0,
+        "updatedAt": 1796253614032,
+        "x": 5773,
+        "y": 5304,
+        "speed": 143.6,
+        "axis": "v",
+        "hp": null,
+        "boss": false
+      },
+      {
+        "id": 15,
+        "name": "",
+        "type": "car",
+        "state": null,
+        "moveDelta": 0,
+        "updatedAt": 1796253614032,
+        "x": 5565,
+        "y": 5773,
+        "speed": 73,
+        "axis": "h",
+        "hp": null,
+        "boss": false
+      },
+      {
+        "id": 14,
+        "name": "",
+        "type": "car",
+        "state": null,
+        "moveDelta": 0,
+        "updatedAt": 1796253614032,
+        "x": 5773,
+        "y": 4599,
+        "speed": 184.2,
+        "axis": "v",
+        "hp": null,
+        "boss": false
+      },
+      {
+        "id": 13,
+        "name": "",
+        "type": "car",
+        "state": null,
+        "moveDelta": 0,
+        "updatedAt": 1796253614032,
+        "x": 5411,
+        "y": 5773,
+        "speed": 133.7,
+        "axis": "h",
+        "hp": null,
+        "boss": false
+      },
+      {
+        "id": 12,
+        "name": "",
+        "type": "car",
+        "state": null,
+        "moveDelta": 0,
+        "updatedAt": 1796253614032,
+        "x": 5803,
+        "y": 5773,
+        "speed": 109.3,
+        "axis": "h",
+        "hp": null,
+        "boss": false
+      },
+      {
+        "id": 11,
+        "name": "",
+        "type": "car",
+        "state": null,
+        "moveDelta": 0,
+        "updatedAt": 1796253614032,
+        "x": 5827,
+        "y": 5581,
+        "speed": 134.3,
+        "axis": "v",
+        "hp": null,
+        "boss": false
+      },
+      {
+        "id": 10,
+        "name": "",
+        "type": "car",
+        "state": null,
+        "moveDelta": 0,
+        "updatedAt": 1796253614032,
+        "x": 5092,
+        "y": 5773,
+        "speed": 109.8,
+        "axis": "h",
+        "hp": null,
+        "boss": false
+      },
+      {
+        "id": 9,
+        "name": "",
+        "type": "bike",
+        "state": null,
+        "moveDelta": 0,
+        "updatedAt": 1796253614032,
+        "x": 5827,
+        "y": 4879,
+        "speed": 132.8,
+        "axis": "v",
+        "hp": null,
+        "boss": false
+      },
+      {
+        "id": 8,
+        "name": "",
+        "type": "car",
+        "state": null,
+        "moveDelta": 0,
+        "updatedAt": 1796253614032,
+        "x": 5827,
+        "y": 4442,
+        "speed": 134.1,
+        "axis": "v",
+        "hp": null,
+        "boss": false
+      },
+      {
+        "id": 7,
+        "name": "",
+        "type": "bike",
+        "state": null,
+        "moveDelta": 0,
+        "updatedAt": 1796253614032,
+        "x": 5773,
+        "y": 4604,
+        "speed": 118.2,
+        "axis": "v",
+        "hp": null,
+        "boss": false
+      },
+      {
+        "id": 6,
+        "name": "",
+        "type": "car",
+        "state": null,
+        "moveDelta": 0,
+        "updatedAt": 1796253614032,
+        "x": 4518,
+        "y": 5773,
+        "speed": 148.1,
+        "axis": "h",
+        "hp": null,
+        "boss": false
+      },
+      {
+        "id": 5,
+        "name": "",
+        "type": "bike",
+        "state": null,
+        "moveDelta": 0,
+        "updatedAt": 1796253614032,
+        "x": 5486,
+        "y": 5827,
+        "speed": 130.4,
+        "axis": "h",
+        "hp": null,
+        "boss": false
+      }
+    ],
+    "trafficDiagnostics": {
+      "tick": 210,
+      "lastUpdateAt": 1796253614032,
+      "totalCars": 28
+    },
+    "weather": "clear",
+    "dayHour": 2.2,
+    "yeti": {
+      "stage": 0,
+      "mode": "hidden"
+    },
+    "saveDirty": false,
+    "input": {
+      "w": false,
+      "a": false,
+      "s": false,
+      "d": false,
+      "chatFocused": false,
+      "weaponWheelOpen": false
+    },
+    "fps": 10,
+    "frameMs": 100.5,
+    "lastFrameMs": 6,
+    "timestamp": 1796253614130
+  },
+  "note": "Бесплатный Playwright QA без внешнего ИИ API. Визуальная проверка измеряет отрисовку canvas и геометрию интерфейса, но не распознаёт смысл сцены как человек. Warning не является доказанным багом; движение трафика и FPS зависят от позиции игрока и текущей сцены.",
+  "reportId": "2026-12-02T23-20-15-727Z-785292965641",
+  "repositoryPath": "qa-reports/inbox/2026-12-02T23-20-15-727Z-785292965641.json",
+  "screenshotRepositoryPath": "qa-reports/inbox/2026-12-02T23-20-15-727Z-785292965641.jpg"
+}
