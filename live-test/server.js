@@ -241,26 +241,27 @@ async function runStructuredQa() {
     await agentWait(2600);
     const afterTraffic = await readGameSnapshot();
     const trafficAfter = afterTraffic?.traffic || [];
-    let movedCars = 0, maxTrafficDelta = 0;
+    let movedCars = 0, maxTrafficDelta = 0, comparedCars = 0;
+    const afterById = new Map(trafficAfter.filter(c => Number.isFinite(c.id)).map(c => [c.id, c]));
     for (const car of trafficBefore) {
-      let nearest = null, nearestDistance = Infinity;
-      for (const candidate of trafficAfter) {
-        const d = distance2D(car, candidate);
-        if (d < nearestDistance) { nearestDistance = d; nearest = candidate; }
-      }
-      if (nearest && nearestDistance < 500 && nearestDistance > 3) { movedCars++; maxTrafficDelta = Math.max(maxTrafficDelta, nearestDistance); }
+      const candidate = Number.isFinite(car.id) ? afterById.get(car.id) : null;
+      if (!candidate) continue;
+      comparedCars++;
+      const d = distance2D(car, candidate);
+      if (d > 3) { movedCars++; maxTrafficDelta = Math.max(maxTrafficDelta, d); }
     }
     const trafficStatus = trafficBefore.length === 0 ? 'warning' : movedCars > 0 ? 'pass' : 'warning';
     add('traffic-motion', 'Движение трафика', trafficStatus,
       trafficBefore.length === 0 ? 'До проверки рядом не было машин; проверка движения отложена' :
       movedCars + ' машин изменили позицию; максимальное смещение: ' + maxTrafficDelta.toFixed(1),
-      { beforeCount: trafficBefore.length, afterCount: trafficAfter.length, movedCars, before: trafficBefore.slice(0, 8), after: trafficAfter.slice(0, 8) });
+      { beforeCount: trafficBefore.length, afterCount: trafficAfter.length, comparedCars, movedCars, beforeTick: afterMove?.trafficDiagnostics || null, afterTick: afterTraffic?.trafficDiagnostics || null, before: trafficBefore.slice(0, 8), after: trafficAfter.slice(0, 8) });
     agentState.currentStep = 'Проверка производительности';
     agentState.stepIndex = 5;
     const fps = Number(afterTraffic?.fps || 0);
-    add('frame-rate', 'Производительность', fps >= 30 ? 'pass' : 'warning',
-      'FPS по игровому диагностическому счётчику: ' + (fps || 'н/д') + '; кадр: ' + (afterTraffic?.frameMs || 'н/д') + ' мс',
-      { fps, frameMs: afterTraffic?.frameMs || 0 });
+    const avgFrameMs = Number(afterTraffic?.frameMs || 0);
+    add('frame-rate', 'Производительность', fps >= 30 && avgFrameMs <= 33.3 ? 'pass' : 'warning',
+      'FPS: ' + (fps || 'н/д') + '; средний кадр за интервал: ' + (avgFrameMs || 'н/д') + ' мс; последний кадр: ' + (afterTraffic?.lastFrameMs || 'н/д') + ' мс',
+      { fps, avgFrameMs, lastFrameMs: afterTraffic?.lastFrameMs || 0 });
     agentState.currentStep = 'Проверка ошибок браузера';
     agentState.stepIndex = 6;
     const freshErrorCount = Math.max(0, runtimeErrorCount - agentState.errorBaseline);
