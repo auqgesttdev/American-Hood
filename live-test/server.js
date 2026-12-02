@@ -195,6 +195,37 @@ async function runStructuredQa() {
     agentState.stepIndex = 1;
     add('game-start', 'Запуск игры', snap && snap.screen === 'game' && snap.gameInProgress ? 'pass' : 'fail',
       'Экран: ' + (snap?.screen || 'неизвестен') + '; игра активна: ' + !!snap?.gameInProgress, snap);
+    agentState.currentStep = 'Визуальная проверка игрового экрана';
+    const visualAudit = await page.locator('#game').evaluate(canvas => {
+      const rect = canvas.getBoundingClientRect();
+      const ctx = canvas.getContext('2d', { willReadFrequently: true });
+      if (!ctx || !canvas.width || !canvas.height) return { width: canvas.width, height: canvas.height, visible: rect.width > 0 && rect.height > 0, painted: false, uniqueColors: 0 };
+      const data = ctx.getImageData(0, 0, canvas.width, canvas.height).data;
+      const colors = new Set(); let nonTransparent = 0;
+      const pixels = canvas.width * canvas.height, stride = Math.max(1, Math.floor(pixels / 3500));
+      for (let p = 0; p < pixels; p += stride) {
+        const i = p * 4; if (data[i + 3] > 8) nonTransparent++;
+        if (colors.size < 80) colors.add(data[i] + ',' + data[i + 1] + ',' + data[i + 2]);
+      }
+      return { width: canvas.width, height: canvas.height, visible: rect.width > 0 && rect.height > 0,
+        painted: nonTransparent > 20 && colors.size > 3, uniqueColors: colors.size,
+        sampledPixels: Math.ceil(pixels / stride), nonTransparentSamples: nonTransparent };
+    }).catch(error => ({ painted: false, error: error.message }));
+    add('visual-canvas', 'Отрисовка игрового мира', visualAudit.painted ? 'pass' : 'fail',
+      'Canvas: ' + visualAudit.width + '×' + visualAudit.height + '; видим: ' + !!visualAudit.visible +
+      '; разнообразие цветов: ' + (visualAudit.uniqueColors || 0) + '; пиксели отрисованы: ' + !!visualAudit.painted, visualAudit);
+    const layoutAudit = await page.evaluate(() => ({
+      viewport: { width: innerWidth, height: innerHeight },
+      document: { width: document.documentElement.scrollWidth, height: document.documentElement.scrollHeight },
+      horizontalOverflow: document.documentElement.scrollWidth > innerWidth + 3,
+      canvasCount: document.querySelectorAll('canvas').length,
+      gameVisible: !!document.querySelector('#game') && document.querySelector('#game').getBoundingClientRect().width > 0 &&
+        document.querySelector('#game').getBoundingClientRect().height > 0
+    }));
+    add('visual-layout', 'Границы интерфейса и игрового экрана',
+      !layoutAudit.horizontalOverflow && layoutAudit.gameVisible ? 'pass' : 'warning',
+      'Горизонтальное переполнение: ' + !!layoutAudit.horizontalOverflow +
+      '; canvas на странице: ' + layoutAudit.canvasCount + '; игровой экран видим: ' + !!layoutAudit.gameVisible, layoutAudit);
     if (!snap || snap.screen !== 'game') throw new Error('Не удалось перейти в игровой экран');
     agentState.currentStep = 'Проверка координат игрока';
     agentState.stepIndex = 2;
@@ -276,16 +307,17 @@ async function runStructuredQa() {
     const failures = checks.filter(c => c.status === 'fail').length;
     const warnings = checks.filter(c => c.status === 'warning').length;
     const report = {
-      schemaVersion: 1,
+      schemaVersion: 2,
       project: 'American Hood',
       generatedAt: new Date().toISOString(),
       scenario: agentState.scenario,
       summary: { total: checks.length, passed: checks.filter(c => c.status === 'pass').length, failed: failures, warnings },
       verdict: failures ? 'issues-found' : warnings ? 'needs-review' : 'passed',
       checks,
+      visualAudit: { canvas: visualAudit, layout: layoutAudit },
       browserErrors: freshErrors.slice(0, 12),
       finalSnapshot: afterTraffic || snap,
-      note: 'Автоматические проверки браузера. Warning не является доказанным багом; движение трафика и FPS зависят от позиции игрока и текущей сцены.'
+      note: 'Бесплатный Playwright QA без внешнего ИИ API. Визуальная проверка измеряет отрисовку canvas и геометрию интерфейса, но не распознаёт смысл сцены как человек. Warning не является доказанным багом; движение трафика и FPS зависят от позиции игрока и текущей сцены.'
     };
     agentState.lastReport = report;
     agentState.results = checks.map(c => ({ time: c.time, step: c.title, ok: c.status === 'pass', detail: c.detail, status: c.status }));
@@ -384,135 +416,11 @@ app.get('/game', (req, res) => res.sendFile(GAME_PATH));
 
 
 app.get('/api/agent/vision/status', (req, res) => {
-  res.json({ configured: !!process.env.OPENAI_API_KEY, model: process.env.OPENAI_MODEL || 'gpt-6.2-astra' });
+  res.json({ configured: false, freeMode: true, message: 'Используется бесплатный Playwright QA без внешнего ИИ API.' });
 });
-
-app.post('/api/agent/vision/run', async (req, res) => {
-  if (!process.env.OPENAI_API_KEY) return res.status(503).json({ ok: false, error: 'OPENAI_API_KEY is not configured in Render.' });
-  if (!page || page.isClosed()) return res.status(503).json({ ok: false, error: 'Browser not ready' });
-  if (agentState.running) return res.status(409).json({ ok: false, error: 'Agent is already running' });
-  agentState.running = true;
-  agentState.stopRequested = false;
-  agentState.mode = 'autonomous-play';
-  agentState.startedAt = new Date().toISOString();
-  agentState.finishedAt = null;
-  agentState.scenario = 'Автономное исследование одиночной кампании';
-  agentState.currentStep = 'Подготовка';
-  agentState.stepIndex = 0;
-  agentState.totalSteps = 8;
-  agentState.results = [];
-  agentState.error = null;
-  agentState.lastDecision = null;
-  agentState.modelCalls = 0;
-  agentState.directionHistory = [];
-  agentState.possibleBugs = [];
-  agentState.timeline = [];
-  agentState.errorBaseline = runtimeErrorCount;
-  res.status(202).json({ ok: true, message: 'Автономное исследование запущено', steps: 8 });
-  try {
-    const active = await page.locator('#gameContainer').evaluate(el => el.classList.contains('playing')).catch(() => false);
-    if (!active) {
-      await page.locator('#playBtn').click();
-      await page.waitForTimeout(1500);
-    }
-    for (let i = 1; i <= 8; i++) {
-      if (agentState.stopRequested) break;
-      agentState.stepIndex = i;
-      agentState.currentStep = 'Автономный агент изучает игру · шаг ' + i + '/8';
-      const before = await readGameSnapshot();
-      const shot = await page.screenshot({ type: 'jpeg', quality: 45 });
-      const apiController = new AbortController();
-      agentState.controller = apiController;
-      const apiTimeout = setTimeout(() => apiController.abort(), 45000);
-      let response;
-      try { response = await fetch('https://api.openai.com/v1/responses', {
-        method: 'POST',
-        signal: apiController.signal,
-        headers: { 'Authorization': 'Bearer ' + process.env.OPENAI_API_KEY, 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          model: process.env.OPENAI_MODEL || 'gpt-6.2-astra',
-          store: false,
-          input: [{
-            role: 'user',
-            content: [
-              { type: 'input_text', text: 'Ты — автономный QA-игрок American Hood. Исследуй одиночную кампанию и город. Используй скриншот и диагностику: мировые координаты игрока, цель и тип миссии, подсказку, ближайших NPC/врагов/машины, магазины и видимые кнопки. Сначала разбирай видимые диалоги: если они открыты, нажми E или мышью через доступный игровой интерфейс (из клавиш разрешены только e,f,space,w,a,s,d); не пытайся двигаться, пока движение заблокировано сюжетом. В мире W уменьшает Y, S увеличивает Y, A уменьшает X, D увеличивает X. Сверяй координаты игрока и цели миссии и двигайся к цели. Если координаты не меняются после двух попыток, обходи препятствие. Не выбирай одно направление более двух шагов подряд. Если игрок упёрся в стену/здание — смени направление. Следуй цели миссии, взаимодействуй E, исследуй NPC, транспорт, магазины и здания. Не зацикливайся на движении; не стреляй без причины. Ответь только JSON: {"observation":"что видно","possible_bugs":["только заметные дефекты"],"action":"press|hold|wait|click|stop","x":640,"y":400,"key":"w|a|s|d|e|f|space","duration_ms":600,"reason":"почему"}. Доступны только клавиши w,a,s,d,e,f,space. hold 250–900 мс, press один раз, wait 300–800 мс, stop завершает. Не включай кооператив, не открывай админку, не сбрасывай сохранения и не удаляй прогресс. Не выдумывай ошибки; подозрение отмечай только если дефект виден или повторяется.' },
-              { type: 'input_text', text: 'Диагностика: ' + JSON.stringify(before) + '\nПоследние действия: ' + JSON.stringify(agentState.results.slice(0, 5).map(x => x.step + ': ' + x.detail)) },
-              { type: 'input_image', image_url: 'data:image/jpeg;base64,' + shot.toString('base64'), detail: 'low' }
-            ]
-          }]
-        })
-      }); } finally { clearTimeout(apiTimeout); agentState.controller = null; }
-      if (agentState.stopRequested) break;
-      const data = await response.json().catch(() => ({}));
-      if (!response.ok) throw new Error(data.error?.message || 'Vision API HTTP ' + response.status);
-      const raw = typeof data.output_text === 'string' ? data.output_text :
-        (data.output || []).flatMap(x => x.content || []).filter(x => x.type === 'output_text').map(x => x.text).join('\n');
-      const cleaned = raw.replace(/^```(?:json)?\s*/i, '').replace(/\s*```\s*$/, '').trim();
-      const left = cleaned.indexOf('{'), right = cleaned.lastIndexOf('}');
-      if (left < 0 || right <= left) throw new Error('ИИ вернул ответ без JSON-команды: ' + raw.slice(0, 250));
-      const decision = JSON.parse(cleaned.slice(left, right + 1));
-      agentState.modelCalls++;
-      const bugs = Array.isArray(decision.possible_bugs) ? decision.possible_bugs.slice(0, 4).map(x => String(x).slice(0, 250)) : [];
-      agentState.lastDecision = { observation: String(decision.observation || '').slice(0, 400), action: decision.action, key: decision.key || '', possible_bugs: bugs, reason: String(decision.reason || '').slice(0, 250) };
-      for (const bug of bugs) { agentState.possibleBugs.push(bug); agentState.results.unshift({ time: new Date().toISOString(), step: 'Подозрение на визуальный баг', ok: false, detail: bug }); }
-      const action = decision.action;
-      let key = String(decision.key || '').toLowerCase();
-      // Hard guard against the vision model getting stuck walking in one direction.
-      const directionKeys = ['w', 'a', 's', 'd'];
-      if (directionKeys.includes(key)) {
-        const history = agentState.directionHistory || (agentState.directionHistory = []);
-        if (history.length >= 2 && history[history.length - 1] === key && history[history.length - 2] === key) {
-          key = directionKeys[(directionKeys.indexOf(key) + 1) % directionKeys.length];
-          agentState.lastDecision = { ...(agentState.lastDecision || {}), directionOverride: 'Повтор одного направления ограничен; выбрано ' + key };
-        }
-        history.push(key);
-        if (history.length > 6) history.shift();
-      }
-      if (action === 'stop') break;
-      if (action === 'click' && Number.isFinite(Number(decision.x)) && Number.isFinite(Number(decision.y))) await page.mouse.click(Math.max(0,Math.min(1279,Number(decision.x))),Math.max(0,Math.min(799,Number(decision.y))));
-      else if (action === 'wait') await agentWait(Math.max(300, Math.min(1000, Number(decision.duration_ms) || 500)));
-      else if (action === 'press' || action === 'hold') {
-        const keyMap = { w: 'w', a: 'a', s: 's', d: 'd', e: 'e', f: 'f', space: 'Space' };
-        if (!keyMap[key]) throw new Error('ИИ предложил запрещённую клавишу: ' + key);
-        if (action === 'press') await page.keyboard.press(keyMap[key]);
-        else {
-          await page.keyboard.down(keyMap[key]);
-          pressedKeys.add(keyMap[key]);
-          await agentWait(Math.max(250, Math.min(1500, Number(decision.duration_ms) || 600)));
-          await page.keyboard.up(keyMap[key]).catch(() => {});
-          pressedKeys.delete(keyMap[key]);
-        }
-      } else throw new Error('ИИ предложил неизвестное действие: ' + action);
-      const after = await readGameSnapshot().catch(() => null);
-      const stepResult = { time: new Date().toISOString(), step: 'ИИ: ' + action + (key ? ' [' + key + ']' : ''), ok: true, detail: String(decision.observation || decision.reason || '').slice(0, 200), missionBefore: before?.campaign?.missionIndex, missionAfter: after?.campaign?.missionIndex, playerBefore: before?.player, playerAfter: after?.player };
-      agentState.timeline.push(stepResult);
-      agentState.results.unshift(stepResult);
-      if (agentState.results.length > 40) agentState.results.length = 40;
-      logAction('Vision AI step ' + i, true, action + (key ? ' ' + key : ''));
-      await agentWait(300);
-    }
-    for (const pressed of pressedKeys) await page.keyboard.up(pressed).catch(() => {});
-    pressedKeys.clear();
-    agentState.lastScreenshot = await page.screenshot({ type: 'jpeg', quality: 65 });
-    const newErrors = Math.max(0, runtimeErrorCount - (agentState.errorBaseline || 0));
-    agentState.results.unshift({ time: new Date().toISOString(), step: 'Проверка ошибок браузера', ok: newErrors === 0, detail: 'Новых ошибок за этот запуск: ' + newErrors });
-    agentState.currentStep = agentState.stopRequested ? 'Остановлено пользователем' : 'Автономное исследование завершено';
-  } catch (error) {
-    agentState.error = error.message;
-    const billingBlocked = /credits remaining|insufficient_quota|billing|quota/i.test(error.message);
-    agentState.lastReport = { schemaVersion: 2, project: 'American Hood', generatedAt: new Date().toISOString(), verdict: billingBlocked ? 'api-credits-required' : 'test-error', error: error.message, stepsCompleted: agentState.timeline.length, timeline: agentState.timeline, note: billingBlocked ? 'Игровой тест не выполнялся: API остановил запрос из-за отсутствия кредитов.' : 'Тест остановился до завершения.' };
-    agentState.currentStep = billingBlocked ? 'Нужны API-кредиты — игровой тест не начался' : 'Ошибка автономного ИИ';
-    agentState.results.unshift({ time: new Date().toISOString(), step: 'Сбой ИИ', ok: false, detail: error.message });
-    logAction('Vision AI', false, error.message);
-  } finally {
-    for (const pressed of pressedKeys) await page.keyboard.up(pressed).catch(() => {});
-    pressedKeys.clear();
-    agentState.running = false;
-    agentState.finishedAt = new Date().toISOString();
-  }
-  // Запрос уже получил 202; прогресс и итоговый отчёт читаются через API статуса.
+app.post('/api/agent/vision/run', (req, res) => {
+  res.status(410).json({ ok: false, freeMode: true, error: 'Платный визуальный API отключён. Используй бесплатную полную проверку QA.' });
 });
-
 
 app.post('/api/agent/qa/run', (req, res) => {
   if (!page || page.isClosed()) return res.status(503).json({ ok: false, error: 'Browser not ready' });
@@ -529,8 +437,6 @@ app.get('/api/agent/report.json', (req, res) => {
 
 app.get('/api/agent/status', (req, res) => {
   const { lastScreenshot, controller, ...publicState } = agentState;
-  publicState.visionConfigured = !!process.env.OPENAI_API_KEY;
-  publicState.model = process.env.OPENAI_MODEL || 'gpt-6.2-astra';
   res.json(publicState);
 });
 
