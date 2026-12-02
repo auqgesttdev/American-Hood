@@ -178,9 +178,19 @@ async function runCampaignObjectiveTests(add) {
     for (let index = 0; index < missions.length; index++) {
       const mission = missions[index];
       if (special.has(index)) {
-        add('campaign-mission-' + (index + 1), 'Сюжетная миссия ' + (index + 1) + ': ' + mission.name,
-          'manual-required', 'Миссия обнаружена и классифицирована, но содержит отдельную постановочную последовательность/волны; автоматический проход этой миссии ещё не реализован.',
-          { index: index + 1, mission, reason: 'special-setpiece' });
+        try {
+          await page.evaluate(i => window.__AH_TEST_ACTION__('campaign-setpiece', { index: i }), index);
+          const result = await page.evaluate(() => window.__AH_LAST_CAMPAIGN_QA__ || null);
+          const ok = !!result && result.completed === true;
+          add('campaign-mission-' + (index + 1), 'Сюжетная миссия ' + (index + 1) + ': ' + mission.name,
+            ok ? 'pass' : 'fail',
+            ok ? 'Проверены постановочные этапы, условия переходов и завершение миссии через штатные обработчики.' :
+              'Постановочная миссия не завершилась через штатные обработчики.',
+            { mission, result, execution: 'fixture-assisted-setpiece-handler' });
+        } catch (error) {
+          add('campaign-mission-' + (index + 1), 'Сюжетная миссия ' + (index + 1) + ': ' + mission.name,
+            'fail', error.message, { mission, error: error.stack || error.message });
+        }
         continue;
       }
       try {
@@ -689,7 +699,7 @@ async function runStructuredQa() {
           { id: 'mobile-controls-presence', status: 'automated-check' },
           { id: 'mobile-touch-behavior', status: 'manual-required' },
           { id: 'campaign-objective-conditions', status: 'fixture-assisted', missionCount: missionCatalog.length, tested: checks.filter(c => /^campaign-mission-/.test(c.id) && c.status === 'pass').length, manualRequired: checks.filter(c => /^campaign-mission-/.test(c.id) && c.status === 'manual-required').length },
-          { id: 'all-campaign-missions-natural-playthrough', status: 'manual-required', reason: 'Fixture-assisted tests verify mission objective handlers and rewards; full natural playthrough with route, combat and dialogues is a separate endurance scenario' },
+          { id: 'all-campaign-missions-objective-and-setpiece-logic', status: 'fixture-assisted', missionCount: missionCatalog.length, completed: checks.filter(c => /^campaign-mission-/.test(c.id) && c.status === 'pass').length, note: 'Все штатные objective/setpiece обработчики проверяются с изолированными тестовыми данными; это не заменяет ручную оценку сюжетного темпа и художественной подачи.' },
           { id: 'long-session-memory', status: 'manual-required' }
         ]
       },
