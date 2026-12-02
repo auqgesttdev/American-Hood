@@ -359,6 +359,14 @@
 #gameLoading{display:none;position:absolute;inset:0;z-index:200;background:radial-gradient(ellipse at 50% 35%,#344248,#101619 72%);color:#f4f0e8;align-items:center;justify-content:center;flex-direction:column;padding:22px;text-align:center}#gameLoading.active{display:flex;animation:fadeIn .2s ease-out}#loadingScene{width:min(92vw,560px);height:auto;aspect-ratio:2.1;border:1px solid #d7ad5d88;background:linear-gradient(#82939a,#c1aa82 65%,#343a3b 66%,#151a1c);box-shadow:0 14px 40px #0009}.ah-loading-title{font:900 clamp(28px,7vw,48px)/.9 Impact,'Arial Black',sans-serif;letter-spacing:1px;margin:18px 0 8px}.ah-loading-title span{color:#d9aa55}.ah-loading-sub{font:700 9px Arial;letter-spacing:3px;color:#aeb9b8;margin-bottom:18px}.ah-loading-track{width:min(72vw,330px);height:5px;background:#ffffff22;overflow:hidden;border-radius:5px}.ah-loading-fill{height:100%;width:35%;background:#d9aa55;animation:ahLoad 1.35s ease-in-out forwards}@keyframes ahLoad{to{width:100%}}.ah-loading-tip{font:10px Arial;color:#c0c6c1;margin-top:12px;letter-spacing:.5px}
 @media(max-width:700px){.ah-main{grid-template-columns:1fr;gap:14px;align-content:center;padding:12px 16px 20px}.ah-logo{font-size:clamp(42px,12vw,66px)}.ah-kicker{margin-bottom:8px}.ah-edition{margin:10px 0 0}.ah-city{height:clamp(105px,19vh,155px);margin-top:12px}.ah-sun{width:46px;height:46px}.ah-panel{padding:13px}.ah-menu .btn.ah-btn{padding:10px 11px;margin-bottom:6px}.ah-grid .btn{padding:9px!important}.ah-panel footer{font-size:7px}}
 @media(max-height:700px) and (min-width:701px){.ah-main{padding:12px 30px;gap:28px}.ah-city{height:150px}.ah-logo{font-size:64px}.ah-edition{margin:10px 0 12px}}
+/* Mobile menu header: each label gets its own clean line, no overlapping text. */
+@media(max-width:700px){.ah-top{height:auto;min-height:48px;flex:0 0 auto;display:flex;flex-wrap:wrap;gap:5px 10px;padding:9px 14px;line-height:1.2}.ah-top>b{font-size:22px;line-height:24px}.ah-top small{font-size:8px;letter-spacing:1.2px;white-space:normal;line-height:1.35;max-width:calc(100% - 65px)}.ah-top i{flex:0 0 100%;margin:0;text-align:right;font-size:8px;letter-spacing:1px}.ah-main{min-height:0;align-content:start;grid-template-columns:minmax(0,1fr);gap:14px;padding:14px 14px 22px}.ah-brand,.ah-panel{min-width:0;width:100%}.ah-panel header{letter-spacing:1.3px}.ah-panel footer{flex-wrap:wrap;line-height:1.5}}
+#gameLoading{position:fixed;inset:0;z-index:9999;min-height:100dvh;box-sizing:border-box}
+#gameLoading.intro .ah-loading-fill{animation:ahLoad 10s linear forwards}
+#gameLoading.intro #loadingScene{animation:ahIntroScene 10s ease-in-out infinite alternate}
+#gameLoading.intro .ah-loading-title{animation:titleReveal 1.2s ease-out both}
+#gameLoading.intro .ah-loading-tip{animation:softRise 1s .35s both}
+@keyframes ahIntroScene{from{transform:scale(1) translateX(-3px);filter:saturate(.85)}to{transform:scale(1.035) translateX(3px);filter:saturate(1.2)}}
 </style>
 <style id="adminPremiumTheme">
 #adminOverlay{background:rgba(4,6,12,.9)!important;backdrop-filter:blur(13px);padding:max(9px,env(safe-area-inset-top)) 9px max(9px,env(safe-area-inset-bottom))!important;overflow-y:auto;isolation:isolate}
@@ -1801,7 +1809,7 @@
     var btn=document.getElementById('coopDeathRespawnBtn');if(btn){btn.disabled=true;btn.textContent='Возрождаемся…';}
     socket.emit('playerRespawn');
   }
-  function showGameLoading(){var overlay=document.getElementById('gameLoading'),cv=document.getElementById('loadingScene');if(!overlay||!cv)return;overlay.classList.add('active');var lc=cv.getContext('2d'),oldCtx=ctx;ctx=lc;lc.clearRect(0,0,cv.width,cv.height);lc.fillStyle='#283237';lc.fillRect(0,280,840,120);for(var bx=0;bx<840;bx+=92){var bh=90+(bx*17%160);lc.fillStyle=bx%2?'#354148':'#465257';lc.fillRect(bx,280-bh,72,bh);lc.fillStyle='#d6b66e';for(var wy=300-bh;wy<270;wy+=22)for(var wx=bx+10;wx<bx+65;wx+=18)lc.fillRect(wx,wy,7,9);}lc.fillStyle='#171d20';lc.fillRect(0,320,840,80);lc.fillStyle='#d8bd7d';for(var mx=15;mx<840;mx+=150)lc.fillRect(mx,356,65,5);lc.fillStyle='#111719';lc.fillRect(500,295,150,42);lc.fillStyle='#d6aa59';lc.fillRect(516,288,92,14);lc.fillStyle='#080b0c';lc.beginPath();lc.arc(526,337,14,0,Math.PI*2);lc.arc(626,337,14,0,Math.PI*2);lc.fill();try{var look=getCharacterLook(save.character);drawHumanSprite(260,324,0,look,2.5,true,null,false,0);drawHumanSprite(330,324,Math.PI,look,2.1,false,null,false,0);drawHumanSprite(395,324,Math.PI/2,look,2.3,true,null,false,0);}catch(e){}ctx=oldCtx;setTimeout(function(){overlay.classList.remove('active');},1450);}
+  function showGameLoading(duration,onDone,intro){var overlay=document.getElementById('gameLoading'),cv=document.getElementById('loadingScene');if(!overlay||!cv){if(onDone)onDone();return;}overlay.classList.toggle('intro',!!intro);var sub=overlay.querySelector('.ah-loading-sub'),tip=overlay.querySelector('.ah-loading-tip');if(sub)sub.textContent=intro?'WELCOME TO LAS VEGAS · ENTERING THE CITY':'ENTERING THE CITY · PLEASE WAIT';if(tip)tip.textContent=intro?'Город просыпается. Улицы, машины и люди уже ждут тебя…':'Город готовится к твоему появлению…';overlay.classList.add('active');var lc=cv.getContext('2d'),oldCtx=ctx;ctx=lc;lc.clearRect(0,0,cv.width,cv.height);lc.fillStyle='#283237';lc.fillRect(0,280,840,120);for(var bx=0;bx<840;bx+=92){var bh=90+(bx*17%160);lc.fillStyle=bx%2?'#354148':'#465257';lc.fillRect(bx,280-bh,72,bh);lc.fillStyle='#d6b66e';for(var wy=300-bh;wy<270;wy+=22)for(var wx=bx+10;wx<bx+65;wx+=18)lc.fillRect(wx,wy,7,9);}lc.fillStyle='#171d20';lc.fillRect(0,320,840,80);lc.fillStyle='#d8bd7d';for(var mx=15;mx<840;mx+=150)lc.fillRect(mx,356,65,5);lc.fillStyle='#111719';lc.fillRect(500,295,150,42);lc.fillStyle='#d6aa59';lc.fillRect(516,288,92,14);lc.fillStyle='#080b0c';lc.beginPath();lc.arc(526,337,14,0,Math.PI*2);lc.arc(626,337,14,0,Math.PI*2);lc.fill();try{var look=getCharacterLook(save.character);drawHumanSprite(260,324,0,look,2.5,true,null,false,0);drawHumanSprite(330,324,Math.PI,look,2.1,false,null,false,0);drawHumanSprite(395,324,Math.PI/2,look,2.3,true,null,false,0);}catch(e){}ctx=oldCtx;var wait=Math.max(0,Number(duration)||1450);setTimeout(function(){overlay.classList.remove('active','intro');if(sub)sub.textContent='ENTERING THE CITY · PLEASE WAIT';if(tip)tip.textContent='Город готовится к твоему появлению…';if(onDone)onDone();},wait);}
   function startGame() {
     hideCoopDeathScreen();
     resetGame();
@@ -2393,8 +2401,9 @@
   }
 
   var cityLitter=[],cityStreetProps=[],cityParkedCars=[];
-  function generateWorld() {
-    var seed = isCoopMode && currentRoomId ? hashString(currentRoomId) : Date.now();
+  function buildFixedWorld() {
+    // Планировка мира закреплена: отдельный постоянный seed для одиночной кампании и кооператива.
+    var seed = isCoopMode ? 20261203 : 20261202;
     var rand = mulberry32(seed);
     // Плотность объектов увеличена для карты 10000x10000 без перегруза мобильных устройств.
     lakes=[];var lakeCount=campaignActive()?0:2+Math.floor(rand()*2);for(var lgi=0;lgi<lakeCount;lgi++){var lx,ly,lrx=250+rand()*170,lry=190+rand()*140,ltries=0;do{lx=500+rand()*(WORLD_W-1000);ly=500+rand()*(WORLD_H-1000);ltries++;}while(ltries<100&&(Math.hypot(lx-SPAWN_X,ly-SPAWN_Y)<900||shops.some(function(sh){return Math.hypot(lx-sh.x,ly-sh.y)<650;})||lakes.some(function(old){return Math.hypot(lx-old.x,ly-old.y)<Math.max(lrx,lry)+Math.max(old.rx,old.ry)+450;})));if(ltries<100)lakes.push({x:lx,y:ly,rx:lrx,ry:lry,seed:Math.floor(rand()*10000)});}
@@ -2970,7 +2979,7 @@
     dayPhase = 0.06; currentWeather = 'clear';
     weatherTimer = 0; weatherDuration = 120; lightningFlash = 0;
     lastTimeLabel = getTimeOfDayLabel(); weatherWarningShown = false; timeWarningFor = ''; lastDamageCause = 'бот';
-    generateWorld();
+    buildFixedWorld();
     initGangWorld();initCivilianNPCs();trafficCars=[];createVendingMachines();
     removeDeadBoss();
     spawnBoss();
@@ -4535,11 +4544,10 @@ function updateRareStreetEvents(dt){if(isCoopMode||currentScreen!=='game'||playe
   applyChatVisibility();
   refreshInventoryUI();
   resize();
-  generateWorld();
+  buildFixedWorld();
   updateMenuInfo();
-  showAuthScreen();
   setAuthMode('login');
-  restoreSession();
+  if(authToken){restoreSession();}else{showGameLoading(10000,function(){restoreSession();},true);}
 
   var lastTime = Date.now();
   function gameLoop() {
