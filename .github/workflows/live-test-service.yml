@@ -77,8 +77,10 @@ jobs:
           grep -q '"player-movement"' /tmp/ah-qa-report.json
           grep -q '"traffic-motion"' /tmp/ah-qa-report.json
           grep -q '"runtime-errors"' /tmp/ah-qa-report.json
+          grep -q '"visual-canvas"' /tmp/ah-qa-report.json
+          grep -q '"visual-layout"' /tmp/ah-qa-report.json
           curl -fsS -u ci-viewer:ci-only-test-password-0123456789 http://127.0.0.1:10000/api/agent/vision/status | tee /tmp/ah-vision-status.json
-          grep -q '"configured":false' /tmp/ah-vision-status.json
+          grep -q '"freeMode":true' /tmp/ah-vision-status.json
           code=$(curl -sS -u ci-viewer:ci-only-test-password-0123456789 -H 'Content-Type: application/json' -d '{}' -o /tmp/ah-vision-disabled.json -w '%{http_code}' http://127.0.0.1:10000/api/agent/vision/run)
           test "$code" = "410"
           grep -q 'Бесплатная полная проверка QA' /tmp/ah-vision-disabled.json
