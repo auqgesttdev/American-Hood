@@ -5269,6 +5269,47 @@ function updateRareStreetEvents(dt){if(isCoopMode||currentScreen!=='game'||playe
           completed:campaignMissionIndex === qaIndex + 1, resultingIndex:campaignMissionIndex,
           specialSetpiece:[11,13,19,21,24,25,27,28,29].indexOf(qaIndex)>=0 };
         markDirty(); writeSave(); refreshInventoryUI(); updateCampaignHintUI();
+      } else if (action === 'campaign-setpiece') {
+        var setpieceIndex = Math.floor(Number(data.index));
+        if (!singleCampaignActive || [11,13,19,21,24,25,27,28,29].indexOf(setpieceIndex) < 0) throw new Error('Unsupported campaign setpiece');
+        campaignMissionIndex = setpieceIndex; campaignMissionDone = [];
+        campaignMissionStartKills = save.totalKills; campaignMissionStartLoot = Number(singleCampaignData && singleCampaignData.lootCount || 0);
+        campaignOps = { stage:0, wave:0, clues:[false,false,false], enemyIds:[], alarm:0, package:false, finale:false };
+        campaignRescueStarted = false; campaignSceneActive = false; campaignSceneQueue = [];
+        enemies = enemies.filter(function (enemy) { return !enemy.campaignSetpieceId; });
+        function qaPosition(x,y){player.x=x;player.y=y;camera.x=Math.max(0,Math.min(WORLD_W-W,player.x-W/2));camera.y=Math.max(0,Math.min(WORLD_H-H,player.y-H/2));}
+        function qaClearCampaignEnemies(){enemies.forEach(function(enemy){if(enemy.campaignSetpieceId)enemy.hp=0;});}
+        if (setpieceIndex === 11) {
+          qaPosition(7000,2650); updateCampaignSetpieces(0.016); qaClearCampaignEnemies(); updateCampaignSetpieces(0.016);
+          qaPosition(6500,3000); updateCampaignSetpieces(0.016);
+        } else if (setpieceIndex === 13) {
+          qaPosition(5410,4820); campaignInteract(); campaignSceneActive=false; campaignSceneQueue=[];
+          qaPosition(7900,2500); campaignInteract();
+        } else if (setpieceIndex === 19) {
+          qaPosition(9750,9600); updateCampaignSetpieces(0.016);
+          for(var waveTest=0;waveTest<3&&campaignMissionIndex===19;waveTest++){qaClearCampaignEnemies();campaignSceneActive=false;campaignSceneQueue=[];updateCampaignSetpieces(0.016);}
+        } else if (setpieceIndex === 21) {
+          var qaClues=[{x:6800,y:2600},{x:7240,y:2780},{x:7540,y:2440}];
+          qaClues.forEach(function(point){qaPosition(point.x,point.y);updateCampaignSetpieces(0.016);});
+        } else if (setpieceIndex === 24) {
+          qaPosition(7900,2500); campaignInteract();
+        } else if (setpieceIndex === 25) {
+          qaPosition(9750,9600); campaignInteract(); campaignSceneActive=false; campaignSceneQueue=[];
+          qaClearCampaignEnemies(); updateCampaignSetpieces(0.016);
+        } else if (setpieceIndex === 27) {
+          var rescueMission=currentCampaignMission();qaPosition(rescueMission.x,rescueMission.y);updateCampaignStory(0.016);
+          campaignSceneActive=false;campaignSceneQueue=[];save.totalKills=campaignMissionStartKills+6;updateCampaignStory(0.016);
+        } else if (setpieceIndex === 28) {
+          qaPosition(11200,1500);updateCampaignSetpieces(0.016);qaClearCampaignEnemies();campaignSceneActive=false;campaignSceneQueue=[];updateCampaignSetpieces(0.016);
+        } else if (setpieceIndex === 29) {
+          qaPosition(9750,9600);campaignInteract();campaignSceneActive=false;campaignSceneQueue=[];updateCampaignSetpieces(0.016);
+        }
+        window.__AH_LAST_CAMPAIGN_QA__ = { index:setpieceIndex, name:CAMPAIGN_MISSIONS[setpieceIndex]&&CAMPAIGN_MISSIONS[setpieceIndex].name,
+          completed:campaignMissionIndex===setpieceIndex+1 || (setpieceIndex===29&&campaignMissionIndex===CAMPAIGN_MISSIONS.length),
+          resultingIndex:campaignMissionIndex, stage:campaignOps.stage, wave:campaignOps.wave,
+          clues:campaignOps.clues, enemyCount:enemies.filter(function(enemy){return !!enemy.campaignSetpieceId;}).length,
+          finale:!!campaignOps.finale, rescueStarted:!!campaignRescueStarted };
+        markDirty();writeSave();refreshInventoryUI();updateCampaignHintUI();
       } else if (action === 'clear-fixtures') {
         enemies = enemies.filter(function (enemy) { return !enemy.__ahQaFixture; });
         cityParkedCars = cityParkedCars.filter(function (vehicle) { return !vehicle.__ahQaFixture; });
