@@ -1,0 +1,66 @@
+name: American Hood Live Test Service
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'americanhood.html'
+      - 'live-test/**'
+      - 'render.yaml'
+      - '.github/workflows/live-test-service.yml'
+  pull_request:
+    paths:
+      - 'americanhood.html'
+      - 'live-test/**'
+      - 'render.yaml'
+      - '.github/workflows/live-test-service.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: american-hood-live-test-service
+  cancel-in-progress: true
+
+jobs:
+  docker-live-test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build live test container
+        run: docker build -f live-test/Dockerfile -t american-hood-live-test .
+      - name: Start isolated browser service
+        run: |
+          docker run -d --name ah-live-test -p 10000:10000 \
+            -e VIEWER_USER=ci-viewer \
+            -e VIEWER_PASSWORD=ci-only-test-password-0123456789 \
+            american-hood-live-test
+      - name: Wait for service and browser
+        run: |
+          for i in $(seq 1 60); do
+            if curl -fsS http://127.0.0.1:10000/healthz >/dev/null; then break; fi
+            sleep 2
+          done
+          for i in $(seq 1 60); do
+            if curl -fsS -u ci-viewer:ci-only-test-password-0123456789 http://127.0.0.1:10000/api/status | grep -q '"ready":true'; then break; fi
+            sleep 2
+          done
+          curl -fsS -u ci-viewer:ci-only-test-password-0123456789 http://127.0.0.1:10000/api/status | tee /tmp/ah-status.json
+          grep -q '"ready":true' /tmp/ah-status.json
+      - name: Verify live stream and browser controls
+        run: |
+          curl -fsS -u ci-viewer:ci-only-test-password-0123456789 --max-time 3 http://127.0.0.1:10000/stream.mjpg -o /tmp/ah-frame.bin || test "$?" -eq 28
+          grep -a -q 'Content-Type: image/jpeg' /tmp/ah-frame.bin
+          curl -fsS -u ci-viewer:ci-only-test-password-0123456789 -H 'Content-Type: application/json' \
+            -d '{"type":"startGame"}' http://127.0.0.1:10000/api/action
+          sleep 5
+          curl -fsS -u ci-viewer:ci-only-test-password-0123456789 http://127.0.0.1:10000/api/status | tee /tmp/ah-status-after.json
+          grep -q '"gameActive":true' /tmp/ah-status-after.json
+      - name: Print service logs on failure
+        if: failure()
+        run: docker logs ah-live-test
+      - name: Stop test container
+        if: always()
+        run: docker rm -f ah-live-test || true
