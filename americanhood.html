@@ -610,7 +610,6 @@
       <div style="display:flex; gap:6px; flex-wrap:wrap;">
         <button class="btn btn-small" data-action="restoreArmor" style="min-width:auto;padding:8px 12px;margin:0;">🛡 Броня 100</button>
         <button class="btn btn-small" data-action="clearWanted" style="min-width:auto;padding:8px 12px;margin:0;">🚔 Снять розыск</button>
-        <button class="btn btn-small" data-action="openChests" style="min-width:auto; padding:8px 12px; margin:0;">Открыть сундуки</button>
       </div>
       <div id="adminCampaignTools" class="adminSoloOnly" style="display:none">
         <div class="admin-section-title">📖 Сюжетная кампания</div>
@@ -1688,10 +1687,6 @@
       }
       if (!boss) toast('Живой босс не найден', true);
       else { player.x = boss.x - Math.cos(boss.dir || 0) * 90; player.y = boss.y - Math.sin(boss.dir || 0) * 90; camera.x = Math.max(0, Math.min(WORLD_W-W, player.x-W/2)); camera.y = Math.max(0, Math.min(WORLD_H-H, player.y-H/2)); toast('Телепорт к боссу'); }
-    } else if (action === 'openChests') {
-      var c = 0;
-      for (var i = 0; i < chests.length; i++) if (!chests[i].opened) { openChest(chests[i]); c++; }
-      toast('Открыто: ' + c);
     }
   }
   function handleAdminPlayerAction(action, targetId) {
@@ -2447,7 +2442,7 @@
     var nGrasses = campaignActive()?0:3600 + Math.floor(rand() * 700);
     var nFlowers = campaignActive()?0:1050 + Math.floor(rand() * 250);
     var nRocks = campaignActive()?24+Math.floor(rand()*12):150 + Math.floor(rand() * 50);
-    var nChests = 28 + Math.floor(rand() * 8);
+    var nChests = 0; // Старые сундуки отключены до появления новой системы наград.
     var nMedkits = 28 + Math.floor(rand() * 8);
     var nEnemies = 72 + Math.floor(rand() * 20);
 
@@ -2770,8 +2765,8 @@ function drawCityLife(){if(isCoopMode)return;for(var i=0;i<cityVendors.length;i+
       else{a.moveTimer-=dt;if(a.moveTimer<=0){a.dir=Math.random()*Math.PI*2;a.moveTimer=1.5+Math.random()*3;}a.moving=true;var nx=a.x+Math.cos(a.dir)*24*dt,ny=a.y+Math.sin(a.dir)*24*dt;if(nx<a.homeX-300||nx>a.homeX+300||ny<a.homeY-300||ny>a.homeY+300||collidesWithBuilding(nx,ny,14)){a.dir+=Math.PI;a.moving=false;}else{a.x=nx;a.y=ny;}}
     }}
   function updateTraffic(dt){if(isCoopMode){trafficCars=[];return;}var levels=campaignActive()?{off:0,low:12,medium:24,high:40}:{off:0,low:7,medium:15,high:27},level=save.settings.trafficLevel||'medium',target=levels[level]||0;if(!target){trafficCars=[];return;}
-    for(var i=trafficCars.length-1;i>=0;i--){var c=trafficCars[i];c.incidentCooldown=(c.incidentCooldown||25+Math.random()*65)-dt;if(c.stolenTimer>0){c.stolenTimer-=dt;if(c.stolenTimer<=0){trafficCars.splice(i,1);continue;}}if(c.crashTimer>0)c.crashTimer=Math.max(0,c.crashTimer-dt);else if(c.incidentCooldown<=0&&Math.random()<dt*.035){c.crashTimer=7+Math.random()*9;c.incidentCooldown=65+Math.random()*100;c.speed=0;c.crashKind=Math.random()<.5?'breakdown':'minorCrash';}else if(c.speed<=0)c.speed=105+Math.random()*75;if(c.crashTimer<=0){if(c.axis==='h'){c.x+=c.dir*c.speed*dt;if(c.x>WORLD_W+80)c.x=-80;if(c.x<-80)c.x=WORLD_W+80;}else{c.y+=c.dir*c.speed*dt;if(c.y>WORLD_H+80)c.y=-80;if(c.y<-80)c.y=WORLD_H+80;}}if(c.speed>80&&c.crashTimer<=0){for(var tj=i+1;tj<trafficCars.length;tj++){var otherCar=trafficCars[tj];if(otherCar.speed>80&&otherCar.crashTimer<=0&&Math.hypot(c.x-otherCar.x,c.y-otherCar.y)<34&&Math.random()<dt*.08){c.crashTimer=8+Math.random()*5;otherCar.crashTimer=8+Math.random()*5;c.speed=0;otherCar.speed=0;c.incidentCooldown=otherCar.incidentCooldown=90+Math.random()*80;addParticles((c.x+otherCar.x)/2,(c.y+otherCar.y)/2,'#d7a24a',12,140);break;}}}var playerGap=Math.hypot(c.x-player.x,c.y-player.y);if(playerGap<31&&player.hp>0){c.hitCooldown=(c.hitCooldown||0)-dt;if(c.hitCooldown<=0){c.hitCooldown=.9;var push=playerGap||1,px=(player.x-c.x)/push,py=(player.y-c.y)/push;player.x+=px*30;player.y+=py*30;applyLocalDamage(inventory.mounted?5:12);addParticles(player.x,player.y,'#d94b3d',5,90);}}if(playerGap>1850)trafficCars.splice(i,1);}
-    while(trafficCars.length<target){var horizontal=Math.random()<.58,coord=horizontal?player.y:player.x,road=TRAFFIC_ROADS.reduce(function(best,v){return Math.abs(v-coord)<Math.abs(best-coord)?v:best;},TRAFFIC_ROADS[0]),lane=Math.random()<.5?-27:27,dir=Math.random()<.5?1:-1;trafficCars.push({axis:horizontal?'h':'v',x:horizontal?Math.max(80,Math.min(WORLD_W-80,player.x+(Math.random()-.5)*1550)):road+lane,y:horizontal?road+lane:Math.max(80,Math.min(WORLD_H-80,player.y+(Math.random()-.5)*1550)),dir:horizontal?(dir>0?0:Math.PI):(dir>0?Math.PI/2:-Math.PI/2),speed:(Math.random()<.12?135+Math.random()*55:Math.random()<.10?48+Math.random()*28:105+Math.random()*75),type:(Math.random()<.12?'bike':Math.random()<.10?'bicycle':'car'),modelId:pickCarModel()});}
+    for(var i=trafficCars.length-1;i>=0;i--){var c=trafficCars[i];c.incidentCooldown=(c.incidentCooldown||25+Math.random()*65)-dt;if(c.stolenTimer>0){c.stolenTimer-=dt;if(c.stolenTimer<=0){trafficCars.splice(i,1);continue;}}if(c.crashTimer>0)c.crashTimer=Math.max(0,c.crashTimer-dt);else if(c.incidentCooldown<=0&&Math.random()<dt*.035){c.crashTimer=7+Math.random()*9;c.incidentCooldown=65+Math.random()*100;c.speed=0;c.crashKind=Math.random()<.5?'breakdown':'minorCrash';}else if(c.speed<=0)c.speed=105+Math.random()*75;if(c.crashTimer<=0){var trafficMoveDir=Number.isFinite(c.moveDir)?c.moveDir:(c.axis==='h'?(Math.cos(Number(c.dir)||0)>=0?1:-1):(Math.sin(Number(c.dir)||0)>=0?1:-1));if(c.axis==='h'){c.x+=trafficMoveDir*c.speed*dt;if(c.x>WORLD_W+80)c.x=-80;if(c.x<-80)c.x=WORLD_W+80;}else{c.y+=trafficMoveDir*c.speed*dt;if(c.y>WORLD_H+80)c.y=-80;if(c.y<-80)c.y=WORLD_H+80;}}if(c.speed>80&&c.crashTimer<=0){for(var tj=i+1;tj<trafficCars.length;tj++){var otherCar=trafficCars[tj];if(otherCar.speed>80&&otherCar.crashTimer<=0&&Math.hypot(c.x-otherCar.x,c.y-otherCar.y)<34&&Math.random()<dt*.08){c.crashTimer=8+Math.random()*5;otherCar.crashTimer=8+Math.random()*5;c.speed=0;otherCar.speed=0;c.incidentCooldown=otherCar.incidentCooldown=90+Math.random()*80;addParticles((c.x+otherCar.x)/2,(c.y+otherCar.y)/2,'#d7a24a',12,140);break;}}}var playerGap=Math.hypot(c.x-player.x,c.y-player.y);if(playerGap<31&&player.hp>0){c.hitCooldown=(c.hitCooldown||0)-dt;if(c.hitCooldown<=0){c.hitCooldown=.9;var push=playerGap||1,px=(player.x-c.x)/push,py=(player.y-c.y)/push;player.x+=px*30;player.y+=py*30;applyLocalDamage(inventory.mounted?5:12);addParticles(player.x,player.y,'#d94b3d',5,90);}}if(playerGap>1850)trafficCars.splice(i,1);}
+    while(trafficCars.length<target){var horizontal=Math.random()<.58,coord=horizontal?player.y:player.x,road=TRAFFIC_ROADS.reduce(function(best,v){return Math.abs(v-coord)<Math.abs(best-coord)?v:best;},TRAFFIC_ROADS[0]),lane=Math.random()<.5?-27:27,dir=Math.random()<.5?1:-1;trafficCars.push({axis:horizontal?'h':'v',x:horizontal?Math.max(80,Math.min(WORLD_W-80,player.x+(Math.random()-.5)*1550)):road+lane,y:horizontal?road+lane:Math.max(80,Math.min(WORLD_H-80,player.y+(Math.random()-.5)*1550)),dir:horizontal?(dir>0?0:Math.PI):(dir>0?Math.PI/2:-Math.PI/2),moveDir:dir,speed:(Math.random()<.12?135+Math.random()*55:Math.random()<.10?48+Math.random()*28:105+Math.random()*75),type:(Math.random()<.12?'bike':Math.random()<.10?'bicycle':'car'),modelId:pickCarModel()});}
   }
   function hashString(str) {
     var h = 0;
@@ -3428,8 +3423,8 @@ function getCampaignMissionMapPoint(m){if(m&&Number.isFinite(m.mapX)&&Number.isF
   function ensureCampaignSceneUI(){
     if(document.getElementById('campaignSceneOverlay'))return;
     var el=document.createElement('div');el.id='campaignSceneOverlay';
-    el.style.cssText='position:absolute;left:50%;bottom:18px;transform:translateX(-50%);z-index:90;width:min(92%,560px);padding:16px;border:1px solid #d6b85d;border-radius:14px;background:rgba(8,12,10,.96);color:#fff4ce;box-shadow:0 8px 30px #000b;display:none;font:14px/1.5 Arial';
-    el.innerHTML='<div id="campaignSceneSpeaker" style="color:#e8c96d;font-weight:bold;margin-bottom:6px">SOUTH BLOODS</div><div id="campaignSceneText" style="min-height:42px"></div><button id="campaignSceneNext" class="btn" style="margin-top:12px;width:100%">Далее</button>';
+    el.style.cssText='position:absolute;inset:0;z-index:90;width:100%;height:100%;box-sizing:border-box;padding:0 0 max(18px,env(safe-area-inset-bottom));border:0;border-radius:0;background:radial-gradient(ellipse at 50% 34%,rgba(53,61,55,.52),rgba(4,7,6,.94) 72%);color:#fff4ce;box-shadow:inset 0 0 100px #000d;display:none;flex-direction:column;justify-content:flex-end;font:14px/1.5 Arial;overflow:hidden';
+    el.innerHTML='<div aria-hidden="true" style="position:absolute;left:0;right:0;top:0;height:12%;background:linear-gradient(#000 0%,#000b 72%,transparent);pointer-events:none"></div><div aria-hidden="true" style="position:absolute;left:0;right:0;bottom:0;height:12%;background:linear-gradient(transparent,#000b 28%,#000);pointer-events:none"></div><div id="campaignScenePanel" style="position:relative;margin:0 auto 5%;width:min(88%,650px);padding:18px 20px 16px;border:1px solid #c7a957;border-left:4px solid #d9b85d;border-radius:10px;background:linear-gradient(135deg,rgba(8,13,11,.97),rgba(20,25,20,.96));box-shadow:0 12px 42px #000d;animation:ahSceneEnter .32s ease-out both"><div id="campaignSceneSpeaker" style="color:#f0d47a;font-weight:900;letter-spacing:1.6px;text-transform:uppercase;margin-bottom:9px;font-size:12px">SOUTH BLOODS</div><div id="campaignSceneText" style="min-height:52px;font-size:16px;line-height:1.55;text-shadow:0 2px 3px #000"></div><button id="campaignSceneNext" class="btn" style="margin-top:14px;width:100%;min-height:44px">Далее</button></div><style>@keyframes ahSceneEnter{from{opacity:0;transform:translateY(18px) scale(.985)}to{opacity:1;transform:translateY(0) scale(1)}}#campaignSceneOverlay{animation:ahSceneFade .22s ease-out}@keyframes ahSceneFade{from{opacity:0}to{opacity:1}}@media(max-width:600px){#campaignScenePanel{width:calc(100% - 28px);padding:14px;margin-bottom:7%}#campaignSceneText{font-size:15px!important}}</style>';
     gameContainer.appendChild(el);
     document.getElementById('campaignSceneNext').addEventListener('click',advanceCampaignScene);
   }
@@ -3443,7 +3438,7 @@ function getCampaignMissionMapPoint(m){if(m&&Number.isFinite(m.mapX)&&Number.isF
   }
   function renderCampaignScene(){
     var el=document.getElementById('campaignSceneOverlay');if(!el)return;
-    el.style.display=campaignSceneActive?'block':'none';
+    el.style.display=campaignSceneActive?'flex':'none';
     if(!campaignSceneActive)return;
     var line=campaignSceneQueue[0]||'',cut=line.indexOf(':');
     document.getElementById('campaignSceneSpeaker').textContent=cut>0?line.slice(0,cut):'SOUTH BLOODS';
