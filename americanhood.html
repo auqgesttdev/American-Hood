@@ -2408,6 +2408,8 @@
       }}]);
   }
   var yetiCreature={x:8950,y:1180,dir:Math.PI,mode:'hidden',targetX:8950,targetY:1180,moveTimer:0,anim:0,roarTimer:0};
+  yetiStory.trapSceneShown=false;
+  function showYetiTrapDialog(){yetiStory.trapSceneShown=true;yetiHunter.x=yetiCave.x-128;yetiHunter.y=yetiCave.y+62;showYetiDialog('Пойман!','Вы добираетесь до пещеры. Внутри слышится тяжёлое дыхание. Ловушка срабатывает, металл гремит — Йети пойман. Марк выходит из-за камней с винтовкой.\n\n«Отличная работа. Отойди от клетки. Теперь он мой… А ты слишком много знаешь». Марк поднимает оружие. Вы остались с Йети один на один — и теперь понятно, что охотник собирался предать тебя.',[{text:'Подстрелить Йети',action:function(){finishYetiChoice('yeti');}},{text:'Подстрелить Марка',alt:true,action:function(){finishYetiChoice('hunter');}}]);}
   var yetiHunterLook={body:'#b68b70',outline:'#29231e',accent:'#39483d',pants:'#252b28',hairColor:'#4b4034',hairStyle:'short',eyeColor:'#d8e2d7',hat:'cap',accessory:'scarf'};
   function updateYetiCreature(dt){
     if(isCoopMode||!campaignActive()||yetiStory.stage===0||yetiStory.stage>=7){yetiCreature.mode='hidden';return;}
@@ -2458,6 +2460,7 @@
   function updateYetiStory(){
     if(!gameInProgress||!player||player.hp<=0)return;
     if(yetiStory.dialog){player.isMoving=false;return;}
+    if(yetiStory.stage===5&&!yetiStory.trapSceneShown){showYetiTrapDialog();return;}
     if(yetiStory.stage===0&&player.isMoving&&player.x>8300&&player.y<2050)triggerYetiFirstEncounter();
     if(yetiStory.stage===1){
       var near=Math.hypot(player.x-yetiHunter.x,player.y-yetiHunter.y)<125;
@@ -2471,10 +2474,7 @@
     }
     if(yetiStory.stage===3&&Math.hypot(player.x-yetiHunter.x,player.y-yetiHunter.y)<125){var tb=document.getElementById('yetiTalkBtn');if(tb){tb.style.display='block';tb.textContent='Передать улики Марку';}}
     if(yetiStory.stage===4&&Math.hypot(player.x-yetiCave.x,player.y-yetiCave.y)<145){
-      yetiHunter.x=yetiCave.x-128;yetiHunter.y=yetiCave.y+62;setYetiStage(5);
-      showYetiDialog('Пойман!',
-        'Вы добираетесь до пещеры. Внутри слышится тяжёлое дыхание. Ловушка срабатывает, металл гремит — Йети пойман. Марк выходит из-за камней с винтовкой.\n\n«Отличная работа. Отойди от клетки. Теперь он мой… А ты слишком много знаешь». Марк поднимает оружие. Вы остались с Йети один на один — и теперь понятно, что охотник собирался предать тебя.',
-        [{text:'Подстрелить Йети',action:function(){finishYetiChoice('yeti');}},{text:'Подстрелить Марка',alt:true,action:function(){finishYetiChoice('hunter');}}]);
+      setYetiStage(5);showYetiTrapDialog();
     }
   }
 
