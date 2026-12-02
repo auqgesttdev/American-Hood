@@ -2593,8 +2593,8 @@
     }
     enemies = [];
     for (var i = 0; i < nEnemies; i++) {
-      var ex, ey, er = 0;
-      do { ex = 450+rand()*(Math.min(8000,WORLD_W-450)-450); ey = 2450+rand()*(WORLD_H-2900); er++; }
+      var ex, ey, er = 0, enemyZone=Math.floor(rand()*3);
+      do { if(enemyZone===0){ex=650+rand()*3300;ey=2700+rand()*3000;}else if(enemyZone===1){ex=4650+rand()*3300;ey=2700+rand()*3300;}else{ex=8750+rand()*3600;ey=2800+rand()*3000;} er++; }
       while (er < 80 && (inAnyBuilding(ex, ey, 75) || (ex>7950&&ey<2350) || Math.hypot(ex-SPAWN_X, ey-SPAWN_Y) < SPAWN_SAFE_RADIUS + 120));
       if (er < 80 && !inAnyBuilding(ex, ey, 75) && !(ex>7950&&ey<2350) && !isInSpawnSafeZone(ex,ey,120)) {
         var hasWeapon = rand() < 0.28;
