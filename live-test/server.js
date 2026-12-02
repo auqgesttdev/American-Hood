@@ -220,6 +220,47 @@ app.get('/healthz', (req, res) => res.json({ ok: true, service: 'american-hood-l
 app.get('/', (req, res) => res.sendFile(VIEWER_PATH));
 app.get('/game', (req, res) => res.sendFile(GAME_PATH));
 
+
+app.get('/api/agent/vision/status', (req, res) => {
+  res.json({ configured: !!process.env.OPENAI_API_KEY, model: process.env.OPENAI_MODEL || 'gpt-6.2-astra' });
+});
+
+app.post('/api/agent/vision/run', async (req, res) => {
+  if (!process.env.OPENAI_API_KEY) return res.status(503).json({ ok: false, error: 'OPENAI_API_KEY is not configured in Render.' });
+  if (!page || page.isClosed()) return res.status(503).json({ ok: false, error: 'Browser not ready' });
+  if (agentState.running) return res.status(409).json({ ok: false, error: 'Agent is already running' });
+  agentState.running = true;
+  agentState.mode = 'vision';
+  agentState.currentStep = 'Capturing screenshot';
+  try {
+    const shot = await page.screenshot({ type: 'jpeg', quality: 55 });
+    const response = await fetch('https://api.openai.com/v1/responses', {
+      method: 'POST',
+      headers: { 'Authorization': 'Bearer ' + process.env.OPENAI_API_KEY, 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        model: process.env.OPENAI_MODEL || 'gpt-6.2-astra',
+        store: false,
+        input: [{
+          role: 'user',
+          content: [
+            { type: 'input_text', text: 'Analyze this American Hood game screenshot. Return only JSON: {"observation":"...","possible_bugs":["..."],"action":"press|hold|wait|stop","key":"w|a|s|d|e|f|space","duration_ms":500}. Choose one safe next action. Use only w,a,s,d,e,f,space. If a menu is visible, choose the action that starts the single-player game. Do not invent bugs.' },
+            { type: 'input_image', image_url: 'data:image/jpeg;base64,' + shot.toString('base64'), detail: 'low' }
+          ]
+        }]
+      })
+    });
+    const data = await response.json();
+    if (!response.ok) throw new Error(data.error?.message || 'Vision API request failed: ' + response.status);
+    const output = (data.output || []).flatMap(x => x.content || []).filter(x => x.type === 'output_text').map(x => x.text).join('\n');
+    agentState.lastDecision = { observation: output.slice(0, 1200) };
+    res.json({ ok: true, model: process.env.OPENAI_MODEL || 'gpt-6.2-astra', decision: output });
+  } catch (error) {
+    res.status(502).json({ ok: false, error: error.message });
+  } finally {
+    agentState.running = false;
+  }
+});
+
 app.get('/api/agent/status', (req, res) => {
   const { lastScreenshot, ...publicState } = agentState;
   res.json(publicState);
