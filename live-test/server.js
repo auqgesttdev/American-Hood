@@ -168,6 +168,52 @@ function distance2D(a, b) {
 }
 
 
+
+async function runCampaignObjectiveTests(add) {
+  const original = await page.evaluate(() => localStorage.getItem('americanHoodSingleCampaign'));
+  const catalog = await readGameSnapshot();
+  const missions = Array.isArray(catalog?.missionCatalog) ? catalog.missionCatalog : [];
+  const special = new Set([11,13,19,21,24,25,27,28,29]);
+  try {
+    for (let index = 0; index < missions.length; index++) {
+      const mission = missions[index];
+      if (special.has(index)) {
+        add('campaign-mission-' + (index + 1), 'Сюжетная миссия ' + (index + 1) + ': ' + mission.name,
+          'manual-required', 'Миссия обнаружена и классифицирована, но содержит отдельную постановочную последовательность/волны; автоматический проход этой миссии ещё не реализован.',
+          { index: index + 1, mission, reason: 'special-setpiece' });
+        continue;
+      }
+      try {
+        await page.evaluate(i => window.__AH_TEST_ACTION__('campaign-objective', { index: i }), index);
+        const result = await page.evaluate(() => window.__AH_LAST_CAMPAIGN_QA__ || null);
+        const ok = !!result && result.completed === true;
+        add('campaign-mission-' + (index + 1), 'Сюжетная миссия ' + (index + 1) + ': ' + mission.name,
+          ok ? 'pass' : 'fail',
+          ok ? 'Проверено условие цели типа ' + mission.type + ', вызвана штатная логика завершения и переход к следующей миссии.' :
+            'Цель миссии не завершилась через штатный обработчик. Тип: ' + mission.type,
+          { mission, result, execution: 'fixture-assisted-objective-handler' });
+      } catch (error) {
+        add('campaign-mission-' + (index + 1), 'Сюжетная миссия ' + (index + 1) + ': ' + mission.name,
+          'fail', error.message, { mission, error: error.stack || error.message });
+      }
+    }
+  } finally {
+    await page.evaluate(value => {
+      if (value === null) localStorage.removeItem('americanHoodSingleCampaign');
+      else localStorage.setItem('americanHoodSingleCampaign', value);
+    }, original);
+    await page.reload({ waitUntil: 'domcontentloaded' });
+    await page.waitForSelector('#menuScreen.active', { timeout: 30000 });
+    await page.locator('#playBtn').click();
+    await page.waitForTimeout(1400);
+    for (let i = 0; i < 30; i++) {
+      const state = await readGameSnapshot().catch(() => null);
+      if (state?.screen === 'game' && state.gameInProgress) break;
+      await page.waitForTimeout(150);
+    }
+  }
+}
+
 async function runGameplayScenarioTests(add) {
   const act = (name, data) => page.evaluate(([action, payload]) => window.__AH_TEST_ACTION__(action, payload), [name, data || {}]);
   const snap = () => readGameSnapshot();
@@ -275,6 +321,72 @@ async function runGameplayScenarioTests(add) {
     return { ok: rain.weather === 'rain' && storm.weather === 'storm',
       detail: 'Дождь: ' + rain.weather + '; гроза: ' + storm.weather, rain: rain.weather, storm: storm.weather };
   });
+
+  await result('save-reload-persistence', 'Сохранение и восстановление прогресса после перезагрузки', async () => {
+    await act('grant', { coins: 4321, hp: 100, armor: 0 });
+    const before = await snap();
+    await page.reload({ waitUntil: 'domcontentloaded' });
+    await page.waitForSelector('#menuScreen.active', { timeout: 30000 });
+    await page.locator('#playBtn').click();
+    await page.waitForTimeout(1300);
+    const after = await snap();
+    return { ok: after.save.coins === before.save.coins && after.campaignActive,
+      detail: 'Баланс до перезапуска: ' + before.save.coins + '; после: ' + after.save.coins +
+        '; кампания восстановлена: ' + after.campaignActive,
+      before: before.save, after: after.save, campaignActive: after.campaignActive };
+  });
+  await result('mobile-touch-input', 'Мобильное управление: касание кнопки атаки', async () => {
+    await act('teleport', { x: 7800, y: 7800, dir: 0 });
+    await act('grant', { pistol: true, ammo: 20, hp: 100, armor: 0 });
+    await act('spawn-enemy', { x: 7875, y: 7800, hp: 100 });
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.keyboard.press('2');
+    const attack = page.locator('#mobileAttack');
+    await attack.waitFor({ state: 'visible', timeout: 5000 });
+    await attack.evaluate(el => {
+      el.dispatchEvent(new PointerEvent('pointerdown', { bubbles:true, pointerId:71, pointerType:'touch', isPrimary:true }));
+    });
+    await page.waitForTimeout(320);
+    await attack.evaluate(el => {
+      el.dispatchEvent(new PointerEvent('pointerup', { bubbles:true, pointerId:71, pointerType:'touch', isPrimary:true }));
+    });
+    const state = await snap();
+    await page.setViewportSize({ width: 1280, height: 800 });
+    return { ok: state.inventory.ammo < 20,
+      detail: 'Патроны после имитации касания: ' + state.inventory.ammo +
+        '; ширина мобильного экрана: 390px. Событие pointerType=touch сгенерировано браузерным тестом.',
+      inventory: state.inventory, viewport: { width:390, height:844 } };
+  });
+  await result('death-state', 'Состояние смерти персонажа', async () => {
+    await act('damage', { amount: 500 });
+    await page.waitForTimeout(350);
+    const state = await snap();
+    return { ok: state.player.hp === 0,
+      detail: 'HP после смертельного урона: ' + state.player.hp + '. Проверено состояние смерти; сценарий возрождения отдельно.',
+      player: state.player, screen: state.screen };
+  });
+  await result('long-session-soak', 'Длительная стабильность браузерной сессии', async () => {
+    const initialErrors = runtimeErrorCount;
+    const samples = [];
+    for (let i = 0; i < 12; i++) {
+      await page.waitForTimeout(2000);
+      samples.push(await page.evaluate(() => ({
+        fps: window.__AH_TEST_BRIDGE__ ? window.__AH_TEST_BRIDGE__().fps : 0,
+        heap: performance.memory ? performance.memory.usedJSHeapSize : null
+      })));
+      if (page.isClosed()) throw new Error('Браузерная страница закрылась во время soak-теста');
+    }
+    const freshErrors = runtimeErrorCount - initialErrors;
+    const heaps = samples.map(x=>x.heap).filter(Number.isFinite);
+    const heapGrowth = heaps.length > 1 ? heaps[heaps.length-1]-heaps[0] : null;
+    return { ok: freshErrors === 0,
+      detail: 'Длительность: 24 сек.; ошибок: ' + freshErrors + '; FPS min/avg: ' +
+        Math.min(...samples.map(x=>x.fps||0)) + '/' +
+        Math.round(samples.reduce((sum,x)=>sum+(x.fps||0),0)/samples.length) +
+        '; изменение heap: ' + (heapGrowth==null?'н/д':Math.round(heapGrowth/1024/1024*10)/10+' МБ'),
+      durationMs:24000, samples, freshErrors, heapGrowthBytes:heapGrowth };
+  });
+
   await result('player-damage', 'Получение урона и изменение здоровья', async () => {
     const before = await snap();
     await act('damage', { amount: 20 });
@@ -295,7 +407,7 @@ async function runStructuredQa() {
   agentState.scenario = 'Проверка состояния игры: запуск, движение, трафик, FPS и ошибки';
   agentState.currentStep = 'Подготовка';
   agentState.stepIndex = 0;
-  agentState.totalSteps = 28;
+  agentState.totalSteps = 58;
   agentState.results = [];
   agentState.error = null;
   agentState.lastReport = null;
@@ -531,11 +643,14 @@ async function runStructuredQa() {
     add('frame-rate', 'Производительность', fps >= 30 && avgFrameMs <= 33.3 ? 'pass' : 'warning',
       'FPS: ' + (fps || 'н/д') + '; средний кадр за интервал: ' + (avgFrameMs || 'н/д') + ' мс; последний кадр: ' + (afterTraffic?.lastFrameMs || 'н/д') + ' мс',
       { fps, avgFrameMs, lastFrameMs: afterTraffic?.lastFrameMs || 0 });
-    agentState.currentStep = 'Полноценные игровые сценарии: магазины, бой, транспорт, полиция, погода';
+    agentState.currentStep = 'Проверка целей всех сюжетных миссий';
     agentState.stepIndex = 21;
+    await runCampaignObjectiveTests(add);
+    agentState.currentStep = 'Полноценные игровые сценарии: магазины, бой, транспорт, полиция, погода, сохранения и мобильное управление';
+    agentState.stepIndex = 22;
     await runGameplayScenarioTests(add);
     agentState.currentStep = 'Проверка ошибок браузера';
-    agentState.stepIndex = 28;
+    agentState.stepIndex = 58;
     const freshErrorCount = Math.max(0, runtimeErrorCount - agentState.errorBaseline);
     const freshErrors = runtimeErrors.slice(0, Math.min(runtimeErrors.length, freshErrorCount));
     add('runtime-errors', 'Ошибки браузера', freshErrors.length === 0 ? 'pass' : 'fail',
@@ -553,7 +668,7 @@ async function runStructuredQa() {
       verdict: failures ? 'issues-found' : (warnings || checks.some(c => c.status === 'snapshot-only' || c.status === 'manual-required')) ? 'partial-coverage' : 'passed',
       checks,
       coverage: {
-        campaign: { discovered: missionCatalog.length, metadataValidated: missionCatalogOk ? missionCatalog.length : missionCatalog.length - invalidMissions.length, executed: 0, objectiveTypes: Array.from(new Set(missionCatalog.map(m => m.type || 'location'))), manualRequired: missionCatalog.map(m => m.name) },
+        campaign: { discovered: missionCatalog.length, metadataValidated: missionCatalogOk ? missionCatalog.length : missionCatalog.length - invalidMissions.length, executed: checks.filter(c => /^campaign-mission-/.test(c.id) && c.status === 'pass').length, fixtureAssisted: true, manualRequired: checks.filter(c => /^campaign-mission-/.test(c.id) && c.status === 'manual-required').map(c => c.title), objectiveTypes: Array.from(new Set(missionCatalog.map(m => m.type || 'location'))) },
         systems: [
           { id: 'movement', status: 'automated-smoke-test' },
           { id: 'traffic-motion', status: 'automated-smoke-test' },
@@ -573,7 +688,8 @@ async function runStructuredQa() {
           { id: 'weather-events', status: 'automated-scenario-partial', reason: 'Проверяется переключение погодных состояний; естественные случайные события требуют длительного прогона' },
           { id: 'mobile-controls-presence', status: 'automated-check' },
           { id: 'mobile-touch-behavior', status: 'manual-required' },
-          { id: 'all-campaign-missions-playthrough', status: 'manual-required', missionCount: missionCatalog.length },
+          { id: 'campaign-objective-conditions', status: 'fixture-assisted', missionCount: missionCatalog.length, tested: checks.filter(c => /^campaign-mission-/.test(c.id) && c.status === 'pass').length, manualRequired: checks.filter(c => /^campaign-mission-/.test(c.id) && c.status === 'manual-required').length },
+          { id: 'all-campaign-missions-natural-playthrough', status: 'manual-required', reason: 'Fixture-assisted tests verify mission objective handlers and rewards; full natural playthrough with route, combat and dialogues is a separate endurance scenario' },
           { id: 'long-session-memory', status: 'manual-required' }
         ]
       },
