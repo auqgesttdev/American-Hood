@@ -400,6 +400,7 @@ app.post('/api/agent/vision/run', async (req, res) => {
   agentState.error = null;
   agentState.lastDecision = null;
   agentState.modelCalls = 0;
+  agentState.directionHistory = [];
   agentState.errorBaseline = runtimeErrorCount;
   try {
     const active = await page.locator('#gameContainer').evaluate(el => el.classList.contains('playing')).catch(() => false);
@@ -447,7 +448,18 @@ app.post('/api/agent/vision/run', async (req, res) => {
       agentState.lastDecision = { observation: String(decision.observation || '').slice(0, 400), action: decision.action, key: decision.key || '', possible_bugs: bugs, reason: String(decision.reason || '').slice(0, 250) };
       for (const bug of bugs) agentState.results.unshift({ time: new Date().toISOString(), step: 'Подозрение на визуальный баг', ok: false, detail: bug });
       const action = decision.action;
-      const key = String(decision.key || '').toLowerCase();
+      let key = String(decision.key || '').toLowerCase();
+      // Hard guard against the vision model getting stuck walking in one direction.
+      const directionKeys = ['w', 'a', 's', 'd'];
+      if (directionKeys.includes(key)) {
+        const history = agentState.directionHistory || (agentState.directionHistory = []);
+        if (history.length >= 2 && history[history.length - 1] === key && history[history.length - 2] === key) {
+          key = directionKeys[(directionKeys.indexOf(key) + 1) % directionKeys.length];
+          agentState.lastDecision = { ...(agentState.lastDecision || {}), directionOverride: 'Повтор одного направления ограничен; выбрано ' + key };
+        }
+        history.push(key);
+        if (history.length > 6) history.shift();
+      }
       if (action === 'stop') break;
       if (action === 'wait') await agentWait(Math.max(300, Math.min(1000, Number(decision.duration_ms) || 500)));
       else if (action === 'press' || action === 'hold') {
