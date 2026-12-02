@@ -2571,9 +2571,9 @@
     var rand = mulberry32(seed);
     // Плотность объектов увеличена для карты 10000x10000 без перегруза мобильных устройств.
     lakes=[];var lakeCount=campaignActive()?0:2+Math.floor(rand()*2);for(var lgi=0;lgi<lakeCount;lgi++){var lx,ly,lrx=250+rand()*170,lry=190+rand()*140,ltries=0;do{lx=500+rand()*(WORLD_W-1000);ly=500+rand()*(WORLD_H-1000);ltries++;}while(ltries<100&&(Math.hypot(lx-SPAWN_X,ly-SPAWN_Y)<900||shops.some(function(sh){return Math.hypot(lx-sh.x,ly-sh.y)<650;})||lakes.some(function(old){return Math.hypot(lx-old.x,ly-old.y)<Math.max(lrx,lry)+Math.max(old.rx,old.ry)+450;})));if(ltries<100)lakes.push({x:lx,y:ly,rx:lrx,ry:lry,seed:Math.floor(rand()*10000)});}
-    var nBuildings = campaignActive()?92+Math.floor(rand()*15):(isCoopMode?145+Math.floor(rand()*16):108+Math.floor(rand()*17));
-    var nTrees = campaignActive()?88+Math.floor(rand()*17):(isCoopMode?155+Math.floor(rand()*16):125+Math.floor(rand()*16));
-    var nBushes = campaignActive()?42+Math.floor(rand()*9):(isCoopMode?90+Math.floor(rand()*11):62+Math.floor(rand()*9));
+    var nBuildings = campaignActive()?148+Math.floor(rand()*19):(isCoopMode?178+Math.floor(rand()*19):165+Math.floor(rand()*21));
+    var nTrees = campaignActive()?132+Math.floor(rand()*19):(isCoopMode?175+Math.floor(rand()*19):165+Math.floor(rand()*21));
+    var nBushes = campaignActive()?68+Math.floor(rand()*11):(isCoopMode?112+Math.floor(rand()*13):96+Math.floor(rand()*13));
     var nGrasses = campaignActive()?260+Math.floor(rand()*61):(isCoopMode?650+Math.floor(rand()*101):430+Math.floor(rand()*71));
     var nFlowers = campaignActive()?65+Math.floor(rand()*16):(isCoopMode?150+Math.floor(rand()*31):115+Math.floor(rand()*26));
     var nRocks = campaignActive()?28+Math.floor(rand()*9):(isCoopMode?55+Math.floor(rand()*11):42+Math.floor(rand()*9));
@@ -2719,7 +2719,7 @@
     // Мелкая городская среда: мусор, коробки, банки и обломки у тротуаров.
     cityLitter=[];
     var litterKinds=['can','paper','bag','box','bottle','debris'];
-    var litterTarget=campaignActive()?75:(isCoopMode?145:105);
+    var litterTarget=campaignActive()?150:(isCoopMode?220:190);
     for(var cli=0;cli<litterTarget;cli++){
       var lx=0,ly=0,lt=0;
       do{
@@ -2733,9 +2733,9 @@
     }
     // Уличная мебель и городские мелочи размещаются вдоль дорог, но вне зданий.
     cityStreetProps=[];var propKinds=['lamp','bench','bin','hydrant','sign'];
-    for(var spi=0;spi<75;spi++){var horizontalProp=rand()<.5,road=TRAFFIC_ROADS[Math.floor(rand()*TRAFFIC_ROADS.length)],side=rand()<.5?-1:1,px=horizontalProp?rand()*WORLD_W:road+side*(105+rand()*65),py=horizontalProp?road+side*(105+rand()*65):rand()*WORLD_H;if((isCoopMode||px<=8000||py>=2500)&&!inAnyBuilding(px,py,42)&&!isInLake(px,py,35))cityStreetProps.push({x:px,y:py,type:propKinds[Math.floor(rand()*propKinds.length)],rot:horizontalProp?0:Math.PI/2});}
+    for(var spi=0;spi<(campaignActive()?190:(isCoopMode?250:225));spi++){var horizontalProp=rand()<.5,road=TRAFFIC_ROADS[Math.floor(rand()*TRAFFIC_ROADS.length)],side=rand()<.5?-1:1,px=horizontalProp?rand()*WORLD_W:road+side*(105+rand()*65),py=horizontalProp?road+side*(105+rand()*65):rand()*WORLD_H;if((isCoopMode||px<=8000||py>=2500)&&!inAnyBuilding(px,py,42)&&!isInLake(px,py,35))cityStreetProps.push({x:px,y:py,type:propKinds[Math.floor(rand()*propKinds.length)],rot:horizontalProp?0:Math.PI/2});}
     // Припаркованные автомобили на обочинах — декоративные, не заменяют транспорт игрока.
-    cityParkedCars=[];for(var pci=0;pci<(campaignActive()?22:(isCoopMode?28:20));pci++){var ph=rand()<.5,pr=TRAFFIC_ROADS[Math.floor(rand()*TRAFFIC_ROADS.length)],ps=rand()<.5?-1:1,pcx=ph?rand()*WORLD_W:pr+ps*(65+rand()*25),pcy=ph?pr+ps*(65+rand()*25):rand()*WORLD_H;if((isCoopMode||pcx<=8000||pcy>=2500)&&!inAnyBuilding(pcx,pcy,52)&&!isInLake(pcx,pcy,40)){var parkedRoll=rand(),parkedType=parkedRoll<.12?'bike':parkedRoll<.25?'bicycle':'car',parkedModel=pickCarModel(rand);cityParkedCars.push({x:pcx,y:pcy,dir:ph?0:Math.PI/2,type:parkedType,modelId:parkedModel,color:CAR_MODELS[parkedModel][3]});}}
+    cityParkedCars=[];for(var pci=0;pci<(campaignActive()?42:(isCoopMode?58:54));pci++){var ph=rand()<.5,pr=TRAFFIC_ROADS[Math.floor(rand()*TRAFFIC_ROADS.length)],ps=rand()<.5?-1:1,pcx=ph?rand()*WORLD_W:pr+ps*(65+rand()*25),pcy=ph?pr+ps*(65+rand()*25):rand()*WORLD_H;if((isCoopMode||pcx<=8000||pcy>=2500)&&!inAnyBuilding(pcx,pcy,52)&&!isInLake(pcx,pcy,40)){var parkedRoll=rand(),parkedType=parkedRoll<.12?'bike':parkedRoll<.25?'bicycle':'car',parkedModel=pickCarModel(rand);cityParkedCars.push({x:pcx,y:pcy,dir:ph?0:Math.PI/2,type:parkedType,modelId:parkedModel,color:CAR_MODELS[parkedModel][3]});}}
     // Транспорт не появляется на земле: только покупка в магазинах.
     vehicles = [];
     playerWalls = [];
@@ -4266,6 +4266,33 @@ function updateRareStreetEvents(dt){if(isCoopMode||currentScreen!=='game'||playe
       ctx.fillStyle='#27343a';ctx.fillRect(ix+iw-12-Math.max(14,iw*.18),iy+15,Math.max(14,iw*.18),10);
       ctx.fillStyle='#a8c3c6';ctx.fillRect(ix+iw-10-Math.max(10,iw*.18-4),iy+17,Math.max(10,iw*.18-4),6);
       ctx.strokeStyle='#30251d';ctx.lineWidth=3;ctx.strokeRect(ix,iy,iw,ih);
+      // Уникальные детали крыш и фасадов: городские здания больше не выглядят одинаковыми коробками.
+      var facadeSeed=Number(b.interiorSeed||0),facadeType=facadeSeed%5;
+      if(facadeType===0){
+        ctx.fillStyle='#252d30';ctx.fillRect(ix+iw*.18,iy+ih*.34,iw*.64,7);
+        ctx.fillStyle='#e7c77b';ctx.font='bold 8px Arial';ctx.textAlign='center';ctx.fillText('OPEN 24H',ix+iw*.5,iy+ih*.34+6);
+        ctx.fillStyle='#e9b65c';ctx.fillRect(ix+iw*.12,iy+ih*.52,iw*.76,5);
+      }else if(facadeType===1){
+        ctx.fillStyle='#343b3c';ctx.fillRect(ix+iw*.16,iy+ih*.32,iw*.68,ih*.22);
+        ctx.fillStyle='#9dc4c8';for(var fw=0;fw<3;fw++)ctx.fillRect(ix+iw*(.2+fw*.22),iy+ih*.35,iw*.13,ih*.15);
+        ctx.fillStyle='#d2b07b';ctx.fillRect(ix+iw*.12,iy+ih*.59,iw*.76,5);
+      }else if(facadeType===2){
+        ctx.fillStyle='#34302a';ctx.fillRect(ix+iw*.12,iy+ih*.31,iw*.76,ih*.17);
+        ctx.fillStyle='#f0c66c';ctx.font='bold 9px Arial';ctx.textAlign='center';ctx.fillText('MOTEL',ix+iw*.5,iy+ih*.43);
+        ctx.fillStyle='#a7c7c9';for(var mw=0;mw<3;mw++)ctx.fillRect(ix+iw*(.18+mw*.25),iy+ih*.57,iw*.15,ih*.13);
+      }else if(facadeType===3){
+        ctx.fillStyle='#394346';ctx.fillRect(ix+iw*.13,iy+ih*.31,iw*.74,ih*.25);
+        ctx.strokeStyle='#b8c5bd';ctx.lineWidth=2;for(var gx=0;gx<4;gx++){ctx.beginPath();ctx.moveTo(ix+iw*(.16+gx*.22),iy+ih*.32);ctx.lineTo(ix+iw*(.16+gx*.22),iy+ih*.55);ctx.stroke();}
+        ctx.fillStyle='#d7a65d';ctx.fillRect(ix+iw*.12,iy+ih*.62,iw*.76,4);
+      }else{
+        ctx.fillStyle='#252b2c';ctx.fillRect(ix+iw*.2,iy+ih*.3,iw*.6,ih*.18);
+        ctx.fillStyle='#c9d4c6';ctx.font='bold 8px Arial';ctx.textAlign='center';ctx.fillText('STORE',ix+iw*.5,iy+ih*.43);
+        ctx.fillStyle='#8db6bc';ctx.fillRect(ix+iw*.15,iy+ih*.56,iw*.7,ih*.12);
+      }
+      // Крышное оборудование, люки и вентиляция с постоянной раскладкой.
+      ctx.fillStyle='#454849';ctx.fillRect(ix+iw*.12,iy+ih*.13,iw*.18,ih*.12);
+      ctx.fillStyle='#85877f';ctx.fillRect(ix+iw*.14,iy+ih*.15,iw*.14,ih*.04);
+      if(facadeSeed%3===0){ctx.fillStyle='#6b7470';ctx.fillRect(ix+iw*.68,iy+ih*.12,iw*.16,ih*.13);ctx.fillStyle='#9ca49a';ctx.fillRect(ix+iw*.7,iy+ih*.14,iw*.12,3);}
       var houseCrates=b.lootCrates||[];for(var hci=0;hci<houseCrates.length;hci++){var hc=houseCrates[hci];if(hc.looted&&Date.now()<Number(hc.respawnAt||0))continue;ctx.save();ctx.translate(hc.x,hc.y);ctx.fillStyle='rgba(0,0,0,.25)';ctx.fillRect(-12,5,26,8);ctx.fillStyle='#86502b';ctx.fillRect(-12,-8,24,16);ctx.strokeStyle='#e0ad63';ctx.lineWidth=2;ctx.strokeRect(-12,-8,24,16);ctx.beginPath();ctx.moveTo(-7,-7);ctx.lineTo(-7,7);ctx.moveTo(7,-7);ctx.lineTo(7,7);ctx.stroke();ctx.fillStyle='#f6d47c';ctx.fillRect(-2,-3,4,6);ctx.restore();}
     }
         // Транспорт на карте не спавнится: он доступен только после покупки в магазине.
