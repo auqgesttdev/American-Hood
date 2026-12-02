@@ -4973,6 +4973,9 @@ function updateRareStreetEvents(dt){if(isCoopMode||currentScreen!=='game'||playe
       return {
         screen: currentScreen,
         gameInProgress: !!gameInProgress,
+        campaignSceneActive: !!campaignSceneActive,
+        campaignSceneLinesRemaining: Array.isArray(campaignSceneQueue) ? campaignSceneQueue.length : 0,
+        movementBlockReason: fishingGame ? 'fishing' : player.danceUntil > Date.now() ? 'dance' : (yetiStory && yetiStory.dialog) ? 'yeti-dialogue' : campaignSceneActive ? 'campaign-dialogue' : (campaignTaxi && campaignTaxi.state === 'driving') ? 'taxi-ride' : '',
         campaignActive: !!singleCampaignActive,
         coop: !!isCoopMode,
         player: {
