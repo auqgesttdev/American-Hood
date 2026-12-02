@@ -63,7 +63,9 @@ const agentState = {
   totalSteps: 0,
   results: [],
   error: null,
-  lastScreenshot: null
+  lastScreenshot: null,
+  lastReport: null,
+  modelCalls: 0
 };
 
 const agentWait = ms => new Promise(resolve => setTimeout(resolve, ms));
@@ -144,6 +146,134 @@ async function runAutonomousSmokePatrol() {
   }
 }
 
+
+async function readGameSnapshot() {
+  if (!page || page.isClosed()) throw new Error('Browser not ready');
+  return page.evaluate(() => {
+    if (typeof window.__AH_TEST_BRIDGE__ !== 'function') return null;
+    return window.__AH_TEST_BRIDGE__();
+  });
+}
+
+function distance2D(a, b) {
+  if (!a || !b || !Number.isFinite(a.x) || !Number.isFinite(a.y) || !Number.isFinite(b.x) || !Number.isFinite(b.y)) return 0;
+  return Math.hypot(a.x - b.x, a.y - b.y);
+}
+
+async function runStructuredQa() {
+  if (agentState.running) return;
+  agentState.running = true;
+  agentState.stopRequested = false;
+  agentState.mode = 'structured-qa';
+  agentState.startedAt = new Date().toISOString();
+  agentState.finishedAt = null;
+  agentState.scenario = 'Проверка состояния игры: запуск, движение, трафик, FPS и ошибки';
+  agentState.currentStep = 'Подготовка';
+  agentState.stepIndex = 0;
+  agentState.totalSteps = 6;
+  agentState.results = [];
+  agentState.error = null;
+  agentState.errorBaseline = runtimeErrors.length;
+  const checks = [];
+  const add = (id, title, status, detail, evidence) => {
+    checks.push({ id, title, status, detail, evidence: evidence || null, time: new Date().toISOString() });
+  };
+  try {
+    let snap = await readGameSnapshot();
+    if (!snap) throw new Error('Игровая диагностика не подключена: bridge отсутствует');
+    if (!snap.gameInProgress || snap.screen !== 'game') {
+      agentState.currentStep = 'Запуск одиночной игры';
+      await page.locator('#playBtn').click();
+      await page.waitForTimeout(1800);
+      snap = await readGameSnapshot();
+    }
+    agentState.stepIndex = 1;
+    add('game-start', 'Запуск игры', snap && snap.screen === 'game' && snap.gameInProgress ? 'pass' : 'fail',
+      'Экран: ' + (snap?.screen || 'неизвестен') + '; игра активна: ' + !!snap?.gameInProgress, snap);
+    if (!snap || snap.screen !== 'game') throw new Error('Не удалось перейти в игровой экран');
+    agentState.currentStep = 'Проверка координат игрока';
+    agentState.stepIndex = 2;
+    const validCoords = Number.isFinite(snap.player?.x) && Number.isFinite(snap.player?.y) &&
+      snap.player.x >= 0 && snap.player.y >= 0 && snap.player.x <= snap.world.width && snap.player.y <= snap.world.height;
+    add('player-coordinates', 'Координаты игрока', validCoords ? 'pass' : 'fail',
+      'Игрок: ' + snap.player?.x + ', ' + snap.player?.y + '; мир: ' + snap.world?.width + '×' + snap.world?.height, snap.player);
+    agentState.currentStep = 'Проверка движения персонажа';
+    agentState.stepIndex = 3;
+    const beforeMove = snap.player;
+    await page.keyboard.down('w');
+    pressedKeys.add('w');
+    await agentWait(900);
+    await page.keyboard.up('w').catch(() => {});
+    pressedKeys.delete('w');
+    await agentWait(350);
+    const afterMove = await readGameSnapshot();
+    const moved = distance2D(beforeMove, afterMove?.player);
+    add('player-movement', moved > 8 ? 'pass' : 'warning',
+      'Смещение после W за 0,9 с: ' + moved.toFixed(1) + ' игровых единиц',
+      { before: beforeMove, after: afterMove?.player, distance: moved });
+    agentState.currentStep = 'Проверка движения трафика';
+    agentState.stepIndex = 4;
+    const trafficBefore = afterMove?.traffic || [];
+    await agentWait(2600);
+    const afterTraffic = await readGameSnapshot();
+    const trafficAfter = afterTraffic?.traffic || [];
+    let movedCars = 0, maxTrafficDelta = 0;
+    for (const car of trafficBefore) {
+      let nearest = null, nearestDistance = Infinity;
+      for (const candidate of trafficAfter) {
+        const d = distance2D(car, candidate);
+        if (d < nearestDistance) { nearestDistance = d; nearest = candidate; }
+      }
+      if (nearest && nearestDistance < 500 && nearestDistance > 3) { movedCars++; maxTrafficDelta = Math.max(maxTrafficDelta, nearestDistance); }
+    }
+    const trafficStatus = trafficBefore.length === 0 ? 'warning' : movedCars > 0 ? 'pass' : 'warning';
+    add('traffic-motion', trafficStatus,
+      trafficBefore.length === 0 ? 'До проверки рядом не было машин; проверка движения отложена' :
+      movedCars + ' машин изменили позицию; максимальное смещение: ' + maxTrafficDelta.toFixed(1),
+      { beforeCount: trafficBefore.length, afterCount: trafficAfter.length, movedCars, before: trafficBefore.slice(0, 8), after: trafficAfter.slice(0, 8) });
+    agentState.currentStep = 'Проверка производительности';
+    agentState.stepIndex = 5;
+    const fps = Number(afterTraffic?.fps || 0);
+    add('frame-rate', fps >= 30 ? 'pass' : fps > 0 ? 'warning' : 'warning',
+      'FPS по игровому диагностическому счётчику: ' + (fps || 'н/д') + '; кадр: ' + (afterTraffic?.frameMs || 'н/д') + ' мс',
+      { fps, frameMs: afterTraffic?.frameMs || 0 });
+    agentState.currentStep = 'Проверка ошибок браузера';
+    agentState.stepIndex = 6;
+    const freshErrors = runtimeErrors.slice(0, Math.max(0, runtimeErrors.length - agentState.errorBaseline));
+    add('runtime-errors', freshErrors.length === 0 ? 'pass' : 'fail',
+      'Новых ошибок браузера за тест: ' + freshErrors.length,
+      freshErrors.slice(0, 8));
+    agentState.lastScreenshot = await page.screenshot({ type: 'jpeg', quality: 68 });
+    const failures = checks.filter(c => c.status === 'fail').length;
+    const warnings = checks.filter(c => c.status === 'warning').length;
+    const report = {
+      schemaVersion: 1,
+      project: 'American Hood',
+      generatedAt: new Date().toISOString(),
+      scenario: agentState.scenario,
+      summary: { total: checks.length, passed: checks.filter(c => c.status === 'pass').length, failed: failures, warnings },
+      verdict: failures ? 'issues-found' : warnings ? 'needs-review' : 'passed',
+      checks,
+      browserErrors: freshErrors.slice(0, 12),
+      finalSnapshot: afterTraffic || snap,
+      note: 'Автоматические проверки браузера. Warning не является доказанным багом; движение трафика и FPS зависят от позиции игрока и текущей сцены.'
+    };
+    agentState.lastReport = report;
+    agentState.results = checks.map(c => ({ time: c.time, step: c.title, ok: c.status === 'pass', detail: c.detail, status: c.status }));
+    agentState.currentStep = 'Проверка завершена: ' + report.verdict;
+  } catch (error) {
+    agentState.error = error.message;
+    agentState.currentStep = 'Ошибка структурного теста';
+    agentState.lastReport = { schemaVersion: 1, project: 'American Hood', generatedAt: new Date().toISOString(), verdict: 'test-error', error: error.message, checks };
+    agentState.results.unshift({ time: new Date().toISOString(), step: 'Сбой теста', ok: false, detail: error.message, status: 'fail' });
+  } finally {
+    for (const pressed of pressedKeys) await page.keyboard.up(pressed).catch(() => {});
+    pressedKeys.clear();
+    agentState.running = false;
+    agentState.finishedAt = new Date().toISOString();
+  }
+}
+
 function logAction(action, ok, detail = '') {
   actionLog.unshift({ time: new Date().toISOString(), action, ok, detail });
   if (actionLog.length > 40) actionLog.length = 40;
@@ -207,6 +337,7 @@ async function startBrowser() {
   });
 
   await page.addInitScript(() => {
+    window.__AH_LIVE_TEST_ENABLED__ = true;
     localStorage.setItem('forestRobberToken', 'american-hood-isolated-live-test-token');
   });
   await page.goto('http://127.0.0.1:' + PORT + '/game', { waitUntil: 'domcontentloaded' });
@@ -276,7 +407,6 @@ app.post('/api/agent/vision/run', async (req, res) => {
       if (agentState.stopRequested) break;
       const data = await response.json().catch(() => ({}));
       if (!response.ok) throw new Error(data.error?.message || 'Vision API HTTP ' + response.status);
-      agentState.modelCalls = (agentState.modelCalls || 0) + 1;
       const raw = typeof data.output_text === 'string' ? data.output_text :
         (data.output || []).flatMap(x => x.content || []).filter(x => x.type === 'output_text').map(x => x.text).join('\n');
       const cleaned = raw.replace(/^```(?:json)?\s*/i, '').replace(/\s*```\s*$/, '').trim();
@@ -311,8 +441,8 @@ app.post('/api/agent/vision/run', async (req, res) => {
     for (const pressed of pressedKeys) await page.keyboard.up(pressed).catch(() => {});
     pressedKeys.clear();
     agentState.lastScreenshot = await page.screenshot({ type: 'jpeg', quality: 65 });
-    const newErrors = runtimeErrors.length;
-    agentState.results.unshift({ time: new Date().toISOString(), step: 'Проверка ошибок браузера', ok: newErrors === 0, detail: 'Ошибок браузера за сессию: ' + newErrors });
+    const newErrors = Math.max(0, runtimeErrors.length - (agentState.errorBaseline || 0));
+    agentState.results.unshift({ time: new Date().toISOString(), step: 'Проверка ошибок браузера', ok: newErrors === 0, detail: 'Новых ошибок за этот запуск: ' + newErrors });
     agentState.currentStep = agentState.stopRequested ? 'Остановлено пользователем' : 'ИИ завершил 10 шагов';
   } catch (error) {
     agentState.error = error.message;
@@ -326,6 +456,20 @@ app.post('/api/agent/vision/run', async (req, res) => {
     agentState.finishedAt = new Date().toISOString();
   }
   res.json({ ok: !agentState.error, report: agentState.results, error: agentState.error });
+});
+
+
+app.post('/api/agent/qa/run', (req, res) => {
+  if (!page || page.isClosed()) return res.status(503).json({ ok: false, error: 'Browser not ready' });
+  if (agentState.running) return res.status(409).json({ ok: false, error: 'Agent is already running' });
+  runStructuredQa();
+  res.json({ ok: true, message: 'Structured QA started' });
+});
+
+app.get('/api/agent/report.json', (req, res) => {
+  if (!agentState.lastReport) return res.status(404).json({ ok: false, error: 'No QA report yet' });
+  res.set('Cache-Control', 'no-store');
+  res.json(agentState.lastReport);
 });
 
 app.get('/api/agent/status', (req, res) => {
