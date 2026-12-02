@@ -202,8 +202,11 @@ async function runStructuredQa() {
     agentState.currentStep = 'Проверка движения персонажа';
     agentState.stepIndex = 3;
     const beforeMove = snap.player;
+    await page.evaluate(() => { if (document.activeElement && typeof document.activeElement.blur === 'function') document.activeElement.blur(); });
     await page.keyboard.down('w');
     pressedKeys.add('w');
+    await agentWait(120);
+    const inputDuringMove = await readGameSnapshot();
     await agentWait(900);
     await page.keyboard.up('w').catch(() => {});
     pressedKeys.delete('w');
@@ -211,8 +214,8 @@ async function runStructuredQa() {
     const afterMove = await readGameSnapshot();
     const moved = distance2D(beforeMove, afterMove?.player);
     add('player-movement', moved > 8 ? 'pass' : 'warning',
-      'Смещение после W за 0,9 с: ' + moved.toFixed(1) + ' игровых единиц',
-      { before: beforeMove, after: afterMove?.player, distance: moved });
+      'Смещение после W за 0,9 с: ' + moved.toFixed(1) + ' игровых единиц; клавиша принята: ' + !!inputDuringMove?.input?.w + '; фокус чата: ' + !!inputDuringMove?.input?.chatFocused + '; колесо оружия: ' + !!inputDuringMove?.input?.weaponWheelOpen,
+      { before: beforeMove, after: afterMove?.player, distance: moved, inputDuringMove: inputDuringMove?.input || null, focusBeforeInput: snap.input || null });
     agentState.currentStep = 'Проверка движения трафика';
     agentState.stepIndex = 4;
     const trafficBefore = afterMove?.traffic || [];
