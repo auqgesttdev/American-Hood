@@ -82,6 +82,15 @@ jobs:
           grep -q '"mission-catalog"' /tmp/ah-qa-report.json
           grep -q '"shops-inventory-save-snapshot"' /tmp/ah-qa-report.json
           grep -q '"world-and-ui-snapshot"' /tmp/ah-qa-report.json
+          grep -q '"npc-population"' /tmp/ah-qa-report.json
+          grep -q '"city-content"' /tmp/ah-qa-report.json
+          grep -q '"combat-readiness"' /tmp/ah-qa-report.json
+          grep -q '"vehicle-readiness"' /tmp/ah-qa-report.json
+          grep -q '"wanted-system"' /tmp/ah-qa-report.json
+          grep -q '"campaign-runtime"' /tmp/ah-qa-report.json
+          grep -q '"mobile-controls"' /tmp/ah-qa-report.json
+          grep -q '"shop-ui"' /tmp/ah-qa-report.json
+          grep -q '"schemaVersion": 3' /tmp/ah-qa-report.json
           grep -q '"manual-required"' /tmp/ah-qa-report.json
           grep -q 'Добавь GITHUB_REPORT_TOKEN' /tmp/ah-qa-status.json
           curl -fsS -u ci-viewer:ci-only-test-password-0123456789 http://127.0.0.1:10000/api/agent/vision/status | tee /tmp/ah-vision-status.json
