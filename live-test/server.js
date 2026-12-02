@@ -180,6 +180,8 @@ async function runStructuredQa() {
   agentState.totalSteps = 10;
   agentState.results = [];
   agentState.error = null;
+  agentState.lastReport = null;
+  agentState.lastScreenshot = null;
   agentState.reportDelivery = null;
   agentState.errorBaseline = runtimeErrorCount;
   const checks = [];
