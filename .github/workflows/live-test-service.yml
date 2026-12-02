@@ -90,8 +90,17 @@ jobs:
           grep -q '"campaign-runtime"' /tmp/ah-qa-report.json
           grep -q '"mobile-controls"' /tmp/ah-qa-report.json
           grep -q '"shop-ui"' /tmp/ah-qa-report.json
-          grep -q '"schemaVersion": 3' /tmp/ah-qa-report.json
+          grep -q '"schemaVersion":3' /tmp/ah-qa-report.json
           grep -q '"manual-required"' /tmp/ah-qa-report.json
+          grep -q '"shop-purchases"' /tmp/ah-qa-report.json
+          grep -q '"armor-purchase"' /tmp/ah-qa-report.json
+          grep -q '"combat-fire-damage"' /tmp/ah-qa-report.json
+          grep -q '"combat-melee"' /tmp/ah-qa-report.json
+          grep -q '"vehicle-theft-driving-garage"' /tmp/ah-qa-report.json
+          grep -q '"police-pursuit"' /tmp/ah-qa-report.json
+          grep -q '"weather-switch"' /tmp/ah-qa-report.json
+          grep -q '"player-damage"' /tmp/ah-qa-report.json
+          grep -q '"partial-coverage"' /tmp/ah-qa-report.json
           jq -e '.reportDelivery.configured == false and (.reportDelivery.message | contains("GITHUB_REPORT_TOKEN"))' /tmp/ah-qa-status.json >/dev/null || { echo "QA report delivery status is missing or unexpected:"; cat /tmp/ah-qa-status.json; exit 1; }
           curl -fsS -u ci-viewer:ci-only-test-password-0123456789 http://127.0.0.1:10000/api/agent/vision/status | tee /tmp/ah-vision-status.json
           grep -q '"freeMode":true' /tmp/ah-vision-status.json
