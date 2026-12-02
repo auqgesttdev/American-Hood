@@ -5249,6 +5249,14 @@ function updateRareStreetEvents(dt){if(isCoopMode||currentScreen!=='game'||playe
         campaignOps = { stage:0, wave:0, clues:[false,false,false], enemyIds:[], alarm:0, package:false, finale:false };
         campaignRescueStarted = false; campaignSceneActive = false; campaignSceneQueue = [];
         var qaMission = currentCampaignMission(), qaType = qaMission && qaMission.type || 'location';
+        if ([11,13,19,21,24,25,27,28,29].indexOf(qaIndex) >= 0) {
+          window.__AH_LAST_CAMPAIGN_QA__ = { index:qaIndex, name:qaMission.name, type:qaType,
+            completed:false, resultingIndex:campaignMissionIndex, specialSetpiece:true,
+            reason:'Требуется отдельный постановочный сценарий с несколькими этапами/волнами' };
+          return window.__AH_TEST_BRIDGE__();
+        }
+        enemies = enemies.filter(function (enemy) { return !enemy.campaignSetpieceId; });
+
         if (qaType === 'location') {
           if (!Number.isFinite(qaMission.x) || !Number.isFinite(qaMission.y)) throw new Error('Location objective has no target');
           player.x = qaMission.x; player.y = qaMission.y;
