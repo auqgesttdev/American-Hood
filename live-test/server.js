@@ -199,22 +199,41 @@ async function runStructuredQa() {
       snap.player.x >= 0 && snap.player.y >= 0 && snap.player.x <= snap.world.width && snap.player.y <= snap.world.height;
     add('player-coordinates', 'Координаты игрока', validCoords ? 'pass' : 'fail',
       'Игрок: ' + snap.player?.x + ', ' + snap.player?.y + '; мир: ' + snap.world?.width + '×' + snap.world?.height, snap.player);
+    agentState.currentStep = 'Закрытие вступительного диалога';
+    // Campaign scenes intentionally lock movement. Advance visible dialogue before judging controls.
+    for (let sceneStep = 0; sceneStep < 18; sceneStep++) {
+      const sceneVisible = await page.locator('#campaignSceneOverlay').evaluate(el => {
+        if (!el) return false;
+        const style = getComputedStyle(el);
+        return style.display !== 'none' && style.visibility !== 'hidden' && el.getBoundingClientRect().width > 0;
+      }).catch(() => false);
+      if (!sceneVisible) break;
+      const next = page.locator('#campaignSceneNext');
+      if (!(await next.count())) break;
+      await next.click({ timeout: 1500 }).catch(() => {});
+      await agentWait(140);
+    }
+    snap = await readGameSnapshot();
     agentState.currentStep = 'Проверка движения персонажа';
     agentState.stepIndex = 3;
     const beforeMove = snap.player;
-    await page.evaluate(() => { if (document.activeElement && typeof document.activeElement.blur === 'function') document.activeElement.blur(); });
-    await page.keyboard.down('w');
-    pressedKeys.add('w');
-    await agentWait(120);
-    const inputDuringMove = await readGameSnapshot();
-    await agentWait(900);
-    await page.keyboard.up('w').catch(() => {});
-    pressedKeys.delete('w');
-    await agentWait(350);
-    const afterMove = await readGameSnapshot();
+    let inputDuringMove = await readGameSnapshot();
+    let afterMove = inputDuringMove;
+    if (!inputDuringMove?.movementBlockReason) {
+      await page.evaluate(() => { if (document.activeElement && typeof document.activeElement.blur === 'function') document.activeElement.blur(); });
+      await page.keyboard.down('w');
+      pressedKeys.add('w');
+      await agentWait(120);
+      inputDuringMove = await readGameSnapshot();
+      await agentWait(900);
+      await page.keyboard.up('w').catch(() => {});
+      pressedKeys.delete('w');
+      await agentWait(350);
+      afterMove = await readGameSnapshot();
+    }
     const moved = distance2D(beforeMove, afterMove?.player);
     add('player-movement', 'Движение персонажа', moved > 8 ? 'pass' : 'warning',
-      'Смещение после W за 0,9 с: ' + moved.toFixed(1) + ' игровых единиц; клавиша принята: ' + !!inputDuringMove?.input?.w + '; фокус чата: ' + !!inputDuringMove?.input?.chatFocused + '; колесо оружия: ' + !!inputDuringMove?.input?.weaponWheelOpen,
+      (inputDuringMove?.movementBlockReason ? 'Движение временно заблокировано: ' + inputDuringMove.movementBlockReason : 'Смещение после W за 0,9 с: ' + moved.toFixed(1) + ' игровых единиц; клавиша принята: ' + !!inputDuringMove?.input?.w + '; фокус чата: ' + !!inputDuringMove?.input?.chatFocused + '; колесо оружия: ' + !!inputDuringMove?.input?.weaponWheelOpen),
       { before: beforeMove, after: afterMove?.player, distance: moved, inputDuringMove: inputDuringMove?.input || null, focusBeforeInput: snap.input || null });
     agentState.currentStep = 'Проверка движения трафика';
     agentState.stepIndex = 4;
@@ -407,7 +426,8 @@ app.post('/api/agent/vision/run', async (req, res) => {
           input: [{
             role: 'user',
             content: [
-              { type: 'input_text', text: 'Ты тестируешь одиночную игру American Hood. Проанализируй скриншот и выбери ОДНО следующее действие для исследования видимой области. Ответь только JSON: {"observation":"что видно","possible_bugs":["только заметные дефекты"],"action":"press|hold|wait|stop","key":"w|a|s|d|e|f|space","duration_ms":600,"reason":"почему"}. Доступны только клавиши w,a,s,d,e,f,space. hold держит клавишу от 250 до 1500 мс, press нажимает один раз, wait ничего не делает 300-1000 мс, stop завершает. Не используй кооператив, покупки, сбросы или удаление. Если видно главное меню, выбери press с key "space" только если это действительно запускает игру; обычно игра уже запускается автоматически. Не выдумывай ошибки.' },
+              { type: 'input_text', text: 'Ты — QA-игрок American Hood. Исследуй игру системно, а не ходи бесконечно в одну сторону. Используй и скриншот, и приложенный снимок диагностического состояния. Сначала разбирай видимые диалоги: если они открыты, нажми E или мышью через доступный игровой интерфейс (из клавиш разрешены только e,f,space,w,a,s,d); не пытайся двигаться, пока движение заблокировано сюжетом. Для исследования перемещения чередуй направления: w, a, s, d, затем диагональные комбинации не поддерживаются — выбирай одну клавишу за шаг. Не выбирай одно и то же направление более двух шагов подряд; после каждого перемещения оцени изменение координат и выбирай направление к свободной видимой области. Если игрок упёрся в стену/здание — смени направление. Исследуй NPC, транспорт, объекты и интерфейс, не зацикливайся на движении. Ответь только JSON: {"observation":"что видно","possible_bugs":["только заметные дефекты"],"action":"press|hold|wait|stop","key":"w|a|s|d|e|f|space","duration_ms":600,"reason":"почему"}. Доступны только клавиши w,a,s,d,e,f,space. hold 250–900 мс, press один раз, wait 300–800 мс, stop завершает. Не используй кооператив, покупки, сбросы или удаление. Не выдумывай ошибки; подозрение отмечай только если дефект виден или повторяется.' },
+              { type: 'input_text', text: 'Диагностика: ' + JSON.stringify(await readGameSnapshot()) + '\nПоследние действия: ' + JSON.stringify(agentState.results.slice(0, 5).map(x => x.step + ': ' + x.detail)) },
               { type: 'input_image', image_url: 'data:image/jpeg;base64,' + shot.toString('base64'), detail: 'low' }
             ]
           }]
