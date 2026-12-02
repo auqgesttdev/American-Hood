@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>American Hood — Live Test</title>
+<style>
+:root{color-scheme:dark;font-family:system-ui,Arial,sans-serif;background:#101318;color:#f2f4f8}
+*{box-sizing:border-box}body{margin:0;padding:14px;max-width:1100px;margin:auto}
+header{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+h1{font-size:20px;margin:6px 0}.status{font-size:13px;color:#aab4c3}
+.screen{margin-top:12px;background:#050608;border:1px solid #303844;border-radius:12px;overflow:hidden;min-height:220px;display:grid;place-items:center}
+img{display:block;width:100%;height:auto;max-height:72vh;object-fit:contain}
+.controls{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+button{background:#242d39;color:white;border:1px solid #465365;border-radius:9px;padding:12px 15px;font-size:15px;touch-action:none}
+button:active{background:#42536a}.danger{border-color:#9b4949}
+.panel{margin-top:12px;padding:12px;background:#1a2029;border-radius:10px;font-size:13px;white-space:pre-wrap;overflow-wrap:anywhere}
+.hint{color:#aab4c3;font-size:12px;line-height:1.5}
+</style>
+</head>
+<body>
+<header><h1>🎮 American Hood — Live Test</h1><div id="status" class="status">Подключение…</div></header>
+<div class="screen"><img id="stream" src="/stream.mjpg" alt="Живая трансляция игры"></div>
+<div class="controls">
+<button data-key="w">W ↑</button><button data-key="a">A ←</button><button data-key="s">S ↓</button><button data-key="d">D →</button>
+<button data-key=" " >Пробел</button><button data-key="e">E</button><button data-key="f">F</button>
+<button id="start">Запустить игру</button><button id="release" class="danger">Отпустить клавиши</button>
+</div>
+<p class="hint">Можно наблюдать за тестовой копией и вручную управлять клавишами. Это отдельный тестовый профиль: изменения сохранения не затрагивают твой настоящий аккаунт. Нажми и удерживай клавишу для движения.</p>
+<div id="diagnostics" class="panel">Диагностика загружается…</div>
+<script>
+const statusEl=document.getElementById('status'),diag=document.getElementById('diagnostics');
+async function action(data){const r=await fetch('/api/action',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)});if(!r.ok)throw new Error(await r.text());}
+document.querySelectorAll('[data-key]').forEach(btn=>{
+ const key=btn.dataset.key;
+ const down=e=>{e.preventDefault();action({type:'keyDown',key}).catch(showError)};
+ const up=e=>{e.preventDefault();action({type:'keyUp',key}).catch(showError)};
+ btn.addEventListener('pointerdown',down);btn.addEventListener('pointerup',up);btn.addEventListener('pointercancel',up);btn.addEventListener('pointerleave',up);
+});
+document.getElementById('start').onclick=()=>action({type:'startGame'}).catch(showError);
+document.getElementById('release').onclick=()=>action({type:'releaseAll'}).catch(showError);
+function showError(e){statusEl.textContent='Ошибка управления: '+e.message;}
+async function refresh(){try{const r=await fetch('/api/status',{cache:'no-store'});const s=await r.json();statusEl.textContent=s.ready?'БРАУЗЕР ПОДКЛЮЧЁН · '+(s.gameActive?'ИГРА ЗАПУЩЕНА':'В ГЛАВНОМ МЕНЮ'):'Браузер запускается…';diag.textContent='Запуск: '+(s.bootedAt||'ожидание')+'\nАдрес: '+(s.url||'—')+'\nОшибки: '+(s.runtimeErrors||[]).length+'\n'+(s.bootError||'')+'\n\nПоследние действия:\n'+(s.recentActions||[]).map(a=>(a.ok?'✓ ':'✗ ')+a.action+' '+a.detail).join('\n')+'\n\nОшибки браузера:\n'+(s.runtimeErrors||[]).map(e=>e.message).join('\n');}catch(e){statusEl.textContent='Нет связи с сервисом';}}
+setInterval(refresh,2000);refresh();
+window.addEventListener('blur',()=>action({type:'releaseAll'}).catch(()=>{}));
+</script>
+</body>
+</html>
