@@ -2546,7 +2546,7 @@
         if(i<Math.floor(nTrees*.72)){tx=8250+rand()*1550;ty=250+rand()*1700;}
         else {tx=rand()*WORLD_W;ty=rand()*WORLD_H;}
         tr++;
-      } while (tr < 35 && (inAnyBuilding(tx, ty, 55) || isInLake(tx,ty,45) || (tx>650&&tx<8350&&ty>650&&ty<9350) || (tx>7950&&tx<14000&&ty<2300&&i>=Math.floor(nTrees*.72)));
+      } while (tr < 35 && (inAnyBuilding(tx, ty, 55) || isInLake(tx,ty,45) || (tx>650&&tx<8350&&ty>650&&ty<9350) || (tx>7950&&tx<14000&&ty<2300&&i>=Math.floor(nTrees*.72))));
       if (!inAnyBuilding(tx, ty, 40)) trees.push({ x:tx, y:ty, r:22+rand()*16 });
     }
     // Отдельный густой массив Старого леса в северо-восточной части одиночной карты.
