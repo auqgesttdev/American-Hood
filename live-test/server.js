@@ -230,35 +230,96 @@ app.post('/api/agent/vision/run', async (req, res) => {
   if (!page || page.isClosed()) return res.status(503).json({ ok: false, error: 'Browser not ready' });
   if (agentState.running) return res.status(409).json({ ok: false, error: 'Agent is already running' });
   agentState.running = true;
+  agentState.stopRequested = false;
   agentState.mode = 'vision';
-  agentState.currentStep = 'Capturing screenshot';
+  agentState.startedAt = new Date().toISOString();
+  agentState.finishedAt = null;
+  agentState.scenario = 'ИИ анализирует кадры и управляет одиночной игрой';
+  agentState.currentStep = 'Подготовка';
+  agentState.stepIndex = 0;
+  agentState.totalSteps = 10;
+  agentState.results = [];
+  agentState.error = null;
+  agentState.lastDecision = null;
+  agentState.modelCalls = 0;
   try {
-    const shot = await page.screenshot({ type: 'jpeg', quality: 55 });
-    const response = await fetch('https://api.openai.com/v1/responses', {
-      method: 'POST',
-      headers: { 'Authorization': 'Bearer ' + process.env.OPENAI_API_KEY, 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        model: process.env.OPENAI_MODEL || 'gpt-6.2-astra',
-        store: false,
-        input: [{
-          role: 'user',
-          content: [
-            { type: 'input_text', text: 'Analyze this American Hood game screenshot. Return only JSON: {"observation":"...","possible_bugs":["..."],"action":"press|hold|wait|stop","key":"w|a|s|d|e|f|space","duration_ms":500}. Choose one safe next action. Use only w,a,s,d,e,f,space. If a menu is visible, choose the action that starts the single-player game. Do not invent bugs.' },
-            { type: 'input_image', image_url: 'data:image/jpeg;base64,' + shot.toString('base64'), detail: 'low' }
-          ]
-        }]
-      })
-    });
-    const data = await response.json();
-    if (!response.ok) throw new Error(data.error?.message || 'Vision API request failed: ' + response.status);
-    const output = (data.output || []).flatMap(x => x.content || []).filter(x => x.type === 'output_text').map(x => x.text).join('\n');
-    agentState.lastDecision = { observation: output.slice(0, 1200) };
-    res.json({ ok: true, model: process.env.OPENAI_MODEL || 'gpt-6.2-astra', decision: output });
+    const active = await page.locator('#gameContainer').evaluate(el => el.classList.contains('playing')).catch(() => false);
+    if (!active) {
+      await page.locator('#playBtn').click();
+      await page.waitForTimeout(1500);
+    }
+    for (let i = 1; i <= 10; i++) {
+      if (agentState.stopRequested) break;
+      agentState.stepIndex = i;
+      agentState.currentStep = 'ИИ смотрит на экран · шаг ' + i + '/10';
+      const shot = await page.screenshot({ type: 'jpeg', quality: 55 });
+      const response = await fetch('https://api.openai.com/v1/responses', {
+        method: 'POST',
+        signal: AbortSignal.timeout(45000),
+        headers: { 'Authorization': 'Bearer ' + process.env.OPENAI_API_KEY, 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          model: process.env.OPENAI_MODEL || 'gpt-6.2-astra',
+          store: false,
+          input: [{
+            role: 'user',
+            content: [
+              { type: 'input_text', text: 'Ты тестируешь одиночную игру American Hood. Проанализируй скриншот и выбери ОДНО следующее действие для исследования видимой области. Ответь только JSON: {"observation":"что видно","possible_bugs":["только заметные дефекты"],"action":"press|hold|wait|stop","key":"w|a|s|d|e|f|space","duration_ms":600,"reason":"почему"}. Доступны только клавиши w,a,s,d,e,f,space. hold держит клавишу от 250 до 1500 мс, press нажимает один раз, wait ничего не делает 300-1000 мс, stop завершает. Не используй кооператив, покупки, сбросы или удаление. Если видно главное меню, выбери press с key "space" только если это действительно запускает игру; обычно игра уже запускается автоматически. Не выдумывай ошибки.' },
+              { type: 'input_image', image_url: 'data:image/jpeg;base64,' + shot.toString('base64'), detail: 'low' }
+            ]
+          }]
+        })
+      });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(data.error?.message || 'Vision API HTTP ' + response.status);
+      const raw = typeof data.output_text === 'string' ? data.output_text :
+        (data.output || []).flatMap(x => x.content || []).filter(x => x.type === 'output_text').map(x => x.text).join('\n');
+      const cleaned = raw.replace(/^```(?:json)?\s*/i, '').replace(/\s*```\s*$/, '').trim();
+      const left = cleaned.indexOf('{'), right = cleaned.lastIndexOf('}');
+      if (left < 0 || right <= left) throw new Error('ИИ вернул ответ без JSON-команды: ' + raw.slice(0, 250));
+      const decision = JSON.parse(cleaned.slice(left, right + 1));
+      agentState.modelCalls++;
+      const bugs = Array.isArray(decision.possible_bugs) ? decision.possible_bugs.slice(0, 4).map(x => String(x).slice(0, 250)) : [];
+      agentState.lastDecision = { observation: String(decision.observation || '').slice(0, 400), action: decision.action, key: decision.key || '', possible_bugs: bugs, reason: String(decision.reason || '').slice(0, 250) };
+      for (const bug of bugs) agentState.results.unshift({ time: new Date().toISOString(), step: 'Подозрение на визуальный баг', ok: false, detail: bug });
+      const action = decision.action;
+      const key = String(decision.key || '').toLowerCase();
+      if (action === 'stop') break;
+      if (action === 'wait') await agentWait(Math.max(300, Math.min(1000, Number(decision.duration_ms) || 500)));
+      else if (action === 'press' || action === 'hold') {
+        const keyMap = { w: 'w', a: 'a', s: 's', d: 'd', e: 'e', f: 'f', space: 'Space' };
+        if (!keyMap[key]) throw new Error('ИИ предложил запрещённую клавишу: ' + key);
+        if (action === 'press') await page.keyboard.press(keyMap[key]);
+        else {
+          await page.keyboard.down(keyMap[key]);
+          pressedKeys.add(keyMap[key]);
+          await agentWait(Math.max(250, Math.min(1500, Number(decision.duration_ms) || 600)));
+          await page.keyboard.up(keyMap[key]).catch(() => {});
+          pressedKeys.delete(keyMap[key]);
+        }
+      } else throw new Error('ИИ предложил неизвестное действие: ' + action);
+      agentState.results.unshift({ time: new Date().toISOString(), step: 'ИИ: ' + action + (key ? ' [' + key + ']' : ''), ok: true, detail: String(decision.observation || decision.reason || '').slice(0, 200) });
+      if (agentState.results.length > 40) agentState.results.length = 40;
+      logAction('Vision AI step ' + i, true, action + (key ? ' ' + key : ''));
+      await agentWait(300);
+    }
+    for (const pressed of pressedKeys) await page.keyboard.up(pressed).catch(() => {});
+    pressedKeys.clear();
+    agentState.lastScreenshot = await page.screenshot({ type: 'jpeg', quality: 65 });
+    const newErrors = runtimeErrors.length;
+    agentState.results.unshift({ time: new Date().toISOString(), step: 'Проверка ошибок браузера', ok: newErrors === 0, detail: 'Ошибок браузера за сессию: ' + newErrors });
+    agentState.currentStep = agentState.stopRequested ? 'Остановлено пользователем' : 'ИИ завершил 10 шагов';
   } catch (error) {
-    res.status(502).json({ ok: false, error: error.message });
+    agentState.error = error.message;
+    agentState.currentStep = 'Ошибка визуального ИИ';
+    agentState.results.unshift({ time: new Date().toISOString(), step: 'Сбой ИИ', ok: false, detail: error.message });
+    logAction('Vision AI', false, error.message);
   } finally {
+    for (const pressed of pressedKeys) await page.keyboard.up(pressed).catch(() => {});
+    pressedKeys.clear();
     agentState.running = false;
+    agentState.finishedAt = new Date().toISOString();
   }
+  res.json({ ok: !agentState.error, report: agentState.results, error: agentState.error });
 });
 
 app.get('/api/agent/status', (req, res) => {
