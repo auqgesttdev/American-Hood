@@ -324,6 +324,8 @@ app.post('/api/agent/vision/run', async (req, res) => {
 
 app.get('/api/agent/status', (req, res) => {
   const { lastScreenshot, ...publicState } = agentState;
+  publicState.visionConfigured = !!process.env.OPENAI_API_KEY;
+  publicState.model = process.env.OPENAI_MODEL || 'gpt-6.2-astra';
   res.json(publicState);
 });
 
