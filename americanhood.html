@@ -5155,6 +5155,7 @@ function updateRareStreetEvents(dt){if(isCoopMode||currentScreen!=='game'||playe
         movementBlockReason: fishingGame ? 'fishing' : player.danceUntil > Date.now() ? 'dance' : (yetiStory && yetiStory.dialog) ? 'yeti-dialogue' : campaignSceneActive ? 'campaign-dialogue' : (campaignTaxi && campaignTaxi.state === 'driving') ? 'taxi-ride' : '',
         campaignActive: !!singleCampaignActive,
         campaign: { missionIndex: campaignMissionIndex, missionCount: CAMPAIGN_MISSIONS.length, missionName: currentCampaignMission() ? currentCampaignMission().name : 'Завершена' },
+        missionCatalog: CAMPAIGN_MISSIONS.map(function(m,i){return{index:i+1,name:String(m.name||''),description:String(m.desc||''),type:m.type||'location',need:Number(m.need)||0,reward:Number(m.reward)||0,x:Number.isFinite(m.x)?Math.round(m.x):null,y:Number.isFinite(m.y)?Math.round(m.y):null};}),
         mission: (function(){var m=currentCampaignMission(),p=m?getCampaignMissionMapPoint(m):null;return m?{name:m.name||'',type:m.type||'',description:m.desc||'',objective:campaignHint(),target:p?{x:Math.round(p.x),y:Math.round(p.y),radius:Number(m.r)||180}:null,need:Number(m.need)||0,reward:Number(m.reward)||0,stage:campaignOps&&campaignOps.stage||0,wave:campaignOps&&campaignOps.wave||0,clues:campaignOps&&campaignOps.clues?campaignOps.clues.filter(Boolean).length:0}:null;})(),
         shops: (Array.isArray(shops)?shops:[]).map(function(s){return{id:s.id||'',name:s.name||'',x:Math.round(s.x),y:Math.round(s.y)};}),
         nearby: {civilians:nearby(civilianNPCs,8),gangs:nearby(gangNPCs,6),enemies:nearby(enemies,8),traffic:nearby(trafficCars,8)},
@@ -5168,6 +5169,9 @@ function updateRareStreetEvents(dt){if(isCoopMode||currentScreen!=='game'||playe
           armor: Math.round(player.armor), mounted: !!inventory.mounted,
           moving: !!player.isMoving
         },
+        inventory: { pistol:!!inventory.pistol, bike:Number(inventory.bike)||0, car:Number(inventory.car)||0, bicycle:Number(inventory.bicycle)||0, wood:Number(inventory.wood)||0, grenades:Number(inventory.grenades)||0, molotovs:Number(inventory.molotovs)||0, cigarette:!!inventory.cigarette, selected:Number(inventory.selected)||0, mounted:inventory.mounted||null, ammo:Number(player.ammo)||0, hasRifle:!!player.hasRifle },
+        save: { nickname:String(save.nickname||''), coins:Number(save.coins)||0, level:Number(save.level)||0, totalExp:Number(save.totalExp)||0, totalKills:Number(save.totalKills)||0 },
+        vehicleObjects: sample(vehicles,12),
         world: { width: WORLD_W, height: WORLD_H, cameraX: Math.round(camera.x), cameraY: Math.round(camera.y) },
         counts: {
           traffic: count(trafficCars), movingTraffic: trafficCars.filter(function(c){return Number(c.speed)>3 && !(c.crashTimer>0);}).length,
