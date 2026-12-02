@@ -66,6 +66,17 @@ jobs:
             sleep 2
           done
           grep -q '"step":"Итоговая проверка"' /tmp/ah-agent.json
+          curl -fsS -u ci-viewer:ci-only-test-password-0123456789 -H 'Content-Type: application/json' \
+            -d '{}' http://127.0.0.1:10000/api/agent/qa/run
+          for i in $(seq 1 30); do
+            curl -fsS -u ci-viewer:ci-only-test-password-0123456789 http://127.0.0.1:10000/api/agent/status | tee /tmp/ah-qa-status.json
+            if grep -q '"running":false' /tmp/ah-qa-status.json && grep -q '"finishedAt":' /tmp/ah-qa-status.json; then break; fi
+            sleep 2
+          done
+          curl -fsS -u ci-viewer:ci-only-test-password-0123456789 http://127.0.0.1:10000/api/agent/report.json | tee /tmp/ah-qa-report.json
+          grep -q '"player-movement"' /tmp/ah-qa-report.json
+          grep -q '"traffic-motion"' /tmp/ah-qa-report.json
+          grep -q '"runtime-errors"' /tmp/ah-qa-report.json
           curl -fsS -u ci-viewer:ci-only-test-password-0123456789 http://127.0.0.1:10000/api/agent/vision/status | tee /tmp/ah-vision-status.json
           grep -q '"configured":false' /tmp/ah-vision-status.json
           code=$(curl -sS -u ci-viewer:ci-only-test-password-0123456789 -H 'Content-Type: application/json' -d '{}' -o /tmp/ah-vision-disabled.json -w '%{http_code}' http://127.0.0.1:10000/api/agent/vision/run)
