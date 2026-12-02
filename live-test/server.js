@@ -339,6 +339,80 @@ async function runGameplayScenarioTests(add) {
       detail: 'Дождь: ' + rain.weather + '; гроза: ' + storm.weather, rain: rain.weather, storm: storm.weather };
   });
 
+
+  await result('house-loot-crates', 'Поиск и открытие ящика с добычей', async () => {
+    await act('loot-crate', {});
+    const result = await page.evaluate(() => window.__AH_LAST_LOOT_QA__ || null);
+    const state = await snap();
+    return { ok: !!result && result.looted,
+      detail: 'Ящик открыт: ' + !!result?.looted + '; индекс здания: ' + result?.buildingIndex +
+        '; найдено лута, баланс: ' + state.save.coins + '; счётчик добычи: ' + result?.lootCount,
+      loot: result, inventory: state.inventory, save: state.save };
+  });
+  await result('fishing-minigame', 'Рыбалка: запуск, мини-игра и завершение улова', async () => {
+    await act('start-fishing', {});
+    const started = await page.evaluate(() => window.__AH_LAST_FISHING_QA__ || null);
+    const visible = await page.locator('#fishingGameOverlay').evaluate(el => el.classList.contains('active'));
+    await act('finish-fishing', {});
+    const finished = await page.evaluate(() => window.__AH_LAST_FISHING_QA__ || null);
+    return { ok: !!started?.active && visible && !finished?.active,
+      detail: 'Запуск: ' + !!started?.active + '; экран мини-игры: ' + visible +
+        '; завершение: ' + !finished?.active,
+      started, finished };
+  });
+  await result('wall-construction', 'Строительство стен, ориентация и прочность', async () => {
+    await act('build-wall', {});
+    const result = await page.evaluate(() => window.__AH_LAST_WALL_QA__ || null);
+    return { ok: !!result && result.horizontal && result.vertical && result.damage,
+      detail: 'Горизонтальная: ' + !!result?.horizontal + '; вертикальная: ' + !!result?.vertical +
+        '; урон по стене: ' + !!result?.damage + '; установлено: ' + (result?.placed || 0),
+      wall: result };
+  });
+  await result('throwable-weapons', 'Гранаты и коктейли Молотова', async () => {
+    await act('teleport', { x: 8100, y: 8100, dir: 0 });
+    await act('grant', { grenades: 1, molotovs: 1, hp: 100, armor: 0 });
+    await page.keyboard.press('7'); await page.keyboard.press('Space');
+    await page.waitForTimeout(650);
+    await page.keyboard.press('8'); await page.keyboard.press('Space');
+    await page.waitForTimeout(180);
+    const state = await snap();
+    return { ok: state.inventory.grenades === 0 && state.inventory.molotovs === 0 && state.throwableCount >= 2,
+      detail: 'Гранаты осталось: ' + state.inventory.grenades + '; Молотовы: ' +
+        state.inventory.molotovs + '; снарядов в мире: ' + state.throwableCount,
+      inventory: state.inventory, throwableCount: state.throwableCount };
+  });
+  await result('phone-apps', 'Телефон: змейка и тир', async () => {
+    await page.keyboard.press('5');
+    await page.locator('[data-phone-app="snake"]').click();
+    await page.locator('#phoneSnakeStart').click();
+    await page.waitForTimeout(260);
+    const snake = await page.locator('#phoneSnakeCanvas').evaluate(canvas => {
+      const data=canvas.getContext('2d').getImageData(0,0,canvas.width,canvas.height).data;
+      let painted=0;for(let i=3;i<data.length;i+=4)if(data[i]>0)painted++;
+      return {visible:canvas.getBoundingClientRect().width>0,painted};
+    });
+    await page.locator('#phoneBack').click();
+    await page.locator('[data-phone-app="aim"]').click();
+    await page.locator('#phoneAimStart').click();
+    await page.locator('#phoneAimTarget').click();
+    const aimText = await page.locator('#phoneAimScore').innerText();
+    await page.locator('#phoneClose').click();
+    return { ok: snake.visible && snake.painted>100 && aimText.includes('Попадания: 1'),
+      detail: 'Змейка отрисовала ' + snake.painted + ' пикселей; результат тира: ' + aimText,
+      snake, aimText };
+  });
+  await result('emote-system', 'Эмоции и блокировка движения во время анимации', async () => {
+    await page.locator('#mobileEmotes').dispatchEvent('pointerdown');
+    await page.locator('[data-emote="1"]').dispatchEvent('pointerdown');
+    await page.waitForTimeout(120);
+    const state = await snap();
+    await page.waitForTimeout(5200);
+    const ended = await snap();
+    return { ok: state.dancing === true && ended.dancing === false,
+      detail: 'Эмоция активна после запуска: ' + state.dancing + '; завершилась по таймеру: ' + !ended.dancing,
+      during: state.dancing, after: ended.dancing };
+  });
+
   await result('save-reload-persistence', 'Сохранение и восстановление прогресса после перезагрузки', async () => {
     await act('grant', { coins: 4321, hp: 100, armor: 0 });
     const before = await snap();
@@ -374,14 +448,6 @@ async function runGameplayScenarioTests(add) {
         '; ширина мобильного экрана: 390px. Событие pointerType=touch сгенерировано браузерным тестом.',
       inventory: state.inventory, viewport: { width:390, height:844 } };
   });
-  await result('death-state', 'Состояние смерти персонажа', async () => {
-    await act('damage', { amount: 500 });
-    await page.waitForTimeout(350);
-    const state = await snap();
-    return { ok: state.player.hp === 0,
-      detail: 'HP после смертельного урона: ' + state.player.hp + '. Проверено состояние смерти; сценарий возрождения отдельно.',
-      player: state.player, screen: state.screen };
-  });
   await result('long-session-soak', 'Длительная стабильность браузерной сессии', async () => {
     const initialErrors = runtimeErrorCount;
     const samples = [];
@@ -410,6 +476,14 @@ async function runGameplayScenarioTests(add) {
     const after = await snap();
     return { ok: after.player.hp === Math.max(0, before.player.hp - 20),
       detail: 'Здоровье: ' + before.player.hp + ' → ' + after.player.hp, before: before.player, after: after.player };
+  });
+  await result('death-state', 'Состояние смерти персонажа', async () => {
+    await act('damage', { amount: 500 });
+    await page.waitForTimeout(350);
+    const state = await snap();
+    return { ok: state.player.hp === 0,
+      detail: 'HP после смертельного урона: ' + state.player.hp + '. Проверено состояние смерти; сценарий возрождения отдельно.',
+      player: state.player, screen: state.screen };
   });
   await act('clear-fixtures', {}).catch(() => {});
 }
