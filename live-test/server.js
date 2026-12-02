@@ -498,7 +498,7 @@ async function runStructuredQa() {
   agentState.scenario = 'Проверка состояния игры: запуск, движение, трафик, FPS и ошибки';
   agentState.currentStep = 'Подготовка';
   agentState.stepIndex = 0;
-  agentState.totalSteps = 58;
+  agentState.totalSteps = 80;
   agentState.results = [];
   agentState.error = null;
   agentState.lastReport = null;
@@ -741,7 +741,7 @@ async function runStructuredQa() {
     agentState.stepIndex = 22;
     await runGameplayScenarioTests(add);
     agentState.currentStep = 'Проверка ошибок браузера';
-    agentState.stepIndex = 58;
+    agentState.stepIndex = 80;
     const freshErrorCount = Math.max(0, runtimeErrorCount - agentState.errorBaseline);
     const freshErrors = runtimeErrors.slice(0, Math.min(runtimeErrors.length, freshErrorCount));
     add('runtime-errors', 'Ошибки браузера', freshErrors.length === 0 ? 'pass' : 'fail',
@@ -775,13 +775,20 @@ async function runStructuredQa() {
           { id: 'vehicle-availability', status: 'snapshot-only' },
           { id: 'vehicle-theft-driving-garage', status: 'automated-scenario' },
           { id: 'save-state-integrity', status: 'snapshot-only' },
-          { id: 'save-reload-persistence', status: 'manual-required' },
+          { id: 'save-reload-persistence', status: 'automated-scenario' },
           { id: 'weather-events', status: 'automated-scenario-partial', reason: 'Проверяется переключение погодных состояний; естественные случайные события требуют длительного прогона' },
           { id: 'mobile-controls-presence', status: 'automated-check' },
-          { id: 'mobile-touch-behavior', status: 'manual-required' },
+          { id: 'mobile-touch-behavior', status: 'automated-simulated-touch', reason: 'Проверяется обработчик pointerType=touch в мобильном viewport; физический Android экран остаётся отдельной ручной проверкой' },
           { id: 'campaign-objective-conditions', status: 'fixture-assisted', missionCount: missionCatalog.length, tested: checks.filter(c => /^campaign-mission-/.test(c.id) && c.status === 'pass').length, manualRequired: checks.filter(c => /^campaign-mission-/.test(c.id) && c.status === 'manual-required').length },
           { id: 'all-campaign-missions-objective-and-setpiece-logic', status: 'fixture-assisted', missionCount: missionCatalog.length, completed: checks.filter(c => /^campaign-mission-/.test(c.id) && c.status === 'pass').length, note: 'Все штатные objective/setpiece обработчики проверяются с изолированными тестовыми данными; это не заменяет ручную оценку сюжетного темпа и художественной подачи.' },
-          { id: 'long-session-memory', status: 'manual-required' }
+          { id: 'long-session-memory', status: 'automated-soak-24s', reason: '24-секундная браузерная сессия; heap измеряется, если Chromium предоставляет performance.memory' },
+          { id: 'loot-crates', status: 'automated-scenario' },
+          { id: 'fishing-minigame', status: 'automated-scenario' },
+          { id: 'wall-construction', status: 'automated-scenario' },
+          { id: 'throwable-weapons', status: 'automated-scenario' },
+          { id: 'phone-apps', status: 'automated-scenario' },
+          { id: 'emote-system', status: 'automated-scenario' },
+          { id: 'death-state', status: 'automated-check', reason: 'Проверяется переход HP в 0 и экран смерти; отдельный UI возрождения для одиночной кампании не найден в текущей реализации' }
         ]
       },
       visualAudit: { canvas: visualAudit, layout: layoutAudit },
