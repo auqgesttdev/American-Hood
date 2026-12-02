@@ -847,6 +847,7 @@
     authUser = { id: profile.id, nickname: profile.nickname, isAdmin: !!profile.isAdmin };
     save.nickname = profile.nickname;
     syncOwnerMonitorButton();
+    syncDiagnosticsButton();
     save.coins = Math.max(0, Number(profile.coins) || 0);
     lastKnownServerCoins = save.coins;
     save.unlockedSkins = Array.isArray(profile.unlockedSkins) ? profile.unlockedSkins : ['default'];
@@ -882,6 +883,7 @@
   function forceLogout(message) {
     authToken = ''; authUser = null;
     syncOwnerMonitorButton();
+    syncDiagnosticsButton();
     closeOwnerMonitor();
     try { localStorage.removeItem('forestRobberToken'); } catch (_) {}
     if (socket) { socket.disconnect(); socket = null; }
@@ -1755,6 +1757,7 @@
     }
     var showAdminBtn = name === 'game' && isOwner();
     adminQuickBtn.classList.toggle('visible', showAdminBtn);
+    syncDiagnosticsButton();
     if (!showAdminBtn) { adminOverlay.classList.remove('active'); adminOverlayOpen = false; }
     if (name === 'menu') { updateMenuInfo(); syncOwnerMonitorButton(); }
     if (name === 'shop') renderShop();
@@ -4782,9 +4785,81 @@ function updateRareStreetEvents(dt){if(isCoopMode||currentScreen!=='game'||playe
   setAuthMode('login');
   if(authToken){restoreSession();}else{showGameLoading(10000,function(){restoreSession();},true);}
 
+
+  // ============ ЛОКАЛЬНАЯ ДИАГНОСТИКА ВЛАДЕЛЬЦА ============
+  // Панель доступна только подтверждённому админ-аккаунту с ником @auqgestt.
+  var diagnosticsButton=null, diagnosticsPanel=null, diagnosticsOpen=false;
+  var diagnosticsFrames=0, diagnosticsLastSample=0, diagnosticsFps=0, diagnosticsFrameMs=0;
+  var diagnosticsErrors=[];
+  function isDiagnosticsOwner(){
+    var nick=authUser&&String(authUser.nickname||'').trim().replace(/^@/,'').toLowerCase();
+    return !!(authUser&&authUser.isAdmin&&nick==='auqgestt');
+  }
+  function syncDiagnosticsButton(){
+    if(!isDiagnosticsOwner()){
+      if(diagnosticsButton&&diagnosticsButton.parentNode)diagnosticsButton.parentNode.removeChild(diagnosticsButton);
+      diagnosticsButton=null;closeDiagnosticsPanel();return;
+    }
+    if(!diagnosticsButton){
+      diagnosticsButton=document.createElement('button');diagnosticsButton.type='button';
+      diagnosticsButton.id='ahDiagnosticsButton';diagnosticsButton.textContent='🧪';
+      diagnosticsButton.title='Диагностика American Hood';
+      diagnosticsButton.style.cssText='position:absolute;left:12px;top:12px;z-index:95;width:43px;height:43px;border-radius:12px;border:1px solid #9de7ff;background:#102b38eF;color:#d9f7ff;font-size:21px;box-shadow:0 3px 12px #0009;display:none;touch-action:manipulation';
+      diagnosticsButton.addEventListener('click',function(){if(!isDiagnosticsOwner())return;toggleDiagnosticsPanel();});
+      gameContainer.appendChild(diagnosticsButton);
+    }
+    diagnosticsButton.style.display=currentScreen==='game'?'flex':'none';
+  }
+  function ensureDiagnosticsPanel(){
+    if(diagnosticsPanel)return;
+    var style=document.createElement('style');style.id='ahDiagnosticsStyles';
+    style.textContent='#ahDiagnosticsPanel{position:absolute;left:8px;top:62px;z-index:96;width:min(390px,calc(100vw - 16px));max-height:calc(100dvh - 78px);overflow:auto;display:none;padding:12px;border:1px solid #78cde8;border-radius:13px;background:rgba(5,17,24,.96);color:#e8f7ff;font:12px/1.45 ui-monospace,monospace;box-shadow:0 8px 28px #000c;overscroll-behavior:contain}#ahDiagnosticsPanel.active{display:block}#ahDiagnosticsPanel .diag-head{display:flex;align-items:center;justify-content:space-between;gap:8px;font:bold 14px Arial;color:#9ce8ff;margin-bottom:8px}#ahDiagnosticsPanel button{border:1px solid #5b9eb5;background:#173747;color:#fff;border-radius:7px;padding:6px 9px;font-weight:bold}#ahDiagnosticsPanel .diag-grid{display:grid;grid-template-columns:1fr 1fr;gap:5px}#ahDiagnosticsPanel .diag-cell{background:#ffffff0d;border:1px solid #ffffff18;border-radius:7px;padding:6px;min-width:0;overflow-wrap:anywhere}#ahDiagnosticsPanel .diag-cell b{display:block;color:#a8e8ff;font-size:11px}#ahDiagnosticsPanel .diag-warn{color:#ffb4a8}#ahDiagnosticsPanel .diag-ok{color:#a7f3b0}#ahDiagnosticsPanel .diag-errors{white-space:pre-wrap;overflow-wrap:anywhere;color:#ffb4a8;max-height:90px;overflow:auto}';
+    document.head.appendChild(style);
+    diagnosticsPanel=document.createElement('section');diagnosticsPanel.id='ahDiagnosticsPanel';
+    diagnosticsPanel.innerHTML='<div class="diag-head"><span>🧪 AMERICAN HOOD · DEBUG</span><button type="button" id="ahDiagClose">Закрыть</button></div><div id="ahDiagContent"></div>';
+    gameContainer.appendChild(diagnosticsPanel);
+    diagnosticsPanel.querySelector('#ahDiagClose').addEventListener('click',closeDiagnosticsPanel);
+  }
+  function toggleDiagnosticsPanel(){if(!isDiagnosticsOwner())return;ensureDiagnosticsPanel();diagnosticsOpen=!diagnosticsOpen;diagnosticsPanel.classList.toggle('active',diagnosticsOpen);if(diagnosticsOpen)renderDiagnostics();}
+  function closeDiagnosticsPanel(){diagnosticsOpen=false;if(diagnosticsPanel)diagnosticsPanel.classList.remove('active');}
+  function diagCount(a){return Array.isArray(a)?a.length:0;}
+  function renderDiagnostics(){
+    if(!isDiagnosticsOwner()||!diagnosticsOpen)return;
+    ensureDiagnosticsPanel();
+    var mem='н/д';try{if(performance&&performance.memory)mem=(performance.memory.usedJSHeapSize/1048576).toFixed(1)+' МБ';}catch(e){}
+    var err=diagnosticsErrors.length?diagnosticsErrors.slice(-5).join('\n'):'Ошибок JS не зафиксировано';
+    var rows=[
+      ['FPS',diagnosticsFps+' FPS · '+diagnosticsFrameMs.toFixed(1)+' мс'],
+      ['Режим',singleCampaignActive?'Сюжет / одиночный':(isCoopMode?'Кооп':'Меню / другое')],
+      ['Игрок','X '+Math.round(player.x)+' · Y '+Math.round(player.y)],
+      ['Здоровье',Math.round(player.hp)+' / '+Math.round(player.maxHp)+' · броня '+Math.round(player.armor)],
+      ['Мир',WORLD_W+' × '+WORLD_H+' · камера '+Math.round(camera.x)+', '+Math.round(camera.y)],
+      ['NPC','Жители '+diagCount(civilianNPCs)+' · банды '+diagCount(gangNPCs)],
+      ['Транспорт','Движение '+diagCount(trafficCars)+' · полиция '+diagCount(trafficPolice)+' · парковка '+diagCount(cityParkedCars)],
+      ['Объекты','Здания '+diagCount(buildings)+' · деревья '+diagCount(trees)+' · кусты '+diagCount(bushes)],
+      ['Бой','Враги '+diagCount(enemies)+' · пули '+(diagCount(bullets)+diagCount(enemyBullets))+' · частицы '+diagCount(particles)],
+      ['Мир','Погода '+currentWeather+' · время '+(dayPhase*24).toFixed(1)+' ч'],
+      ['Экран',Math.round(W)+' × '+Math.round(H)+' · DPR '+(window.devicePixelRatio||1)],
+      ['Память JS',mem],
+      ['Сохранение','dirty '+(saveDirty?'да':'нет')+' · этап Йети '+(yetiStory?yetiStory.stage:'н/д')],
+      ['Ошибки JS',diagnosticsErrors.length]
+    ];
+    var html='<div class="diag-grid">'+rows.map(function(r){return '<div class="diag-cell"><b>'+r[0]+'</b>'+String(r[1])+'</div>';}).join('')+'</div>';
+    html+='<div class="diag-cell" style="margin-top:6px"><b>Последние ошибки</b><div class="diag-errors">'+escapeHtml(err)+'</div></div>';
+    html+='<div style="display:flex;gap:6px;margin-top:8px"><button type="button" id="ahDiagRefresh">Обновить</button><button type="button" id="ahDiagClear">Очистить ошибки</button></div>';
+    var content=diagnosticsPanel.querySelector('#ahDiagContent');content.innerHTML=html;
+    content.querySelector('#ahDiagRefresh').addEventListener('click',renderDiagnostics);
+    content.querySelector('#ahDiagClear').addEventListener('click',function(){diagnosticsErrors=[];renderDiagnostics();});
+  }
+  window.addEventListener('error',function(e){diagnosticsErrors.push(String(e.message||'JavaScript error')+' · '+String(e.filename||'').split('/').pop()+':'+(e.lineno||0));if(diagnosticsErrors.length>30)diagnosticsErrors.shift();});
+  window.addEventListener('unhandledrejection',function(e){diagnosticsErrors.push('Promise: '+String(e.reason&&e.reason.message||e.reason||'unknown'));if(diagnosticsErrors.length>30)diagnosticsErrors.shift();});
+  // ==========================================================
+
   var lastTime = Date.now();
   function gameLoop() {
     var now = Date.now();
+    var rawFrameMs=now-lastTime;diagnosticsFrameMs=rawFrameMs;diagnosticsFrames++;
+    if(now-diagnosticsLastSample>=1000){diagnosticsFps=Math.round(diagnosticsFrames*1000/(now-diagnosticsLastSample||1000));diagnosticsFrames=0;diagnosticsLastSample=now;if(diagnosticsOpen)renderDiagnostics();}
     var dt = Math.min((now - lastTime) / 1000, 0.05);
     lastTime = now;
     if (currentScreen === 'game') { var wheelOpen=!!(document.getElementById('weaponWheelOverlay')&&document.getElementById('weaponWheelOverlay').classList.contains('active'));if(!(wheelOpen&&!isCoopMode))update(dt);draw(); }
