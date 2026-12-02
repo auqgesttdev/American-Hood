@@ -41,13 +41,14 @@ async function uploadQaReport({ report, screenshot }) {
   const imagePath = base + '.jpg';
   report.reportId = stamp + '-' + build;
   report.repositoryPath = jsonPath;
-  report.screenshotRepositoryPath = screenshot ? imagePath : null;
+  report.screenshotRepositoryPath = null;
 
   const links = {};
   const errors = [];
   if (screenshot) {
     try {
       await putGithubFile({ token, repository, branch, path: imagePath, content: screenshot, message: 'QA evidence: ' + report.reportId + ' screenshot' });
+      report.screenshotRepositoryPath = imagePath;
       links.screenshot = 'https://github.com/' + repository + '/blob/' + branch + '/' + imagePath;
     } catch (error) { errors.push('Скриншот: ' + error.message); }
   }
