@@ -5174,10 +5174,11 @@ function updateRareStreetEvents(dt){if(isCoopMode||currentScreen!=='game'||playe
         inventory: { pistol:!!inventory.pistol, bike:Number(inventory.bike)||0, car:Number(inventory.car)||0, bicycle:Number(inventory.bicycle)||0, wood:Number(inventory.wood)||0, grenades:Number(inventory.grenades)||0, molotovs:Number(inventory.molotovs)||0, cigarette:!!inventory.cigarette, selected:Number(inventory.selected)||0, mounted:inventory.mounted||null, ammo:Number(player.ammo)||0, hasRifle:!!player.hasRifle },
         save: { nickname:String(save.nickname||''), coins:Number(save.coins)||0, level:Number(save.level)||0, totalExp:Number(save.totalExp)||0, totalKills:Number(save.totalKills)||0 },
         vehicleObjects: sample(vehicles,12),
+        parkedVehicles: sample(cityParkedCars,12),
         world: { width: WORLD_W, height: WORLD_H, cameraX: Math.round(camera.x), cameraY: Math.round(camera.y) },
         counts: {
           traffic: count(trafficCars), movingTraffic: trafficCars.filter(function(c){return Number(c.speed)>3 && !(c.crashTimer>0);}).length,
-          trafficPolice: count(trafficPolice), civilians: count(civilianNPCs),
+          trafficPolice: count(trafficPolice), policeUnits: count(policeUnits), civilians: count(civilianNPCs),
           gangs: count(gangNPCs), enemies: count(enemies), buildings: count(buildings),
           trees: count(trees), bushes: count(bushes), particles: count(particles),
           bullets: count(bullets) + count(enemyBullets)
