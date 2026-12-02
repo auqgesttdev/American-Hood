@@ -2634,6 +2634,74 @@
   function nearestCivilian(maxDistance){var best=null,bd=maxDistance||105;for(var i=0;i<civilianNPCs.length;i++){var c=civilianNPCs[i],d=Math.hypot(c.x-player.x,c.y-player.y);if(d<bd){bd=d;best=c;}}return best;}
   function civilianLine(c,kind){var street=['На этой улице лучше не светиться после темноты.','Слышал, в центре опять какие-то разборки.','Говорят, на востоке открылась новая мастерская.','Трафик сегодня совсем с ума сошёл.','Если ищешь работу — поспрашивай у автомастерской.'];var hello={'дружелюбный':'Здорово, '+(save.nickname||'дружище')+'. Как сам?','подозрительный':'Ты чего-то хотел? Я тебя раньше не видел.','разговорчивый':'О, привет! Я как раз собирался с кем-нибудь поболтать.','нервный':'Э-э... привет. Только без проблем, ладно?','самоуверенный':'Йо. Нормальный район, если знать, с кем общаться.','уставший':'Привет... день сегодня длинный.'};if(kind==='hello')return hello[c.mood]||hello['дружелюбный'];if(kind==='area')return street[(c.id*3+c.talkCount)%street.length];var jobs=['Я работаю где придётся. Сейчас в городе непросто.','Подрабатываю курьером. Главное — не попасть в пробку.','Смены длинные, зато хоть на аренду хватает.','Пока ищу нормальную работу. Может, повезёт.'];return jobs[(c.id+c.talkCount)%jobs.length];}
   function talkToCivilian(c){if(!c||streetEventBusy)return;c.moving=false;c.dir=Math.atan2(player.y-c.y,player.x-c.x);c.talkCount=(c.talkCount||0)+1;c.spokenAt=Date.now();c.trust=Math.min(5,(c.trust||0)+1);var greeting=c.talkCount===1?civilianLine(c,'hello'):(c.mood==='подозрительный'?'Мы уже поговорили. Чего ещё?':'Снова ты, '+(save.nickname||'приятель')+'? '+(c.trust>=3?'Уже почти знакомые.':'Что хотел узнать?'));if(player.hasRifle||inventory.selected===0||inventory.selected===1||playerOpenedFire){greeting='Убери оружие, '+(save.nickname||'дружище')+'. Не хочу неприятностей.';c.panic=Math.max(c.panic,2.5);}var desc=greeting+'\n\n'+c.name+' · '+c.role+' · '+c.mood+'.';showStreetEvent('🗣️ '+c.name,desc,[{label:'Спросить о районе',primary:true,action:function(){showStreetEvent('🗺️ '+c.name,civilianLine(c,'area'),[{label:'Спасибо',primary:true,action:function(){}}]);}},{label:'Спросить о делах',action:function(){showStreetEvent('💬 '+c.name,civilianLine(c,'job'),[{label:'Понятно',primary:true,action:function(){}}]);}},{label:'Попрощаться',action:function(){c.dir=Math.atan2(c.y-player.y,c.x-player.x);c.moveTimer=2;c.moving=true;}}]);}
+
+  var cityVenueButton=null;
+  var CITY_VENUES=[
+    {id:'diner',name:'24/7 DINER',x:3300,y:6500,icon:'🍔'},
+    {id:'repair',name:'AUTO REPAIR',x:10500,y:6900,icon:'🔧'},
+    {id:'clothes',name:'OUTLET CLOTHING',x:12100,y:2800,icon:'👕'},
+    {id:'market',name:'CORNER MARKET',x:2500,y:10800,icon:'🛒'},
+    {id:'bar',name:'LAST CALL BAR',x:11200,y:11200,icon:'🍹'},
+    {id:'motel',name:'MOTEL SUNSET',x:7200,y:7200,icon:'🛏️'},
+    {id:'pawn',name:'PAWN & LOAN',x:9000,y:4700,icon:'💰'},
+    {id:'laundry',name:'CITY LAUNDROMAT',x:4700,y:10300,icon:'🧺'}
+  ];
+  function nearestCityVenue(maxDistance){
+    if(!campaignActive())return null;
+    var best=null,bd=maxDistance||145;
+    for(var i=0;i<CITY_VENUES.length;i++){var v=CITY_VENUES[i],d=Math.hypot(v.x-player.x,v.y-player.y);if(d<bd){bd=d;best=v;}}
+    return best;
+  }
+  function venueCharge(cost){
+    cost=Number(cost)||0;
+    if(save.coins<cost){toast('Не хватает денег',true);return false;}
+    save.coins-=cost;markDirty();writeSave();updateMenuInfo();return true;
+  }
+  function interactCityVenue(){
+    var v=nearestCityVenue(155);if(!v||streetEventBusy)return false;
+    var choices=[];
+    function add(label,action,primary){choices.push({label:label,action:action,primary:!!primary});}
+    if(v.id==='diner'){
+      add('Бургер $8',function(){campaignBuyFood('burger');},true);
+      add('Хот-дог $5',function(){campaignBuyFood('hotdog');});
+      add('Пицца $12',function(){campaignBuyFood('pizza');});
+    }else if(v.id==='market'){
+      add('Вода $2',function(){campaignBuyFood('water');},true);
+      add('Хот-дог $5',function(){campaignBuyFood('hotdog');});
+      add('Аптечка $80',function(){if(player.hp<player.maxHp&&venueCharge(80)){player.hp=Math.min(player.maxHp,player.hp+35);playHeal();}});
+    }else if(v.id==='bar'){
+      add('Лимонад $4',function(){if(venueCharge(4)){campaignHunger=Math.min(100,campaignHunger+12);player.hp=Math.min(player.maxHp,player.hp+3);writeSave();toast('Лимонад: +12 сытости, +3 HP');}},true);
+      add('Закуска $12',function(){if(venueCharge(12)){campaignHunger=Math.min(100,campaignHunger+28);player.hp=Math.min(player.maxHp,player.hp+6);writeSave();playHeal();toast('Закуска: +28 сытости, +6 HP');}});
+      add('Поговорить с барменом',function(){showStreetEvent('Бармен','На востоке по ночам неспокойно. У автомастерской часто бывают водители.',[{label:'Понятно',primary:true,action:function(){}}]);});
+    }else if(v.id==='repair'){
+      if(inventory.mounted)add('Настройка двигателя $35',function(){if(venueCharge(35)){singleCampaignData=singleCampaignData||{version:1,progress:{}};singleCampaignData.vehicleServiceUntil=Date.now()+180000;writeSave();toast('Скорость транспорта +18% на 3 минуты');}},true);
+      else add('Механик','Подгони транспорт, чтобы обслужить двигатель.');
+    }else if(v.id==='clothes'){
+      add('Уличный комплект $25',function(){if(venueCharge(25)){save.character=sanitizeCharacter(save.character);save.character.shirt='#292d32';save.character.pants='#282b30';writeSave();toast('Куплен тёмный комплект');}},true);
+      add('Спортивный комплект $25',function(){if(venueCharge(25)){save.character=sanitizeCharacter(save.character);save.character.shirt='#356b9b';save.character.pants='#777d83';writeSave();toast('Куплен спортивный комплект');}});
+      add('Яркий комплект $25',function(){if(venueCharge(25)){save.character=sanitizeCharacter(save.character);save.character.shirt='#c66b32';save.character.pants='#315b88';writeSave();toast('Куплен яркий комплект');}});
+    }else if(v.id==='motel'){
+      add('Номер $45',function(){if(venueCharge(45)){player.hp=player.maxHp;campaignHunger=Math.min(100,campaignHunger+35);writeSave();playHeal();toast('Отдых: здоровье восстановлено, +35 сытости');}},true);
+    }else if(v.id==='pawn'){
+      add('Продать 5 дерева +$20',function(){if(inventory.wood>=5){inventory.wood-=5;save.coins+=20;writeSave();refreshInventoryUI();updateMenuInfo();toast('Продано 5 дерева: +$20');}else toast('Нужно 5 дерева',true);},true);
+      add('Аптечка $90',function(){if(player.hp<player.maxHp&&venueCharge(90)){player.hp=Math.min(player.maxHp,player.hp+40);playHeal();writeSave();}});
+    }else if(v.id==='laundry'){
+      add('Стирка $8',function(){if(venueCharge(8)){singleCampaignData=singleCampaignData||{version:1,progress:{}};singleCampaignData.laundryUntil=Date.now()+300000;writeSave();toast('Сытость расходуется медленнее 5 минут');}},true);
+    }
+    add('Закрыть',function(){});
+    showStreetEvent(v.name,'Выбери услугу заведения.',choices);return true;
+  }
+  function updateCityVenueButton(){
+    if(isCoopMode||!campaignActive()||currentScreen!=='game'){if(cityVenueButton)cityVenueButton.style.display='none';return;}
+    var v=nearestCityVenue(145);
+    if(!cityVenueButton){
+      cityVenueButton=document.createElement('button');cityVenueButton.type='button';cityVenueButton.id='cityVenueButton';
+      cityVenueButton.style.cssText='display:none;position:absolute;right:14px;bottom:270px;z-index:49;padding:12px 15px;border:2px solid #e8d09a;border-radius:13px;background:linear-gradient(145deg,#e8c56d,#a9782e);color:#17130b;font-weight:900;font-size:13px;box-shadow:0 4px 14px #0009;touch-action:manipulation';
+      cityVenueButton.addEventListener('pointerdown',function(e){e.preventDefault();interactCityVenue();});
+      (gameContainer||document.body).appendChild(cityVenueButton);
+    }
+    cityVenueButton.style.display=v&&!streetEventBusy?'block':'none';if(v)cityVenueButton.textContent=v.icon+' '+v.name;
+  }
   function updateCivilianTalkButton(){if(isCoopMode||currentScreen!=='game'){if(civilianTalkButton)civilianTalkButton.style.display='none';return;}var c=nearestCivilian(105);if(!civilianTalkButton){civilianTalkButton=document.createElement('button');civilianTalkButton.type='button';civilianTalkButton.id='civilianTalkButton';civilianTalkButton.textContent='🗣️ Поговорить';civilianTalkButton.style.cssText='display:none;position:absolute;right:14px;bottom:218px;z-index:48;padding:12px 15px;border:2px solid #e8d09a;border-radius:13px;background:linear-gradient(145deg,#e8c56d,#a9782e);color:#17130b;font-weight:900;font-size:13px;box-shadow:0 4px 14px #0009;touch-action:manipulation';civilianTalkButton.addEventListener('pointerdown',function(e){e.preventDefault();var near=nearestCivilian(115);if(near)talkToCivilian(near);});(gameContainer||document.body).appendChild(civilianTalkButton);}civilianTalkButton.style.display=c&&!streetEventBusy?'block':'none';if(c)civilianTalkButton.textContent='🗣️ '+c.name.split(' ')[0];}
   function updateCivilianNPCs(dt){
     if(isCoopMode||!civilianNPCs.length)return;
@@ -2988,6 +3056,7 @@
     else if(inventory.mounted==='bicycle')player.speed=340;
     else if(inventory.mounted==='car')player.speed=460;
     else player.speed=165;
+    if(campaignActive()&&inventory.mounted&&singleCampaignData&&Number(singleCampaignData.vehicleServiceUntil||0)>Date.now())player.speed*=1.18;
     updateMobileVehicleAction();updateMobileFishingAction();
     if(!danceActionLocked&&keys['f']&&inventory.actionCooldown<=0){startFishing();inventory.actionCooldown=.6;}
         if(adminState.speedBoost)player.speed*=2;
@@ -3330,7 +3399,7 @@ function getCampaignMissionMapPoint(m){if(m&&Number.isFinite(m.mapX)&&Number.isF
    }else if(i===29&&campaignOps.finale&&!campaignSceneActive){campaignMissionIndex=CAMPAIGN_MISSIONS.length;campaignOps.finale=false;saveCampaignOps();markDirty();writeSave();toast('КРОВЬ УЛИЦ ЗАВЕРШЕНА · Ты изменил город');}
   }
 
-  function updateCampaignNeeds(dt){if(!campaignActive())return;campaignHungerClock+=dt;campaignStarveClock+=dt;if(campaignHungerClock>=35){campaignHungerClock=0;campaignHunger=Math.max(0,campaignHunger-1);}if(campaignHunger===0&&campaignStarveClock>=12){campaignStarveClock=0;player.hp=Math.max(1,player.hp-2);if(player.hp<=1)lastDamageCause='голод';}}
+  function updateCampaignNeeds(dt){if(!campaignActive())return;var laundryActive=!!(singleCampaignData&&Number(singleCampaignData.laundryUntil||0)>Date.now());campaignHungerClock+=dt;campaignStarveClock+=dt;if(campaignHungerClock>=(laundryActive?50:35)){campaignHungerClock=0;campaignHunger=Math.max(0,campaignHunger-1);}if(campaignHunger===0&&campaignStarveClock>=12){campaignStarveClock=0;player.hp=Math.max(1,player.hp-2);if(player.hp<=1)lastDamageCause='голод';}}
   function campaignBuyFood(item){var f={burger:['Бургер',8,35,7],hotdog:['Хот-дог',5,24,4],pizza:['Пицца',12,50,10],water:['Вода',2,8,2]}[item];if(!f)return false;if(save.coins<f[1]){toast('Не хватает денег',true);return true;}save.coins-=f[1];campaignHunger=Math.min(100,campaignHunger+f[2]);player.hp=Math.min(player.maxHp,player.hp+f[3]);markDirty();writeSave();toast('Куплено: '+f[0]);renderFieldShop();return true;}
   var vendingNextFood=false;function buyVending(){if(!campaignActive())return;if(save.coins<1){toast('Нужен $1',true);return;}save.coins--;if(vendingNextFood){campaignHunger=Math.min(100,campaignHunger+14);player.hp=Math.min(player.maxHp,player.hp+4);toast('🍫 Перекус из автомата · $1 · +14 сытости');}else{campaignHunger=Math.min(100,campaignHunger+12);player.hp=Math.min(player.maxHp,player.hp+3);toast('🥤 Газировка из автомата · $1 · +12 сытости');}vendingNextFood=!vendingNextFood;markDirty();writeSave();}
   function nearestVending(){var best=null,bd=58;for(var i=0;i<vendingMachines.length;i++){var d=Math.hypot(vendingMachines[i].x-player.x,vendingMachines[i].y-player.y);if(d<bd){bd=d;best=vendingMachines[i];}}return best;}
@@ -3384,7 +3453,7 @@ function updateRareStreetEvents(dt){if(isCoopMode||currentScreen!=='game'||playe
     var alive = player.hp > 0, now = Date.now();
     updateEnvironment(dt);
     updateWantedPolice(dt);
-    updateTraffic(dt);if(!isCoopMode){updateRareStreetEvents(dt);updateGangWar(dt);updateCivilianNPCs(dt);updateCivilianTalkButton();updateCampaignTaxi(dt);updateCampaignCityEvents(dt);}
+    updateTraffic(dt);if(!isCoopMode){updateRareStreetEvents(dt);updateGangWar(dt);updateCivilianNPCs(dt);updateCivilianTalkButton();updateCityVenueButton();updateCampaignTaxi(dt);updateCampaignCityEvents(dt);}
     for(var rbi=remoteBullets.length-1;rbi>=0;rbi--){var rb=remoteBullets[rbi];rb.prevX=rb.x;rb.prevY=rb.y;rb.x+=rb.dx*rb.speed*dt;rb.y+=rb.dy*rb.speed*dt;rb.life-=dt;if(rb.life<=0||rb.x<0||rb.x>WORLD_W||rb.y<0||rb.y>WORLD_H)remoteBullets.splice(rbi,1);}
     for (var sid in remotePlayers) {
       var remote = remotePlayers[sid];
@@ -4563,7 +4632,7 @@ function updateRareStreetEvents(dt){if(isCoopMode||currentScreen!=='game'||playe
     if(phoneOverlay&&phoneOverlay.classList.contains('active')){if(e.key==='Escape'){closePhoneMenu();e.preventDefault();return;}if(document.getElementById('phoneSnakeArea').style.display==='block'){var dirs={ArrowUp:'up',ArrowDown:'down',ArrowLeft:'left',ArrowRight:'right'};if(dirs[e.key]){setPhoneSnakeDir(dirs[e.key]);e.preventDefault();}}return;}
     if(/^Digit[1-8]$/.test(e.code)){selectInventorySlot(Number(e.code.slice(5))-1);e.preventDefault();}
     if(e.key.toLowerCase()==='f'&&currentScreen==='game'){startFishing();e.preventDefault();}
-    if(e.key.toLowerCase()==='e'&&currentScreen==='game'){if(campaignInteract()){e.preventDefault();return;}if(yetiStory.stage===1||yetiStory.stage===3){if(Math.hypot(player.x-yetiHunter.x,player.y-yetiHunter.y)<125){yetiTalk();e.preventDefault();return;}}var nearbyCivilian=nearestCivilian(105);if(nearbyCivilian){talkToCivilian(nearbyCivilian);e.preventDefault();return;}var market=nearestMarketShop(125);if(market){openFieldShop(market);e.preventDefault();}}
+    if(e.key.toLowerCase()==='e'&&currentScreen==='game'){if(campaignInteract()){e.preventDefault();return;}if(yetiStory.stage===1||yetiStory.stage===3){if(Math.hypot(player.x-yetiHunter.x,player.y-yetiHunter.y)<125){yetiTalk();e.preventDefault();return;}}if(interactCityVenue()){e.preventDefault();return;}var nearbyCivilian=nearestCivilian(105);if(nearbyCivilian){talkToCivilian(nearbyCivilian);e.preventDefault();return;}var market=nearestMarketShop(125);if(market){openFieldShop(market);e.preventDefault();}}
     if(e.key==='Escape')closeFieldShop();
     ensureAudio(); keys[e.key.toLowerCase()] = true;
   });
