@@ -5,6 +5,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const crypto = require('node:crypto');
 const { chromium } = require('playwright');
+const { uploadQaReport } = require('./github-reports');
 
 const app = express();
 const PORT = Number(process.env.PORT || 10000);
@@ -69,7 +70,8 @@ const agentState = {
   error: null,
   lastScreenshot: null,
   lastReport: null,
-  modelCalls: 0
+  modelCalls: 0,
+  reportDelivery: null
 };
 
 const agentWait = ms => new Promise(resolve => setTimeout(resolve, ms));
@@ -178,6 +180,7 @@ async function runStructuredQa() {
   agentState.totalSteps = 8;
   agentState.results = [];
   agentState.error = null;
+  agentState.reportDelivery = null;
   agentState.errorBaseline = runtimeErrorCount;
   const checks = [];
   const add = (id, title, status, detail, evidence) => {
@@ -333,8 +336,18 @@ async function runStructuredQa() {
   } finally {
     for (const pressed of pressedKeys) await page.keyboard.up(pressed).catch(() => {});
     pressedKeys.clear();
-    agentState.running = false;
     agentState.finishedAt = new Date().toISOString();
+    if (agentState.lastReport) {
+      try {
+        agentState.reportDelivery = await uploadQaReport({
+          report: agentState.lastReport,
+          screenshot: agentState.lastScreenshot
+        });
+      } catch (deliveryError) {
+        agentState.reportDelivery = { configured: true, uploaded: false, message: deliveryError.message };
+      }
+    }
+    agentState.running = false;
   }
 }
 
