@@ -5194,6 +5194,62 @@ function updateRareStreetEvents(dt){if(isCoopMode||currentScreen!=='game'||playe
         lastFrameMs: Math.round((diagnosticsFrameMs || 0) * 10) / 10,
         timestamp: Date.now()
       };
+    // Mutating QA controls exist only in the isolated Playwright test browser.
+    // They prepare deterministic fixtures; the assertions still use real game controls and logic.
+    window.__AH_TEST_ACTION__ = function (action, data) {
+      if (window.__AH_LIVE_TEST_ENABLED__ !== true) throw new Error('QA actions are disabled');
+      data = data || {};
+      if (action === 'teleport') {
+        player.x = Math.max(40, Math.min(WORLD_W - 40, Number(data.x) || player.x));
+        player.y = Math.max(40, Math.min(WORLD_H - 40, Number(data.y) || player.y));
+        if (Number.isFinite(data.dir)) player.dir = data.dir;
+        player.visualDir = player.dir;
+        camera.x = Math.max(0, Math.min(WORLD_W - W, player.x - W / 2));
+        camera.y = Math.max(0, Math.min(WORLD_H - H, player.y - H / 2));
+      } else if (action === 'grant') {
+        if (Number.isFinite(data.coins)) save.coins = Math.max(0, data.coins);
+        if (data.pistol) { inventory.pistol = true; player.hasRifle = true; }
+        if (Number.isFinite(data.ammo)) player.ammo = Math.max(0, data.ammo);
+        if (Number.isFinite(data.armor)) player.armor = Math.max(0, Math.min(100, data.armor));
+        if (Number.isFinite(data.hp)) player.hp = Math.max(1, Math.min(player.maxHp, data.hp));
+        if (Number.isFinite(data.grenades)) inventory.grenades = Math.max(0, data.grenades);
+        if (Number.isFinite(data.molotovs)) inventory.molotovs = Math.max(0, data.molotovs);
+        refreshInventoryUI(); markDirty(); writeSave();
+      } else if (action === 'spawn-enemy') {
+        var qaEnemy = { id:'qa-enemy-' + Date.now(), __ahQaFixture:true, x:Number(data.x)||player.x+90,
+          y:Number(data.y)||player.y, r:14, speed:0, hp:Number(data.hp)||100, maxHp:Number(data.hp)||100,
+          damage:0, hasWeapon:false, hasPistol:false, shootCooldown:999, nickname:'QA Dummy',
+          isBoss:false, state:'idle', moving:false, attackCooldown:999, lastSeenX:0,lastSeenY:0,
+          respawnAt:0,bobPhase:0,gangId:'qa' };
+        enemies.push(qaEnemy);
+      } else if (action === 'spawn-parked-vehicle') {
+        var qaVehicle = { x:Number(data.x)||player.x+30, y:Number(data.y)||player.y,
+          dir:0, type:['car','bike','bicycle'].indexOf(data.type)>=0?data.type:'car',
+          modelId:0, color:'#777777', __ahQaFixture:true };
+        cityParkedCars.push(qaVehicle); updateWorldStreaming();
+      } else if (action === 'open-shop') {
+        var qaShop = shops.find(function (shop) { return shop.id === data.id; });
+        if (!qaShop) throw new Error('QA shop not found: ' + data.id);
+        openFieldShop(qaShop);
+      } else if (action === 'set-wanted') {
+        raiseWanted(Math.max(1, Math.min(5, Number(data.level)||1)), true);
+      } else if (action === 'damage') {
+        applyLocalDamage(Math.max(0, Number(data.amount)||0));
+      } else if (action === 'set-weather') {
+        var allowedWeather = ['clear','rain','storm','snow','fog'];
+        if (allowedWeather.indexOf(data.weather) < 0) throw new Error('Unsupported QA weather');
+        currentWeather = data.weather; weatherTimer = 0; weatherDuration = 120;
+      } else if (action === 'clear-fixtures') {
+        enemies = enemies.filter(function (enemy) { return !enemy.__ahQaFixture; });
+        cityParkedCars = cityParkedCars.filter(function (vehicle) { return !vehicle.__ahQaFixture; });
+        wantedLevel = 0; wantedHeat = 0; playerOpenedFire = false; policeUnits.length = 0;
+        arrestProgress = 0; updateArrestCountdownHud(0); updateWorldStreaming();
+      } else {
+        throw new Error('Unknown QA action: ' + action);
+      }
+      return window.__AH_TEST_BRIDGE__();
+    };
+
     };
   }
 })();
