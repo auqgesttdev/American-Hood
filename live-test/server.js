@@ -216,6 +216,13 @@ async function runCampaignObjectiveTests(add) {
     await page.waitForSelector('#menuScreen.active', { timeout: 30000 });
     await page.locator('#playBtn').click();
     await page.waitForTimeout(1400);
+    for (let sceneStep = 0; sceneStep < 60; sceneStep++) {
+      const scene = page.locator('#campaignSceneOverlay');
+      const visible = await scene.count() && await scene.evaluate(el => getComputedStyle(el).display !== 'none' && el.getBoundingClientRect().width > 0).catch(() => false);
+      if (!visible) break;
+      await page.locator('#campaignSceneNext').click({ timeout: 1500 }).catch(() => {});
+      await page.waitForTimeout(90);
+    }
     for (let i = 0; i < 30; i++) {
       const state = await readGameSnapshot().catch(() => null);
       if (state?.screen === 'game' && state.gameInProgress) break;
