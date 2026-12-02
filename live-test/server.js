@@ -52,6 +52,97 @@ let bootedAt = null;
 const runtimeErrors = [];
 const actionLog = [];
 const pressedKeys = new Set();
+const agentState = {
+  running: false,
+  stopRequested: false,
+  startedAt: null,
+  finishedAt: null,
+  scenario: null,
+  currentStep: '',
+  stepIndex: 0,
+  totalSteps: 0,
+  results: [],
+  error: null,
+  lastScreenshot: null
+};
+
+const agentWait = ms => new Promise(resolve => setTimeout(resolve, ms));
+
+async function runAutonomousSmokePatrol() {
+  if (agentState.running) return;
+  agentState.running = true;
+  agentState.stopRequested = false;
+  agentState.startedAt = new Date().toISOString();
+  agentState.finishedAt = null;
+  agentState.scenario = 'Городской патруль: движение и базовые клавиши';
+  agentState.currentStep = 'Подготовка браузера';
+  agentState.stepIndex = 0;
+  agentState.results = [];
+  agentState.error = null;
+  const steps = [
+    { label: 'Запуск одиночной тестовой игры', start: true },
+    { label: 'Движение вверх (W)', key: 'w', duration: 1200 },
+    { label: 'Поворот влево (A)', key: 'a', duration: 850 },
+    { label: 'Движение вниз (S)', key: 's', duration: 900 },
+    { label: 'Поворот вправо (D)', key: 'd', duration: 850 },
+    { label: 'Взаимодействие (E)', key: 'e', press: true },
+    { label: 'Дополнительное действие (F)', key: 'f', press: true },
+    { label: 'Прыжок / действие (Пробел)', key: ' ', press: true }
+  ];
+  agentState.totalSteps = steps.length;
+  const initialErrors = runtimeErrors.length;
+  try {
+    for (let i = 0; i < steps.length; i++) {
+      if (agentState.stopRequested) break;
+      const step = steps[i];
+      agentState.stepIndex = i + 1;
+      agentState.currentStep = step.label;
+      if (step.start) {
+        const active = await page.locator('#gameContainer').evaluate(el => el.classList.contains('playing')).catch(() => false);
+        if (!active) await page.locator('#playBtn').click();
+        await page.waitForTimeout(1800);
+      } else if (step.press) {
+        await page.keyboard.press(step.key);
+        await agentWait(500);
+      } else {
+        await page.keyboard.down(step.key);
+        pressedKeys.add(step.key);
+        await agentWait(step.duration);
+        await page.keyboard.up(step.key).catch(() => {});
+        pressedKeys.delete(step.key);
+        await agentWait(250);
+      }
+      agentState.results.unshift({ time: new Date().toISOString(), step: step.label, ok: true });
+      logAction('Автотест: ' + step.label, true);
+    }
+    for (const pressed of pressedKeys) await page.keyboard.up(pressed).catch(() => {});
+    pressedKeys.clear();
+    agentState.currentStep = 'Снимок экрана и проверка ошибок';
+    if (page && !page.isClosed()) agentState.lastScreenshot = await page.screenshot({ type: 'jpeg', quality: 65 });
+    const newErrors = Math.max(0, runtimeErrors.length - initialErrors);
+    const gameActive = page && !page.isClosed()
+      ? await page.locator('#gameContainer').evaluate(el => el.classList.contains('playing')).catch(() => false)
+      : false;
+    agentState.results.unshift({
+      time: new Date().toISOString(),
+      step: 'Итоговая проверка',
+      ok: !agentState.stopRequested && gameActive && newErrors === 0,
+      detail: 'Игра активна: ' + gameActive + '; новых ошибок браузера: ' + newErrors
+    });
+    if (agentState.stopRequested) agentState.currentStep = 'Остановлено пользователем';
+    else agentState.currentStep = gameActive && newErrors === 0 ? 'Сценарий завершён без новых ошибок браузера' : 'Завершено с замечаниями';
+  } catch (error) {
+    agentState.error = error.stack || error.message;
+    agentState.currentStep = 'Ошибка автотестировщика';
+    agentState.results.unshift({ time: new Date().toISOString(), step: 'Сбой автотеста', ok: false, detail: error.message });
+    logAction('Автотест', false, error.message);
+  } finally {
+    for (const pressed of pressedKeys) await page.keyboard.up(pressed).catch(() => {});
+    pressedKeys.clear();
+    agentState.running = false;
+    agentState.finishedAt = new Date().toISOString();
+  }
+}
 
 function logAction(action, ok, detail = '') {
   actionLog.unshift({ time: new Date().toISOString(), action, ok, detail });
@@ -128,6 +219,32 @@ app.get('/healthz', (req, res) => res.json({ ok: true, service: 'american-hood-l
 
 app.get('/', (req, res) => res.sendFile(VIEWER_PATH));
 app.get('/game', (req, res) => res.sendFile(GAME_PATH));
+
+app.get('/api/agent/status', (req, res) => {
+  const { lastScreenshot, ...publicState } = agentState;
+  res.json(publicState);
+});
+
+app.get('/api/agent/screenshot.jpg', (req, res) => {
+  if (!agentState.lastScreenshot) return res.status(404).end('No agent screenshot yet');
+  res.set('Content-Type', 'image/jpeg');
+  res.set('Cache-Control', 'no-store');
+  res.send(agentState.lastScreenshot);
+});
+
+app.post('/api/agent/run', (req, res) => {
+  if (!page || page.isClosed()) return res.status(503).json({ ok: false, error: 'Browser not ready' });
+  if (agentState.running) return res.status(409).json({ ok: false, error: 'Agent is already running' });
+  runAutonomousSmokePatrol();
+  res.json({ ok: true, message: 'Autonomous smoke patrol started' });
+});
+
+app.post('/api/agent/stop', async (req, res) => {
+  agentState.stopRequested = true;
+  for (const pressed of pressedKeys) await page.keyboard.up(pressed).catch(() => {});
+  pressedKeys.clear();
+  res.json({ ok: true, message: 'Stop requested' });
+});
 
 app.get('/api/status', async (req, res) => {
   res.json({
