@@ -654,6 +654,7 @@
       <input class="auth-input" id="authPassword" type="password" maxlength="128" autocomplete="current-password" placeholder="Пароль (минимум 8 символов)">
       <input class="auth-input" id="authAdminKey" type="password" maxlength="128" autocomplete="off" placeholder="Ключ владельца (если вы владелец)" style="display:none;">
       <button class="btn" id="authSubmit" style="width:100%;">Войти</button>
+      <button class="btn btn-back" id="authRetrySession" style="width:100%;display:none;">Повторить подключение</button>
       <div id="authMessage"></div>
     </div>
   </div>
@@ -825,6 +826,7 @@
   var authUser = null;
   var authMode = 'login';
   var profileSyncInFlight = false;
+  var sessionRestoreInFlight = false;
   var lastKnownServerCoins = 0;
   var singleCampaignActive = false, singleCampaignData = null, coopSaveSnapshot = null;
 
@@ -833,7 +835,11 @@
     if (authToken) headers.Authorization = 'Bearer ' + authToken;
     var response = await fetch(SERVER_URL + path, { method: method || 'GET', headers: headers, body: body ? JSON.stringify(body) : undefined });
     var data = await response.json().catch(function(){ return {}; });
-    if (!response.ok) throw new Error(data.error || ('Ошибка сервера: ' + response.status));
+    if (!response.ok) {
+      var requestError = new Error(data.error || ('Ошибка сервера: ' + response.status));
+      requestError.status = response.status;
+      throw requestError;
+    }
     return data;
   }
   function applyServerProfile(profile) {
@@ -917,6 +923,7 @@
       applyServerProfile(result.profile);
       document.getElementById('authPassword').value = '';
       document.getElementById('authAdminKey').value = '';
+      document.getElementById('authRetrySession').style.display = 'none';
       document.getElementById('authScreen').classList.remove('active');
       showScreen('menu');
       toast(authMode === 'login' ? 'Вы вошли в аккаунт' : 'Аккаунт создан');
@@ -925,12 +932,38 @@
   }
   async function restoreSession() {
     if (!authToken) { showAuthScreen(); return; }
+    if (sessionRestoreInFlight) return;
+    sessionRestoreInFlight = true;
+    var message = document.getElementById('authMessage');
+    var retryButton = document.getElementById('authRetrySession');
+    if (retryButton) retryButton.style.display = 'none';
+    if (message) message.textContent = 'Восстанавливаем вашу сессию…';
+    var lastError = null;
     try {
-      var result = await apiRequest('/api/profile', 'GET');
-      applyServerProfile(result.profile);
-      document.getElementById('authScreen').classList.remove('active');
-      showScreen('menu');
-    } catch (e) { forceLogout('Войдите в аккаунт'); }
+      for (var attempt = 0; attempt < 4; attempt++) {
+        try {
+          var result = await apiRequest('/api/profile', 'GET');
+          applyServerProfile(result.profile);
+          document.getElementById('authScreen').classList.remove('active');
+          if (retryButton) retryButton.style.display = 'none';
+          showScreen('menu');
+          return;
+        } catch (e) {
+          lastError = e;
+          if (e && (e.status === 401 || e.status === 403)) {
+            forceLogout('Сессия истекла. Войдите в аккаунт');
+            return;
+          }
+          if (attempt < 3) await new Promise(function(resolve){setTimeout(resolve, [900,1800,3500][attempt]);});
+        }
+      }
+      showAuthScreen();
+      if (message) message.textContent = 'Не удалось связаться с сервером. Ваш аккаунт сохранён на этом устройстве — пароль вводить не нужно. Нажмите «Повторить подключение».';
+      if (retryButton) retryButton.style.display = 'block';
+      console.warn('Не удалось восстановить сессию:', lastError);
+    } finally {
+      sessionRestoreInFlight = false;
+    }
   }
 
   // ============ ЗВУК ============
@@ -1288,6 +1321,7 @@
   document.getElementById('authLoginTab').onclick = function(){ setAuthMode('login'); };
   document.getElementById('authRegisterTab').onclick = function(){ setAuthMode('register'); };
   document.getElementById('authSubmit').onclick = submitAuth;
+  document.getElementById('authRetrySession').onclick = restoreSession;
   document.getElementById('authPassword').addEventListener('keydown', function(e){ if (e.key === 'Enter') submitAuth(); });
   document.getElementById('playBtn').onclick = async function() {
     ensureAudio();
