@@ -4994,6 +4994,7 @@ function updateRareStreetEvents(dt){if(isCoopMode||currentScreen!=='game'||playe
         dayHour: Math.round(dayPhase * 240) / 10,
         yeti: { stage: yetiStory ? yetiStory.stage : null, mode: yetiCreature ? yetiCreature.mode : null },
         saveDirty: !!saveDirty,
+        input: { w: !!keys.w, a: !!keys.a, s: !!keys.s, d: !!keys.d, chatFocused: document.activeElement === chatInput, weaponWheelOpen: !!(document.getElementById('weaponWheelOverlay') && document.getElementById('weaponWheelOverlay').classList.contains('active')) },
         fps: diagnosticsFps || 0,
         frameMs: Math.round((diagnosticsFrameMs || 0) * 10) / 10,
         timestamp: Date.now()
