@@ -3,6 +3,7 @@
 const express = require('express');
 const fs = require('node:fs');
 const path = require('node:path');
+const crypto = require('node:crypto');
 const { chromium } = require('playwright');
 
 const app = express();
@@ -20,6 +21,8 @@ if (!fs.existsSync(GAME_PATH)) {
   console.error('americanhood.html was not copied into the live-test image.');
   process.exit(1);
 }
+const GAME_SHA256 = crypto.createHash('sha256').update(fs.readFileSync(GAME_PATH)).digest('hex');
+const GAME_BYTES = fs.statSync(GAME_PATH).size;
 
 app.disable('x-powered-by');
 app.use(express.json({ limit: '16kb' }));
@@ -396,7 +399,7 @@ app.post('/api/agent/vision/run', async (req, res) => {
   agentState.scenario = 'Автономное исследование одиночной кампании';
   agentState.currentStep = 'Подготовка';
   agentState.stepIndex = 0;
-  agentState.totalSteps = 20;
+  agentState.totalSteps = 8;
   agentState.results = [];
   agentState.error = null;
   agentState.lastDecision = null;
@@ -405,19 +408,19 @@ app.post('/api/agent/vision/run', async (req, res) => {
   agentState.possibleBugs = [];
   agentState.timeline = [];
   agentState.errorBaseline = runtimeErrorCount;
-  res.status(202).json({ ok: true, message: 'Автономное исследование запущено', steps: 20 });
+  res.status(202).json({ ok: true, message: 'Автономное исследование запущено', steps: 8 });
   try {
     const active = await page.locator('#gameContainer').evaluate(el => el.classList.contains('playing')).catch(() => false);
     if (!active) {
       await page.locator('#playBtn').click();
       await page.waitForTimeout(1500);
     }
-    for (let i = 1; i <= 20; i++) {
+    for (let i = 1; i <= 8; i++) {
       if (agentState.stopRequested) break;
       agentState.stepIndex = i;
-      agentState.currentStep = 'Автономный агент изучает игру · шаг ' + i + '/20';
+      agentState.currentStep = 'Автономный агент изучает игру · шаг ' + i + '/8';
       const before = await readGameSnapshot();
-      const shot = await page.screenshot({ type: 'jpeg', quality: 72 });
+      const shot = await page.screenshot({ type: 'jpeg', quality: 45 });
       const apiController = new AbortController();
       agentState.controller = apiController;
       const apiTimeout = setTimeout(() => apiController.abort(), 45000);
@@ -434,7 +437,7 @@ app.post('/api/agent/vision/run', async (req, res) => {
             content: [
               { type: 'input_text', text: 'Ты — автономный QA-игрок American Hood. Исследуй одиночную кампанию и город. Используй скриншот и диагностику: мировые координаты игрока, цель и тип миссии, подсказку, ближайших NPC/врагов/машины, магазины и видимые кнопки. Сначала разбирай видимые диалоги: если они открыты, нажми E или мышью через доступный игровой интерфейс (из клавиш разрешены только e,f,space,w,a,s,d); не пытайся двигаться, пока движение заблокировано сюжетом. В мире W уменьшает Y, S увеличивает Y, A уменьшает X, D увеличивает X. Сверяй координаты игрока и цели миссии и двигайся к цели. Если координаты не меняются после двух попыток, обходи препятствие. Не выбирай одно направление более двух шагов подряд. Если игрок упёрся в стену/здание — смени направление. Следуй цели миссии, взаимодействуй E, исследуй NPC, транспорт, магазины и здания. Не зацикливайся на движении; не стреляй без причины. Ответь только JSON: {"observation":"что видно","possible_bugs":["только заметные дефекты"],"action":"press|hold|wait|click|stop","x":640,"y":400,"key":"w|a|s|d|e|f|space","duration_ms":600,"reason":"почему"}. Доступны только клавиши w,a,s,d,e,f,space. hold 250–900 мс, press один раз, wait 300–800 мс, stop завершает. Не включай кооператив, не открывай админку, не сбрасывай сохранения и не удаляй прогресс. Не выдумывай ошибки; подозрение отмечай только если дефект виден или повторяется.' },
               { type: 'input_text', text: 'Диагностика: ' + JSON.stringify(before) + '\nПоследние действия: ' + JSON.stringify(agentState.results.slice(0, 5).map(x => x.step + ': ' + x.detail)) },
-              { type: 'input_image', image_url: 'data:image/jpeg;base64,' + shot.toString('base64'), detail: 'high' }
+              { type: 'input_image', image_url: 'data:image/jpeg;base64,' + shot.toString('base64'), detail: 'low' }
             ]
           }]
         })
@@ -496,8 +499,9 @@ app.post('/api/agent/vision/run', async (req, res) => {
     agentState.currentStep = agentState.stopRequested ? 'Остановлено пользователем' : 'Автономное исследование завершено';
   } catch (error) {
     agentState.error = error.message;
-    agentState.lastReport = { schemaVersion: 2, project: 'American Hood', generatedAt: new Date().toISOString(), verdict: 'test-error', error: error.message, timeline: agentState.timeline };
-    agentState.currentStep = 'Ошибка автономного ИИ';
+    const billingBlocked = /credits remaining|insufficient_quota|billing|quota/i.test(error.message);
+    agentState.lastReport = { schemaVersion: 2, project: 'American Hood', generatedAt: new Date().toISOString(), verdict: billingBlocked ? 'api-credits-required' : 'test-error', error: error.message, stepsCompleted: agentState.timeline.length, timeline: agentState.timeline, note: billingBlocked ? 'Игровой тест не выполнялся: API остановил запрос из-за отсутствия кредитов.' : 'Тест остановился до завершения.' };
+    agentState.currentStep = billingBlocked ? 'Нужны API-кредиты — игровой тест не начался' : 'Ошибка автономного ИИ';
     agentState.results.unshift({ time: new Date().toISOString(), step: 'Сбой ИИ', ok: false, detail: error.message });
     logAction('Vision AI', false, error.message);
   } finally {
@@ -560,6 +564,8 @@ app.get('/api/status', async (req, res) => {
     url: page && !page.isClosed() ? page.url() : null,
     gameActive: page && !page.isClosed() ? await page.locator('#gameContainer').evaluate(el => el.classList.contains('playing')).catch(() => false) : false,
     runtimeErrors: runtimeErrors.slice(0, 12),
+    gameBuild: GAME_SHA256.slice(0, 12),
+    gameBytes: GAME_BYTES,
     recentActions: actionLog.slice(0, 12)
   });
 });
@@ -576,7 +582,7 @@ app.get('/stream.mjpg', async (req, res) => {
   req.on('close', () => { stopped = true; });
   while (!stopped && page && !page.isClosed()) {
     try {
-      const frame = await page.screenshot({ type: 'jpeg', quality: 58, scale: 'css' });
+      const frame = await page.screenshot({ type: 'jpeg', quality: 42, scale: 'css' });
       res.write('--ahframe\r\nContent-Type: image/jpeg\r\nContent-Length: ' + frame.length + '\r\n\r\n');
       res.write(frame);
       res.write('\r\n');
@@ -584,7 +590,7 @@ app.get('/stream.mjpg', async (req, res) => {
       if (!stopped) logAction('Screenshot stream', false, error.message);
       break;
     }
-    await new Promise(resolve => setTimeout(resolve, 180));
+    await new Promise(resolve => setTimeout(resolve, 380));
   }
   if (!res.writableEnded) res.end();
 });
