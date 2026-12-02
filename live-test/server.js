@@ -321,7 +321,7 @@ async function runStructuredQa() {
       'Игрок: ' + snap.player?.x + ', ' + snap.player?.y + '; мир: ' + snap.world?.width + '×' + snap.world?.height, snap.player);
     agentState.currentStep = 'Закрытие вступительного диалога';
     // Campaign scenes intentionally lock movement. Advance visible dialogue before judging controls.
-    for (let sceneStep = 0; sceneStep < 18; sceneStep++) {
+    for (let sceneStep = 0; sceneStep < 60; sceneStep++) {
       const sceneVisible = await page.locator('#campaignSceneOverlay').evaluate(el => {
         if (!el) return false;
         const style = getComputedStyle(el);
@@ -407,6 +407,7 @@ async function runStructuredQa() {
           { id: 'traffic-motion', status: 'automated-smoke-test' },
           { id: 'canvas-rendering', status: 'automated-check' },
           { id: 'interface-layout', status: 'automated-check' },
+          { id: 'hud-controls', status: 'automated-check' },
           { id: 'shops-purchases', status: 'manual-required' },
           { id: 'combat-weapons', status: 'manual-required' },
           { id: 'npc-police-gangs', status: 'manual-required' },
