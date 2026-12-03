@@ -418,3 +418,8 @@
 
 - Document project goals and GTA VI-inspired future tasks
 - Список файлов недоступен в событии push.
+
+### 2026-12-04T01:39:39+03:00 — [427613b1b8d9](https://github.com/auqgesttdev/American-Hood/commit/427613b1b8d9b0dd84c20107454ceececc9305e1)
+
+- Restore task roadmap and document project goals
+- Список файлов недоступен в событии push.
