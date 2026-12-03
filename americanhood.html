@@ -2612,7 +2612,7 @@
       var bx = 650 + rand() * (WORLD_W - bw - 1300);
       var by = 650 + rand() * (WORLD_H - bh - 1300);
       var cxCity=bx+bw/2,cyCity=by+bh/2;
-      if ((cxCity>7950&&cyCity<2150) || Math.hypot(cxCity-5170,cyCity-4870)<390 || Math.hypot(cxCity-2400,cyCity-2260)<330 || Math.hypot(cxCity-9000,cyCity-8960)<360 || TRAFFIC_ROADS.some(function(v){return Math.abs(cxCity-v)<145||Math.abs(cyCity-v)<145;}) || Math.hypot(cxCity-WORLD_W/2,cyCity-WORLD_H/2)<250 || isInLake(cxCity,cyCity,Math.max(bw,bh)*0.75)) continue;
+      if ((cxCity>7950&&cyCity<2150) || Math.hypot(cxCity-5170,cyCity-4870)<390 || Math.hypot(cxCity-2400,cyCity-2260)<330 || Math.hypot(cxCity-9000,cyCity-8960)<360 || (TRAFFIC_ROADS.some(function(v){return Math.abs(cxCity-v)<145||Math.abs(cyCity-v)<145;})||TRAFFIC_ROADS.some(function(v){return Math.abs(cxCity-v-720)<62||Math.abs(cxCity-v-1460)<62||Math.abs(cyCity-v-720)<62||Math.abs(cyCity-v-1460)<62;})) || Math.hypot(cxCity-WORLD_W/2,cyCity-WORLD_H/2)<250 || isInLake(cxCity,cyCity,Math.max(bw,bh)*0.75)) continue;
       var nearStore=false;for(var si=0;si<shops.length;si++)if(Math.hypot(bx+bw/2-shops[si].x,by+bh/2-shops[si].y)<310){nearStore=true;break;}if(nearStore)continue;
       var ok = true;
       for (var i = 0; i < buildings.length; i++) {
@@ -2635,6 +2635,7 @@
           var cellW=(blockRight-blockLeft)/3,cellH=(blockBottom-blockTop)/3,cellX=blockLeft+blockCol*cellW,cellY=blockTop+blockRow*cellH;
           var bw2=145+rand()*65,bh2=125+rand()*65,bx2=cellX+(cellW-bw2)*(.25+rand()*.5),by2=cellY+(cellH-bh2)*(.25+rand()*.5),cx2=bx2+bw2/2,cy2=by2+bh2/2;
           if(cx2>8150&&cy2<2450)continue;
+          if(TRAFFIC_ROADS.some(function(v){return Math.abs(cx2-v-720)<100||Math.abs(cx2-v-1460)<100||Math.abs(cy2-v-720)<100||Math.abs(cy2-v-1460)<100;}))continue;
           if(Math.hypot(cx2-SPAWN_X,cy2-SPAWN_Y)<420||isInLake(cx2,cy2,Math.max(bw2,bh2)))continue;
           if(shops.some(function(sh){return Math.hypot(cx2-sh.x,cy2-sh.y)<300;}))continue;
           var overlaps=false;for(var oi=0;oi<buildings.length;oi++){var ob=buildings[oi];if(bx2<ob.x+ob.w+38&&bx2+bw2+38>ob.x&&by2<ob.y+ob.h+38&&by2+bh2+38>ob.y){overlaps=true;break;}}
