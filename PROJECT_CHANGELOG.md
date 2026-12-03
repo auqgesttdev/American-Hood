@@ -93,3 +93,8 @@
 
 - docs: record single-player checkpoint and latest QA findings
 - Список файлов недоступен в событии push.
+
+### 2026-12-03T21:49:15+03:00 — [5ff578bef59c](https://github.com/auqgesttdev/American-Hood/commit/5ff578bef59c85b961ee0dcd84dbf38cba0939e2)
+
+- docs: set next single-player QA and performance priorities
+- Список файлов недоступен в событии push.
