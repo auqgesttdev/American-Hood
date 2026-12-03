@@ -2912,6 +2912,13 @@
       add('Аптечка $90',function(){if(player.hp<player.maxHp&&venueCharge(90)){player.hp=Math.min(player.maxHp,player.hp+40);playHeal();writeSave();}});
     }else if(v.id==='laundry'){
       add('Стирка $8',function(){if(venueCharge(8)){singleCampaignData=singleCampaignData||{version:1,progress:{}};singleCampaignData.laundryUntil=Date.now()+300000;writeSave();toast('Сытость расходуется медленнее 5 минут');}},true);
+    }else if(v.id==='gas'){
+      if(inventory.mounted)add('Обслужить двигатель $25',function(){if(venueCharge(25)){singleCampaignData=singleCampaignData||{version:1,progress:{}};singleCampaignData.vehicleServiceUntil=Date.now()+240000;writeSave();toast('⛽ Двигатель обслужен: скорость транспорта +18% на 4 минуты');}},true);
+      else add('Обслуживание транспорта',function(){toast('Подгони свой транспорт к заправке, чтобы обслужить двигатель.');},true);
+      add('Вода $2',function(){campaignBuyFood('water');});
+    }else if(v.id==='stadium'){
+      add('Тренировка $30',function(){if(venueCharge(30)){player.armor=Math.min(100,(Number(player.armor)||0)+25);player.hp=Math.min(player.maxHp,player.hp+15);playHeal();toast('Тренировка завершена: +25 брони и +15 здоровья');}},true);
+      add('Отдохнуть $8',function(){if(venueCharge(8)){campaignHunger=Math.min(100,campaignHunger+15);writeSave();toast('Отдых на стадионе: +15 сытости');}});
     }
     add('Закрыть',function(){});
     openCityInterior(v,choices);return true;
