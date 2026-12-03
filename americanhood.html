@@ -2725,6 +2725,32 @@
         if(!overlaps)accepted.push(candidate);
       }
       buildings=accepted;
+      // Небольшое безопасное заполнение пустых кварталов: сохраняем просветы дорог, лес и коллизии.
+      if(!isCoopMode&&buildings.length<460){
+        var cityFillTries=0;
+        while(buildings.length<460&&cityFillTries<12000){
+          cityFillTries++;
+          var fillW=120+rand()*55,fillH=110+rand()*50;
+          var fillX=650+rand()*(WORLD_W-fillW-1300),fillY=650+rand()*(WORLD_H-fillH-1300);
+          var fillCX=fillX+fillW/2,fillCY=fillY+fillH/2;
+          if(fillX+fillW>8200&&fillY<2350)continue;
+          if(Math.hypot(fillCX-SPAWN_X,fillCY-SPAWN_Y)<420||Math.hypot(fillCX-5270,fillCY-4870)<390||
+             Math.hypot(fillCX-2400,fillCY-2260)<330||Math.hypot(fillCX-9000,fillCY-8960)<360||
+             Math.hypot(fillCX-6990,fillCY-2615)<360||Math.hypot(fillCX-WORLD_W/2,fillCY-WORLD_H/2)<250||
+             isInLake(fillCX,fillCY,Math.max(fillW,fillH)*0.75))continue;
+          if(TRAFFIC_ROADS.some(function(v){return fillX<v+160&&fillX+fillW>v-160||fillY<v+160&&fillY+fillH>v-160||
+             [v+720,v+1460].some(function(r){return fillX<r+82&&fillX+fillW>r-82||fillY<r+82&&fillY+fillH>r-82;});}))continue;
+          if(shops.some(function(sh){return Math.hypot(fillCX-sh.x,fillCY-sh.y)<310;}))continue;
+          var fillOverlap=false;
+          for(var fi=0;fi<buildings.length;fi++){var fb=buildings[fi];if(fillX<fb.x+fb.w+42&&fillX+fillW+42>fb.x&&fillY<fb.y+fb.h+42&&fillY+fillH+42>fb.y){fillOverlap=true;break;}}
+          if(fillOverlap)continue;
+          var fillType=['house','duplex','store','apartment','office'][Math.floor(rand()*5)];
+          buildings.push({x:fillX,y:fillY,w:fillW,h:fillH,color:'#8c8f76',roof:'#55584b',searchedUntil:0,buildingType:fillType,
+            floorCount:fillType==='apartment'?2+Math.floor(rand()*2):1+Math.floor(rand()*2),interiorStyle:Math.floor(rand()*10),
+            interiorSeed:Math.floor(rand()*9999),searchSpots:[{x:fillX+fillW*.2,y:fillY+fillH*.24,kind:'шкаф',searched:false},
+            {x:fillX+fillW*.76,y:fillY+fillH*.68,kind:'тумбочка',searched:false}]});
+        }
+      }
     })();
     grasses = [];
     for (var i = 0; i < nGrasses; i++) {
