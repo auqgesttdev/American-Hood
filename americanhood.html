@@ -5387,6 +5387,19 @@ function updateRareStreetEvents(dt){if(isCoopMode||currentScreen!=='game'||playe
         policeUnits.push({x:player.x+8,y:player.y+8,r:12,attack:0});arrestProgress=9.9;arrestCooldown=0;
         var qaCoinsBefore=save.coins;updateWantedPolice(0.2);
         window.__AH_LAST_ARREST_QA__={wanted:wantedLevel,coinsBefore:qaCoinsBefore,coinsAfter:save.coins,x:player.x,y:player.y,hp:player.hp,progress:arrestProgress};
+      } else if (action === 'yeti-reset') {
+        yetiStory.stage=0;yetiStory.clues=[false,false,false];yetiStory.dialog=false;yetiStory.trapSceneShown=false;
+        closeYetiDialog();setYetiStage(0);updateYetiObjective();
+      } else if (action === 'yeti-trigger') {
+        player.x=8400;player.y=1900;player.isMoving=true;updateYetiStory();player.isMoving=false;
+      } else if (action === 'yeti-talk') {
+        player.x=yetiHunter.x;player.y=yetiHunter.y;updateYetiStory();yetiTalk();
+      } else if (action === 'yeti-clues') {
+        for(var yi=0;yi<yetiClueSpots.length;yi++){player.x=yetiClueSpots[yi].x;player.y=yetiClueSpots[yi].y;updateYetiStory();}
+      } else if (action === 'yeti-cave') {
+        player.x=yetiCave.x;player.y=yetiCave.y;updateYetiStory();
+      } else if (action === 'yeti-alternate-ending') {
+        yetiStory.stage=5;yetiStory.dialog=false;yetiStory.trapSceneShown=true;finishYetiChoice('hunter');
       } else if (action === 'clear-fixtures') {
         enemies = enemies.filter(function (enemy) { return !enemy.__ahQaFixture; });
         cityParkedCars = cityParkedCars.filter(function (vehicle) { return !vehicle.__ahQaFixture; });
