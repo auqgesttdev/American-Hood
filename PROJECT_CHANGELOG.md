@@ -98,3 +98,8 @@
 
 - docs: set next single-player QA and performance priorities
 - Список файлов недоступен в событии push.
+
+### 2026-12-03T21:50:56+03:00 — [85ecc3e25c52](https://github.com/auqgesttdev/American-Hood/commit/85ecc3e25c52bcaf455b22f5f03f180996706ed4)
+
+- fix: preserve final campaign state from pause menu
+- Список файлов недоступен в событии push.
