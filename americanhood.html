@@ -5145,7 +5145,7 @@ function updateRareStreetEvents(dt){if(isCoopMode||currentScreen!=='game'||playe
       function nearby(list,limit){
         return (Array.isArray(list)?list:[]).filter(function(v){return Number.isFinite(v.x)&&Number.isFinite(v.y)&&Math.hypot(v.x-player.x,v.y-player.y)<850;})
           .slice(0,limit||10).map(function(v){return{name:String(v.nickname||v.name||v.label||v.type||'Объект').slice(0,60),
-            x:Math.round(v.x),y:Math.round(v.y),hp:Number.isFinite(v.hp)?Math.round(v.hp):null,state:v.state||v.mode||null,boss:!!v.isBoss};});
+            x:Math.round(v.x),y:Math.round(v.y),hp:Number.isFinite(v.hp)?Math.round(v.hp):null,state:v.state||v.mode||null,aggro:!!v.aggro,boss:!!v.isBoss};});
       }
       return {
         screen: currentScreen,
@@ -5175,6 +5175,7 @@ function updateRareStreetEvents(dt){if(isCoopMode||currentScreen!=='game'||playe
         save: { nickname:String(save.nickname||''), coins:Number(save.coins)||0, level:Number(save.level)||0, totalExp:Number(save.totalExp)||0, totalKills:Number(save.totalKills)||0 },
         vehicleObjects: sample(vehicles,12),
         parkedVehicles: sample(cityParkedCars,12),
+        police: sample(policeUnits,12),
         world: { width: WORLD_W, height: WORLD_H, cameraX: Math.round(camera.x), cameraY: Math.round(camera.y) },
         fishingActive: !!fishingGame,
         dancing: !!(player.danceUntil && player.danceUntil > Date.now()),
@@ -5238,6 +5239,7 @@ function updateRareStreetEvents(dt){if(isCoopMode||currentScreen!=='game'||playe
         if (!qaShop) throw new Error('QA shop not found: ' + data.id);
         openFieldShop(qaShop);
       } else if (action === 'set-wanted') {
+        policeUnits.length=0;policeSpawnTimer=0;arrestProgress=0;
         raiseWanted(Math.max(1, Math.min(5, Number(data.level)||1)), true);
       } else if (action === 'damage') {
         applyLocalDamage(Math.max(0, Number(data.amount)||0));
@@ -5366,6 +5368,25 @@ function updateRareStreetEvents(dt){if(isCoopMode||currentScreen!=='game'||playe
         player.x=oldPlayerX;player.y=oldPlayerY;player.dir=oldDir;player.visualDir=oldDir;
         camera.x=Math.max(0,Math.min(WORLD_W-W,player.x-W/2));camera.y=Math.max(0,Math.min(WORLD_H-H,player.y-H/2));
         refreshInventoryUI();syncWallBuildControls();
+      } else if (action === 'prepare-civilian') {
+        var qaCivilian=civilianNPCs.filter(function(c){return !c.dead&&Number(c.hp||75)>0&&Math.hypot(c.x-SPAWN_X,c.y-SPAWN_Y)>SPAWN_SAFE_RADIUS+350;}).sort(function(a,b){return Math.hypot(a.x-SPAWN_X,a.y-SPAWN_Y)-Math.hypot(b.x-SPAWN_X,b.y-SPAWN_Y);})[0];
+        if(!qaCivilian)throw new Error('No civilian outside the spawn safe zone');
+        qaCivilian.hp=75;qaCivilian.dead=false;qaCivilian.panic=0;qaCivilian.speed=0;qaCivilian.moving=false;
+        player.x=qaCivilian.x-30;player.y=qaCivilian.y;player.dir=0;player.visualDir=0;
+        camera.x=Math.max(0,Math.min(WORLD_W-W,player.x-W/2));camera.y=Math.max(0,Math.min(WORLD_H-H,player.y-H/2));
+        window.__AH_LAST_CIVILIAN_QA__={name:String(qaCivilian.nickname||qaCivilian.name||'Гражданский'),hpBefore:qaCivilian.hp,x:qaCivilian.x,y:qaCivilian.y};
+      } else if (action === 'prepare-gang') {
+        var qaGang=gangNPCs.filter(function(g){return Number(g.hp||100)>0&&Math.hypot(g.x-SPAWN_X,g.y-SPAWN_Y)>SPAWN_SAFE_RADIUS+350;})[0];
+        if(!qaGang)throw new Error('No gang NPC outside the spawn safe zone');
+        qaGang.hp=100;qaGang.aggro=false;qaGang.respawnAt=0;
+        player.x=qaGang.x-32;player.y=qaGang.y;player.dir=0;player.visualDir=0;
+        camera.x=Math.max(0,Math.min(WORLD_W-W,player.x-W/2));camera.y=Math.max(0,Math.min(WORLD_H-H,player.y-H/2));
+        window.__AH_LAST_GANG_QA__={name:String(qaGang.nickname||qaGang.name||'Боец банды'),hpBefore:qaGang.hp,x:qaGang.x,y:qaGang.y};
+      } else if (action === 'force-arrest') {
+        wantedLevel=1;wantedHeat=Date.now();playerOpenedFire=true;policeUnits.length=0;
+        policeUnits.push({x:player.x+8,y:player.y+8,r:12,attack:0});arrestProgress=9.9;arrestCooldown=0;
+        var qaCoinsBefore=save.coins;updateWantedPolice(0.2);
+        window.__AH_LAST_ARREST_QA__={wanted:wantedLevel,coinsBefore:qaCoinsBefore,coinsAfter:save.coins,x:player.x,y:player.y,hp:player.hp,progress:arrestProgress};
       } else if (action === 'clear-fixtures') {
         enemies = enemies.filter(function (enemy) { return !enemy.__ahQaFixture; });
         cityParkedCars = cityParkedCars.filter(function (vehicle) { return !vehicle.__ahQaFixture; });
