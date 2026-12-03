@@ -428,3 +428,8 @@
 
 - Record project goals, pause menu priority and future mechanics
 - Список файлов недоступен в событии push.
+
+### 2026-12-04T01:45:26+03:00 — [6504687220db](https://github.com/auqgesttdev/American-Hood/commit/6504687220db62e5ddd93ef8a34cc95940c86a6d)
+
+- Move abandoned street houses clear of road
+- Список файлов недоступен в событии push.
