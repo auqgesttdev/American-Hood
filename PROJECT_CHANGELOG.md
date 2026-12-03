@@ -273,3 +273,8 @@
 
 - ci: add manual live-test trigger
 - Список файлов недоступен в событии push.
+
+### 2026-12-03T23:13:57+03:00 — [2f540012344f](https://github.com/auqgesttdev/American-Hood/commit/2f540012344fe811e3c94d389d4fba17c1376849)
+
+- ci: request live test run
+- Список файлов недоступен в событии push.
