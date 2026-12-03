@@ -1233,8 +1233,8 @@
   }
   async function syncSingleCampaignCheckpoint(){
     if(!authToken||!authUser||campaignCloudSaveInFlight||!singleCampaignActive||!singleCampaignData)return;
-    campaignCloudSaveInFlight=true;
-    try{await apiRequest('/api/single-campaign','PUT',{campaign:singleCampaignData});campaignCloudCheckpointAt=Date.now();}
+    campaignCloudSaveInFlight=true;campaignCloudCheckpointAt=Date.now();
+    try{await apiRequest('/api/single-campaign','PUT',{campaign:singleCampaignData});}
     catch(e){console.warn('Campaign checkpoint cloud save failed',e);}
     finally{campaignCloudSaveInFlight=false;}
   }
