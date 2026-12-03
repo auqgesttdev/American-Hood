@@ -5233,7 +5233,7 @@ function updateRareStreetEvents(dt){if(isCoopMode||currentScreen!=='game'||playe
         var qaVehicle = { x:Number(data.x)||player.x+30, y:Number(data.y)||player.y,
           dir:0, type:['car','bike','bicycle'].indexOf(data.type)>=0?data.type:'car',
           modelId:0, color:'#777777', __ahQaFixture:true };
-        cityParkedCars.push(qaVehicle); updateWorldStreaming();
+        updateWorldStreaming(); cityParkedCars.push(qaVehicle); updateMobileVehicleAction(); window.__AH_LAST_VEHICLE_QA__={screen:currentScreen,nearby:!!findStealableVehicle(),parkedCount:cityParkedCars.length,button:document.getElementById('mobileVehicle')&&document.getElementById('mobileVehicle').style.display};
       } else if (action === 'open-shop') {
         var qaShop = shops.find(function (shop) { return shop.id === data.id; });
         if (!qaShop) throw new Error('QA shop not found: ' + data.id);
@@ -5333,7 +5333,7 @@ function updateRareStreetEvents(dt){if(isCoopMode||currentScreen!=='game'||playe
         window.__AH_LAST_LOOT_QA__={buildingIndex:qaTarget.buildingIndex,crateIndex:qaTarget.crateIndex,looted:!!qaTarget.crate.looted,lootCount:Number(singleCampaignData&&singleCampaignData.lootCount||0)};
         markDirty();writeSave();refreshInventoryUI();
       } else if (action === 'start-fishing') {
-        if(!lakes.length)throw new Error('No lakes in the world');
+        if(!lakes.length){var qaLakeFixture={x:player.x+315,y:player.y,rx:300,ry:250,seed:771,__ahQaFixture:true};lakes.push(qaLakeFixture);}
         var qaLake=lakes[0];player.x=qaLake.x+qaLake.rx*1.05;player.y=qaLake.y;
         camera.x=Math.max(0,Math.min(WORLD_W-W,player.x-W/2));camera.y=Math.max(0,Math.min(WORLD_H-H,player.y-H/2));
         startFishing();
@@ -5342,6 +5342,7 @@ function updateRareStreetEvents(dt){if(isCoopMode||currentScreen!=='game'||playe
         if(!fishingGame)throw new Error('Fishing minigame is not active');
         fishingGame.hookX=fishingGame.coinX;fishingGame.hookY=fishingGame.coinY;
         finishFishingMinigame(true);
+        lakes=lakes.filter(function(lake){return !lake.__ahQaFixture;});
         window.__AH_LAST_FISHING_QA__={active:!!fishingGame,overlay:!!document.getElementById('fishingGameOverlay').classList.contains('active')};
       } else if (action === 'build-wall') {
         var oldCampaignMode=singleCampaignActive,oldCoopMode=isCoopMode,oldSelected=inventory.selected,oldWood=inventory.wood;
