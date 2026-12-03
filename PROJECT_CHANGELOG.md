@@ -108,3 +108,8 @@
 
 - fix: throttle campaign cloud checkpoint retries
 - Список файлов недоступен в событии push.
+
+### 2026-12-03T21:51:35+03:00 — [2e46319fb46f](https://github.com/auqgesttdev/American-Hood/commit/2e46319fb46f0f3a28bd1c1ddba3eb159626ec91)
+
+- docs: record final campaign checkpoint safeguards
+- Список файлов недоступен в событии push.
