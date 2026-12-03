@@ -257,17 +257,17 @@ async function runYetiStoryScenario(add, agentState) {
     await act('yeti-talk');
     await clickChoice();
     await act('yeti-clues');
-    const cluesSnapshot = await snap();
+    const cluesSnapshot = await readGameSnapshot();
     const clues = { stage:cluesSnapshot.yeti.stage, clues:cluesSnapshot.yeti.clues || [] };
     await act('yeti-talk');
     await clickChoice();
     await act('yeti-cave');
     await clickChoice();
-    const firstSnapshot = await snap();
+    const firstSnapshot = await readGameSnapshot();
     const firstEnding = { stage:firstSnapshot.yeti.stage, coins:firstSnapshot.save.coins };
     await clickChoice();
     await act('yeti-alternate-ending');
-    const secondSnapshot = await snap();
+    const secondSnapshot = await readGameSnapshot();
     const secondEnding = { stage:secondSnapshot.yeti.stage, coins:secondSnapshot.save.coins };
     await clickChoice();
     const ok = clues.stage === 3 && clues.clues.every(Boolean) &&
@@ -373,6 +373,7 @@ async function runGameplayScenarioTests(add, agentState) {
   });
   await result('vehicle-theft-driving-garage', 'Угон, управление и гараж', async () => {
     await act('clear-fixtures', {});
+    await act('grant', { hp: 100, armor: 0 });
     await act('teleport', { x: 7400, y: 7400 });
     await act('spawn-parked-vehicle', { x: 7420, y: 7400, type: 'car' });
     const vehicleButton = page.locator('#mobileVehicle');
@@ -488,6 +489,7 @@ async function runGameplayScenarioTests(add, agentState) {
     const started = await page.evaluate(() => window.__AH_LAST_FISHING_QA__ || null);
     const visible = await page.locator('#fishingGameOverlay').evaluate(el => el.classList.contains('active'));
     await act('finish-fishing', {});
+    await page.waitForTimeout(1250);
     const finished = await page.evaluate(() => window.__AH_LAST_FISHING_QA__ || null);
     return { ok: !!started?.active && visible && !finished?.active,
       detail: 'Запуск: ' + !!started?.active + '; экран мини-игры: ' + visible +
