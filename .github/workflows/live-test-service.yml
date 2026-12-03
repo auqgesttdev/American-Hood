@@ -132,7 +132,7 @@ jobs:
           ready=0
           for i in $(seq 1 48); do
             code=$(curl -sS --max-time 10 -o /tmp/ah-render-health.json -w '%{http_code}' https://american-hood-live-test.onrender.com/healthz || true)
-            if [ "$code" = "200" ] && jq -e --arg build "$expected_build" '.ok == true and .gameBuild == $build and .qaMode == "free-playwright" and .qaSchemaVersion == 3' /tmp/ah-render-health.json >/dev/null; then
+            if [ "$code" = "200" ] && jq -e --arg build "$expected_build" '.ok == true and .gameBuild == $build and .qaMode == "free-playwright" and .qaSchemaVersion == 3 and .reportUploadConfigured == true and .viewerAuthConfigured == true' /tmp/ah-render-health.json >/dev/null; then
               ready=1
               break
             fi
