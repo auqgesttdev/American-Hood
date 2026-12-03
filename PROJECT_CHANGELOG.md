@@ -403,3 +403,8 @@
 
 - Fix settings section layout markup
 - Список файлов недоступен в событии push.
+
+### 2026-12-04T01:33:54+03:00 — [72f595a55704](https://github.com/auqgesttdev/American-Hood/commit/72f595a557043eaf4420f07b7e2bf5f7c1ff52ce)
+
+- Add read-only garage QA diagnostics
+- Список файлов недоступен в событии push.
