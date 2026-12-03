@@ -218,3 +218,8 @@
 
 - Let wanted timer progress whenever police lose sight
 - Список файлов недоступен в событии push.
+
+### 2026-12-03T22:42:03+03:00 — [dd730e714dda](https://github.com/auqgesttdev/American-Hood/commit/dd730e714dda5012330a11ed24b3006b617ddb3b)
+
+- test: align house search QA with furniture system
+- Список файлов недоступен в событии push.
