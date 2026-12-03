@@ -2618,7 +2618,7 @@
       var cxCity=bx+bw/2,cyCity=by+bh/2,touchesForest=!isCoopMode&&bx+bw>8200&&by<2350;
       var touchesMajorRoad=TRAFFIC_ROADS.some(function(v){return bx<v+150&&bx+bw>v-150||by<v+150&&by+bh>v-150;});
       var touchesMinorRoad=TRAFFIC_ROADS.some(function(v){return [v+720,v+1460].some(function(r){return bx<r+70&&bx+bw>r-70||by<r+70&&by+bh>r-70;});});
-      if (touchesForest||touchesMajorRoad||touchesMinorRoad||Math.hypot(cxCity-5170,cyCity-4870)<390 || Math.hypot(cxCity-2400,cyCity-2260)<330 || Math.hypot(cxCity-9000,cyCity-8960)<360 || Math.hypot(cxCity-6990,cyCity-2615)<360 || Math.hypot(cxCity-WORLD_W/2,cyCity-WORLD_H/2)<250 || isInLake(cxCity,cyCity,Math.max(bw,bh)*0.75)) continue;
+      if (touchesForest||touchesMajorRoad||touchesMinorRoad||Math.hypot(cxCity-5170,cyCity-4870)<390 || Math.hypot(cxCity-2400,cyCity-2260)<330 || Math.hypot(cxCity-9000,cyCity-8960)<360 || (!isCoopMode&&Math.hypot(cxCity-6990,cyCity-2615)<360) || Math.hypot(cxCity-WORLD_W/2,cyCity-WORLD_H/2)<250 || isInLake(cxCity,cyCity,Math.max(bw,bh)*0.75)) continue;
       var nearStore=false;for(var si=0;si<shops.length;si++)if(Math.hypot(bx+bw/2-shops[si].x,by+bh/2-shops[si].y)<310){nearStore=true;break;}if(nearStore)continue;
       var ok = true;
       for (var i = 0; i < buildings.length; i++) {
@@ -2653,7 +2653,7 @@
         }
       }
     }
-    buildings.push({x:6840,y:2500,w:300,h:230,color:'#657278',roof:'#35454c',searchedUntil:0,buildingType:'warehouse',floorCount:1,interiorStyle:4,interiorSeed:7301,isMissionWarehouse:true,lootCrates:[]});
+    if(!isCoopMode)buildings.push({x:6840,y:2500,w:300,h:230,color:'#657278',roof:'#35454c',searchedUntil:0,buildingType:'warehouse',floorCount:1,interiorStyle:4,interiorSeed:7301,isMissionWarehouse:true,lootCrates:[]});
     buildings.push({x:5070,y:4780,w:200,h:180,color:'#b78a55',roof:'#63442f',searchedUntil:0,interiorStyle:2,interiorSeed:417,isPlayerHome:true,lootCrates:[]});
     buildings.push({x:2280,y:2200,w:240,h:190,color:'#e2e5df',roof:'#8ea5a5',searchedUntil:0,interiorStyle:5,interiorSeed:6101,isFacility:'hospital',lootCrates:[]});
     buildings.push({x:8860,y:8860,w:270,h:200,color:'#aeb9c4',roof:'#435a70',searchedUntil:0,interiorStyle:3,interiorSeed:6102,isFacility:'police',lootCrates:[]});
