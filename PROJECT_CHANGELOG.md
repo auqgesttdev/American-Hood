@@ -88,3 +88,8 @@
 
 - revert: keep city ambient effects within mobile performance budget
 - Список файлов недоступен в событии push.
+
+### 2026-12-03T21:49:13+03:00 — [b10dd894367a](https://github.com/auqgesttdev/American-Hood/commit/b10dd894367a8893c79c10d4c3f6578cbd7ffc1c)
+
+- docs: record single-player checkpoint and latest QA findings
+- Список файлов недоступен в событии push.
