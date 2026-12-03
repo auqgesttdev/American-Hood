@@ -1119,11 +1119,6 @@
       if (Number.isFinite(Number(p.coins))) {
         save.coins = Math.max(0, Math.floor(Number(p.coins)));
       }
-      if (Array.isArray(p.ownedVehicles)) {
-        save.ownedVehicles = p.ownedVehicles.filter(function(v, i, a) {
-          return ['bike', 'car', 'bicycle'].indexOf(v) >= 0 && a.indexOf(v) === i;
-        });
-      }
       if (Number.isFinite(Number(p.totalKills))) {
         save.totalKills = Math.max(0, Math.floor(Number(p.totalKills)));
       }
@@ -3535,7 +3530,7 @@ function updateCivilianTalkButton(){
     wantedLevel=0;wantedHeat=0;playerOpenedFire=false;policeUnits=[];policeSpawnTimer=0;arrestCooldown=0;arrestProgress=0;
     player.hp = player.maxHp; player.armor=0;
     player.hasRifle = false; player.ammo = 0;
-    inventory.pistol=false; inventory.bike=save.ownedVehicles.indexOf('bike')!==-1?1:0; inventory.bicycle=save.ownedVehicles.indexOf('bicycle')!==-1?1:0; inventory.car=save.ownedVehicles.indexOf('car')!==-1?1:0; inventory.wood=0;inventory.grenades=0;inventory.molotovs=0;thrownItems=[];firePatches=[]; inventory.cigarette=true; inventory.smokeStreak=0; inventory.lastSmokeAt=0; inventory.lastFoundVehicle='car'; inventory.selected=0; smokeClouds=[]; inventory.mounted=null; enemyBullets=[]; refreshInventoryUI();
+    inventory.pistol=false; inventory.bike=(!isCoopMode&&singleCampaignActive)?0:(save.ownedVehicles.indexOf('bike')!==-1?1:0); inventory.bicycle=(!isCoopMode&&singleCampaignActive)?0:(save.ownedVehicles.indexOf('bicycle')!==-1?1:0); inventory.car=(!isCoopMode&&singleCampaignActive)?0:(save.ownedVehicles.indexOf('car')!==-1?1:0); inventory.wood=0;inventory.grenades=0;inventory.molotovs=0;thrownItems=[];firePatches=[]; inventory.cigarette=true; inventory.smokeStreak=0; inventory.lastSmokeAt=0; inventory.lastFoundVehicle='car'; inventory.selected=0; smokeClouds=[]; inventory.mounted=null; enemyBullets=[]; refreshInventoryUI();
     player.dir = 0; player.visualDir = 0;
     player.attackCooldown = 0; player.interactCooldown = 0;
     player.meleeAnim = 0; player.muzzleFlash = 0; player.damageFlash = 0;
