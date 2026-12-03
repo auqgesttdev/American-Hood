@@ -123,3 +123,8 @@
 
 - Replace house loot crates with furniture searches
 - Список файлов недоступен в событии push.
+
+### 2026-12-03T22:02:17+03:00 — [271bbebed6e0](https://github.com/auqgesttdev/American-Hood/commit/271bbebed6e079ee2035741b60fe90cd448b3ff5)
+
+- Update campaign objectives for furniture searches
+- Список файлов недоступен в событии push.
