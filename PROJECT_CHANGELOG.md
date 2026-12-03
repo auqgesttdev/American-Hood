@@ -408,3 +408,8 @@
 
 - Add read-only garage QA diagnostics
 - Список файлов недоступен в событии push.
+
+### 2026-12-04T01:33:57+03:00 — [9ade3172dc62](https://github.com/auqgesttdev/American-Hood/commit/9ade3172dc621aabafca022db2e49540af84dd28)
+
+- Report garage state and city road intersections in QA
+- Список файлов недоступен в событии push.
