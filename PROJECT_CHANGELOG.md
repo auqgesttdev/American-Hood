@@ -298,3 +298,8 @@
 
 - ci: publish live QA reports to repository automatically
 - Список файлов недоступен в событии push.
+
+### 2026-12-03T23:58:11+03:00 — [ad1f473101c3](https://github.com/auqgesttdev/American-Hood/commit/ad1f473101c30c00542ecf539b973e7ca50c3797)
+
+- fix: require leaving crime area before high wanted decay
+- Список файлов недоступен в событии push.
