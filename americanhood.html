@@ -2849,7 +2849,7 @@
     }
   }
   var civilianTalkButton=null;
-  function nearestCivilian(maxDistance){var best=null,bd=maxDistance||105;for(var i=0;i<civilianNPCs.length;i++){var c=civilianNPCs[i],d=Math.hypot(c.x-player.x,c.y-player.y);if(d<bd){bd=d;best=c;}}return best;}
+  function nearestCivilian(maxDistance){var best=null,bd=maxDistance||105;for(var i=0;i<civilianNPCs.length;i++){var c=civilianNPCs[i];if(!c||c.dead)continue;var d=Math.hypot(c.x-player.x,c.y-player.y);if(d<bd){bd=d;best=c;}}return best;}
   function civilianLine(c,kind){var street=['На этой улице лучше не светиться после темноты.','Слышал, в центре опять какие-то разборки.','Говорят, на востоке открылась новая мастерская.','Трафик сегодня совсем с ума сошёл.','Если ищешь работу — поспрашивай у автомастерской.'];var hello={'дружелюбный':'Здорово, '+(save.nickname||'дружище')+'. Как сам?','подозрительный':'Ты чего-то хотел? Я тебя раньше не видел.','разговорчивый':'О, привет! Я как раз собирался с кем-нибудь поболтать.','нервный':'Э-э... привет. Только без проблем, ладно?','самоуверенный':'Йо. Нормальный район, если знать, с кем общаться.','уставший':'Привет... день сегодня длинный.'};if(kind==='hello')return hello[c.mood]||hello['дружелюбный'];if(kind==='area')return street[(c.id*3+c.talkCount)%street.length];var jobs=['Я работаю где придётся. Сейчас в городе непросто.','Подрабатываю курьером. Главное — не попасть в пробку.','Смены длинные, зато хоть на аренду хватает.','Пока ищу нормальную работу. Может, повезёт.'];return jobs[(c.id+c.talkCount)%jobs.length];}
   function talkToCivilian(c){if(!c||streetEventBusy)return;c.moving=false;c.dir=Math.atan2(player.y-c.y,player.x-c.x);c.talkCount=(c.talkCount||0)+1;c.spokenAt=Date.now();c.trust=Math.min(5,(c.trust||0)+1);var greeting=c.talkCount===1?civilianLine(c,'hello'):(c.mood==='подозрительный'?'Мы уже поговорили. Чего ещё?':'Снова ты, '+(save.nickname||'приятель')+'? '+(c.trust>=3?'Уже почти знакомые.':'Что хотел узнать?'));if(player.hasRifle||inventory.selected===0||inventory.selected===1||playerOpenedFire){greeting='Убери оружие, '+(save.nickname||'дружище')+'. Не хочу неприятностей.';c.panic=Math.max(c.panic,2.5);}var desc=greeting+'\n\n'+c.name+' · '+c.role+' · '+c.mood+'.';var choices=[{label:'Спросить о районе',primary:true,action:function(){showStreetEvent('🗺️ '+c.name,civilianLine(c,'area'),[{label:'Спасибо',primary:true,action:function(){}}]);}},{label:'Спросить о делах',action:function(){showStreetEvent('💬 '+c.name,civilianLine(c,'job'),[{label:'Понятно',primary:true,action:function(){}}]);}}];if(!player.hasRifle&&inventory.selected!==0&&inventory.selected!==1&&!playerOpenedFire){choices.push({label:'Попросить подработку',action:function(){startCivilianFavor(c);}});choices.push({label:'Угостить напитком · $3',action:function(){if(save.coins<3){toast('Не хватает 3 долларов',true);return;}save.coins-=3;c.trust=Math.min(5,(c.trust||0)+1);c.mood='дружелюбный';markDirty();writeSave();updateMenuInfo();toast(c.name+' благодарит за напиток. Теперь он тебе доверяет больше.');}});}choices.push({label:'Попрощаться',action:function(){c.dir=Math.atan2(c.y-player.y,c.x-player.x);c.moveTimer=2;c.moving=true;}});showStreetEvent('🗣️ '+c.name,desc,choices);}
 
@@ -3006,7 +3006,30 @@ function drawCityLife(){
   }
 }
 
-function updateCivilianTalkButton(){if(civilianTalkButton)civilianTalkButton.style.display='none';}
+function updateCivilianTalkButton(){
+    if(isCoopMode||!campaignActive()||currentScreen!=='game'||player.hp<=0){
+      if(civilianTalkButton)civilianTalkButton.style.display='none';
+      return;
+    }
+    var c=nearestCivilian(105);
+    if(!civilianTalkButton){
+      civilianTalkButton=document.createElement('button');
+      civilianTalkButton.type='button';
+      civilianTalkButton.id='civilianTalkButton';
+      civilianTalkButton.setAttribute('aria-label','Поговорить с прохожим');
+      civilianTalkButton.style.cssText='display:none;position:absolute;right:14px;bottom:270px;z-index:49;padding:12px 15px;border:2px solid #d5e8dc;border-radius:13px;background:linear-gradient(145deg,#d9eee1,#729b80);color:#102017;font-weight:900;font-size:13px;box-shadow:0 4px 14px #0009;touch-action:manipulation';
+      civilianTalkButton.addEventListener('pointerdown',function(e){
+        e.preventDefault();e.stopPropagation();
+        var nearby=nearestCivilian(115);
+        if(nearby)talkToCivilian(nearby);
+      });
+      (gameContainer||document.body).appendChild(civilianTalkButton);
+    }
+    var venueVisible=!!(cityVenueButton&&cityVenueButton.style.display!=='none');
+    civilianTalkButton.style.bottom=venueVisible?'330px':'270px';
+    civilianTalkButton.style.display=c&&!streetEventBusy?'block':'none';
+    if(c)civilianTalkButton.textContent='💬 ПОГОВОРИТЬ · '+String(c.name||'Житель').slice(0,16);
+  }
   function updateCivilianNPCs(dt){
     if(isCoopMode||!civilianNPCs.length)return;
     if(player.x>8000&&player.y<2500)return;civilianStreamTimer-=dt;if(civilianStreamTimer<=0){civilianStreamTimer=1.25;for(var streamI=0;streamI<civilianNPCs.length;streamI++){var streamC=civilianNPCs[streamI];if(Math.hypot(streamC.x-player.x,streamC.y-player.y)<2350)continue;var placed=false;for(var streamTry=0;streamTry<36&&!placed;streamTry++){var streamA=Math.random()*Math.PI*2,streamR=520+Math.random()*1450,streamX=Math.max(220,Math.min(WORLD_W-220,player.x+Math.cos(streamA)*streamR)),streamY=Math.max(220,Math.min(WORLD_H-220,player.y+Math.sin(streamA)*streamR));if((streamX>8000&&streamY<2500)||collidesWithBuilding(streamX,streamY,32)||isInLake(streamX,streamY,32))continue;var crowded=false;for(var streamJ=0;streamJ<civilianNPCs.length;streamJ++){var streamOther=civilianNPCs[streamJ];if(streamOther!==streamC&&!streamOther.dead&&Math.hypot(streamOther.x-streamX,streamOther.y-streamY)<58){crowded=true;break;}}if(crowded)continue;streamC.x=streamC.homeX=streamX;streamC.y=streamC.homeY=streamY;streamC.dead=false;streamC.hp=75;streamC.panic=0;streamC.crossing=null;streamC.behavior=0;streamC.moveTimer=1+Math.random()*4;streamC.behaviorTimer=8+Math.random()*20;streamC.moving=false;placed=true;}}}
