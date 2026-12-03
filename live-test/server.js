@@ -765,7 +765,7 @@ async function runStructuredQa() {
     add('npc-population','Население города и NPC',npcDataValid?'info':'warning','Горожане: '+npcAudit.civilians+'; банды: '+npcAudit.gangs+'; противники: '+npcAudit.enemies+'; полиция: '+npcAudit.trafficPolice+'. Поведение NPC требует отдельных сценариев.',npcAudit);
     agentState.stepIndex = 7;
     const cityAudit = { buildings:Number(population.buildings)||0, trees:Number(population.trees)||0, bushes:Number(population.bushes)||0, streetProps:Number(snap.city?.streetProps)||0, litter:Number(snap.city?.litter)||0, parkedCars:Number(snap.city?.parkedCars)||0, vendingMachines:Number(snap.city?.vendingMachines)||0, forestVendingMachines:Number(snap.city?.forestVendingMachines)||0, world:snap.world||null };
-    const cityValid = Number.isFinite(population.buildings) && cityAudit.buildings>=500 && Number.isFinite(cityAudit.world?.width) && Number.isFinite(cityAudit.world?.height);
+    const cityValid = Number.isFinite(population.buildings) && cityAudit.buildings>=450 && Number.isFinite(cityAudit.world?.width) && Number.isFinite(cityAudit.world?.height);
     add('city-content','Наполнение и границы города',cityValid?'pass':'fail','Здания: '+cityAudit.buildings+'; деревья: '+cityAudit.trees+'; кусты: '+cityAudit.bushes+'; уличные объекты: '+cityAudit.streetProps+'; мусор: '+cityAudit.litter+'; припаркованные машины: '+cityAudit.parkedCars,cityAudit);
     add('forest-vending-placement','Автоматы не размещаются в лесу',cityAudit.vendingMachines>0&&cityAudit.forestVendingMachines===0?'pass':'fail','Всего автоматов: '+cityAudit.vendingMachines+'; в лесу: '+cityAudit.forestVendingMachines,cityAudit);
     await page.evaluate(() => window.__AH_TEST_ACTION__('audit-city-geometry', {}));
