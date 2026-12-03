@@ -203,3 +203,8 @@
 
 - Remove laundromat and add GTA-style wanted escape and pay-and-spray
 - Список файлов недоступен в событии push.
+
+### 2026-12-03T22:34:51+03:00 — [555b4178519b](https://github.com/auqgesttdev/American-Hood/commit/555b4178519bf25a98b1a339dba797b44b15e68e)
+
+- Remove remaining laundromat traces and keep high wanted level persistent
+- Список файлов недоступен в событии push.
