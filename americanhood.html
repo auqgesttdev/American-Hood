@@ -2031,8 +2031,6 @@
       refreshInventoryUI();
     });
     socket.on('chestGranted', function(data) {if(!data)return;delete pendingCoopObjects['chest:'+data.index];var chest=chests[Number(data.index)];if(chest)openChest(chest,true,data.respawnAt);});
-    socket.on('crateGranted',function(data){if(!data)return;delete pendingCoopObjects['crate:'+data.buildingIndex+':'+data.crateIndex];var b=buildings[Number(data.buildingIndex)],c=b&&b.lootCrates&&b.lootCrates[Number(data.crateIndex)];if(c){c.looted=true;c.respawnAt=Number(data.respawnAt)||Date.now()+90000;}applyHouseCrateLoot(data.loot);});
-    socket.on('houseGranted', function(data) {if(!data)return;delete pendingCoopObjects['house:'+data.index];inventory.wood+=Number(data.wood)||0;player.ammo+=Number(data.ammo)||0;inventory.grenades+=Number(data.grenades)||0;inventory.molotovs+=Number(data.molotovs)||0;if(data.pistol){inventory.pistol=true;player.hasRifle=true;}refreshInventoryUI();toast('🔎 Обыск завершён: +'+(Number(data.wood)||0)+' дерева'+(data.ammo?' · +'+data.ammo+' патронов':'')+' · дом обновится позже');});
     socket.on('pickupGranted', function(data) {
       if(data&&data.key)delete pendingCoopPickups[data.key];
       if(!data)return;
@@ -2151,7 +2149,6 @@
     else if (data.type === 'enemyBlood' && Number.isFinite(Number(data.x)) && Number.isFinite(Number(data.y))) addBloodPool(Number(data.x),Number(data.y),data.boss===true);
     else if (data.type === 'vehicleFound' && Number.isInteger(i) && vehicles[i]) vehicles[i].found = true;
     else if (data.type === 'chestOpened' && Number.isInteger(i) && chests[i]) { chests[i].opened = true; chests[i].respawnAt = Number(data.respawnAt) || Date.now()+RESPAWN_TIME; }
-    else if (data.type === 'houseCrateLooted' && Number.isInteger(Number(data.buildingIndex)) && Number.isInteger(Number(data.crateIndex)) && buildings[Number(data.buildingIndex)] && buildings[Number(data.buildingIndex)].lootCrates && buildings[Number(data.buildingIndex)].lootCrates[Number(data.crateIndex)]) { var hc=buildings[Number(data.buildingIndex)].lootCrates[Number(data.crateIndex)];hc.looted=true;hc.respawnAt=Number(data.respawnAt)||Date.now()+90000; }
     else if (data.type === 'houseSearched' && Number.isInteger(i) && buildings[i]) buildings[i].searchedUntil = Number(data.searchedUntil) || Date.now()+DAY_CYCLE_DURATION*1000;
     else if (data.type === 'wallPlaced' && data.item && Number.isFinite(Number(data.item.x)) && Number.isFinite(Number(data.item.y))) playerWalls.push(data.item);
     else if (data.type === 'wallDamaged') { var wallIndex=-1;if(Number.isFinite(Number(data.x))&&Number.isFinite(Number(data.y))){var nearestWallDistance=30;for(var wallFind=0;wallFind<playerWalls.length;wallFind++){var wallCandidate=playerWalls[wallFind],wallDistance=Math.hypot(wallCandidate.x-Number(data.x),wallCandidate.y-Number(data.y));if(wallDistance<nearestWallDistance){nearestWallDistance=wallDistance;wallIndex=wallFind;}}}if(wallIndex<0&&Number.isInteger(i)&&playerWalls[i])wallIndex=i;if(wallIndex>=0){if(data.destroyed||Number(data.hp)<=0){playerWalls.splice(wallIndex,1);toast('🧱 Стена разрушена');}else{playerWalls[wallIndex].hp=Math.max(0,Number(data.hp)||0);addParticles(playerWalls[wallIndex].x,playerWalls[wallIndex].y,'#c58a58',5,55);}} }
@@ -2670,7 +2667,7 @@
       buildings.push({ x:bx, y:by, w:bw, h:bh,
         color: ['#b84a3a','#a87a3a','#77715f','#8c8f76'][Math.floor(rand()*4)],
         roof: ['#7a2a1a','#6a4a1a','#55584b','#4f5d4c'][Math.floor(rand()*4)], searchedUntil:0,
-        buildingType:['house','duplex','store','apartment','warehouse','motel','office'][Math.floor(rand()*7)],floorCount:1+Math.floor(rand()*3),interiorStyle:Math.floor(rand()*10),interiorSeed:Math.floor(rand()*9999),searchSpots:[{x:bx+bw*.2,y:by+bh*.24,kind:'шкаф',searched:false},{x:bx+bw*.76,y:by+bh*.68,kind:'тумбочка',searched:false}] });
+        buildingType:['house','duplex','store','apartment','warehouse','motel','office'][Math.floor(rand()*7)],floorCount:1+Math.floor(rand()*3),interiorStyle:Math.floor(rand()*10),interiorSeed:Math.floor(rand()*9999),searchSpots:[{x:bx+bw*.2,y:by+bh*.24,kind:'шкаф',searched:false},{x:bx+bw*.76,y:by+bh*.68,kind:'тумбочка',searched:false}]:[] });
     }
     // Дополнительная квартальная застройка: здания стоят рядами внутри кварталов.
     if(!isCoopMode){
