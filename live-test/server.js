@@ -169,6 +169,15 @@ function distance2D(a, b) {
 
 
 
+function expectedCampaignObjectiveType(mission) {
+  const description = String(mission?.description || '').toLowerCase();
+  if (/(купи|приобрети).*(пистолет)|пистолет.*(купи|приобрети)/.test(description)) return 'pistol';
+  if (/(купи|пополни).*(брон|патрон)|(брон|патрон).*(купи|пополни)/.test(description)) return 'gear';
+  if (/тайник|тайника|тайников|обыщи|обыск/.test(description)) return 'loot';
+  if (/победи|устрани|уничтожи/.test(description)) return 'kills';
+  return 'location';
+}
+
 async function runCampaignObjectiveTests(add, agentState) {
   const original = await page.evaluate(() => localStorage.getItem('americanHoodSingleCampaign'));
   const catalog = await readGameSnapshot();
@@ -562,11 +571,12 @@ async function runStructuredQa() {
     const missionNames = missionCatalog.map(m => m.name).filter(Boolean);
     const invalidMissions = missionCatalog.filter(m => !m.name || !m.description);
     const duplicateMissionNames = missionNames.filter((name, index) => missionNames.indexOf(name) !== index);
-    const missionCatalogOk = missionCatalog.length > 0 && invalidMissions.length === 0 && duplicateMissionNames.length === 0;
+    const invalidObjectiveTypes = missionCatalog.filter(m => { const expected = expectedCampaignObjectiveType(m); return m.type !== expected || (expected !== 'location' && m.declaredType !== expected); });
+    const missionCatalogOk = missionCatalog.length === 30 && invalidMissions.length === 0 && duplicateMissionNames.length === 0 && invalidObjectiveTypes.length === 0;
     add('mission-catalog', 'Каталог сюжетных миссий', missionCatalogOk ? 'pass' : 'fail',
       'Обнаружено миссий: ' + missionCatalog.length + '; без названия/описания: ' + invalidMissions.length +
-      '; повторов названий: ' + duplicateMissionNames.length + '. Проверены метаданные всех миссий, но прохождение каждой миссии этим запуском не выполнялось.',
-      { total: missionCatalog.length, missions: missionCatalog, invalid: invalidMissions, duplicates: duplicateMissionNames });
+      '; повторов названий: ' + duplicateMissionNames.length + '; неверных типов целей: ' + invalidObjectiveTypes.length + '. Проверены метаданные и соответствие типа цели тексту каждой миссии.',
+      { total: missionCatalog.length, missions: missionCatalog, invalid: invalidMissions, duplicates: duplicateMissionNames, invalidObjectiveTypes });
 
     agentState.stepIndex = 4;
     const shopCatalog = Array.isArray(snap.shops) ? snap.shops : [];
