@@ -271,14 +271,14 @@ async function runYetiStoryScenario(add, agentState) {
     await clickChoice();
     await act('yeti-alternate-ending');
     const secondSnapshot = await readGameSnapshot();
-    const secondEnding = { stage:secondSnapshot.yeti.stage, coins:secondSnapshot.save.coins };
+    const secondEnding = { stage:secondSnapshot.yeti.stage, coins:secondSnapshot.save.coins, mode:secondSnapshot.yeti.mode, x:secondSnapshot.yeti.x, y:secondSnapshot.yeti.y };
     await clickChoice();
     const ok = clues.stage === 3 && clues.clues.every(Boolean) &&
       firstEnding.stage === 7 && secondEnding.stage === 8 &&
-      secondEnding.coins === firstEnding.coins;
+      secondEnding.coins === firstEnding.coins && secondEnding.mode !== 'hidden' && secondEnding.x > 8200 && secondEnding.y < 2350;
     add('yeti-side-story', 'Секретная история Йети: улики и две концовки', ok ? 'pass' : 'fail',
       'Улики: ' + clues.clues.filter(Boolean).length + '/3; первая концовка: ' + firstEnding.stage +
-      '; альтернативная концовка: ' + secondEnding.stage + '; награда первой ветки сохранена: ' +
+      '; альтернативная концовка: ' + secondEnding.stage + '; Йети после убийства Марка: ' + secondEnding.mode + ' ('+secondEnding.x+','+secondEnding.y+'); награда первой ветки сохранена: ' +
       (secondEnding.coins === firstEnding.coins),
       { clues, firstEnding, secondEnding, execution:'fixture-assisted-story-flow-with-real-dialog-buttons' });
   } catch (error) {
@@ -758,6 +758,20 @@ async function runStructuredQa() {
     const cityAudit = { buildings:Number(population.buildings)||0, trees:Number(population.trees)||0, bushes:Number(population.bushes)||0, streetProps:Number(snap.city?.streetProps)||0, litter:Number(snap.city?.litter)||0, parkedCars:Number(snap.city?.parkedCars)||0, world:snap.world||null };
     const cityValid = Number.isFinite(population.buildings) && cityAudit.buildings>0 && Number.isFinite(cityAudit.world?.width) && Number.isFinite(cityAudit.world?.height);
     add('city-content','Наполнение и границы города',cityValid?'pass':'warning','Здания: '+cityAudit.buildings+'; деревья: '+cityAudit.trees+'; кусты: '+cityAudit.bushes+'; уличные объекты: '+cityAudit.streetProps+'; мусор: '+cityAudit.litter+'; припаркованные машины: '+cityAudit.parkedCars,cityAudit);
+    await page.evaluate(() => window.__AH_TEST_ACTION__('audit-city-geometry', {}));
+    const geometryAudit = await page.evaluate(() => window.__AH_LAST_CITY_GEOMETRY_QA__ || null);
+    const geometryValid = !!geometryAudit && geometryAudit.overlaps===0 && geometryAudit.roadIntersections===0 && geometryAudit.forestIntersections===0;
+    add('city-geometry','Здания не перекрывают друг друга, дороги и лес',geometryValid?'pass':'fail',
+      'Пересечения зданий: '+(geometryAudit?.overlaps??'н/д')+'; на дорогах: '+(geometryAudit?.roadIntersections??'н/д')+'; в лесу: '+(geometryAudit?.forestIntersections??'н/д'),geometryAudit);
+    await page.evaluate(() => window.__AH_TEST_ACTION__('parked-car-theft', {}));
+    const theftAudit = await page.evaluate(() => window.__AH_LAST_PARKED_THEFT_QA__ || null);
+    const theftValid = !!theftAudit && theftAudit.removed && theftAudit.markedStolen && theftAudit.mounted==='car' && !theftAudit.staleVisible;
+    add('parked-car-theft','Угон припаркованной машины убирает её с улицы',theftValid?'pass':'fail',
+      'Удалена из списка: '+!!theftAudit?.removed+'; отмечена угнанной: '+!!theftAudit?.markedStolen+'; осталась видимой в старом чанке: '+!!theftAudit?.staleVisible,theftAudit);
+    await page.evaluate(() => window.__AH_TEST_ACTION__('forest-traffic-retention', {}));
+    const forestTrafficAudit = await page.evaluate(() => window.__AH_LAST_FOREST_TRAFFIC_QA__ || null);
+    add('forest-traffic-retention','Трафик города не исчезает при посещении леса',forestTrafficAudit?.retained?'pass':'fail',
+      'Машина из города сохранилась при переходе в лес: '+!!forestTrafficAudit?.retained,forestTrafficAudit);
     agentState.stepIndex = 8;
     const combatAudit = { pistol:!!snap.inventory?.pistol, rifle:!!snap.inventory?.hasRifle, ammo:Number(snap.inventory?.ammo)||0, grenades:Number(snap.inventory?.grenades)||0, molotovs:Number(snap.inventory?.molotovs)||0, bulletsInWorld:Number(population.bullets)||0, nearbyEnemies:npcAudit.nearby.enemies||[], nearbyGangs:npcAudit.nearby.gangs||[] };
     const combatDataValid = typeof snap.inventory?.pistol === 'boolean' && typeof snap.inventory?.hasRifle === 'boolean' && Number.isFinite(snap.inventory?.ammo) && Number.isFinite(snap.inventory?.grenades) && Number.isFinite(snap.inventory?.molotovs);
