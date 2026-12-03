@@ -348,3 +348,8 @@
 
 - docs: record abandoned outskirts street
 - Список файлов недоступен в событии push.
+
+### 2026-12-04T00:21:21+03:00 — [34d34f8d6d0f](https://github.com/auqgesttdev/American-Hood/commit/34d34f8d6d0f937b846c7542dafaeaa01f00ecb6)
+
+- docs: set abandoned street visual check as next task
+- Список файлов недоступен в событии push.
