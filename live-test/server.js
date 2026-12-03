@@ -290,6 +290,11 @@ async function runYetiStoryScenario(add, agentState) {
     await page.waitForSelector('#menuScreen.active',{timeout:30000});
     await page.locator('#playBtn').click();
     await page.waitForTimeout(1200);
+    for(let gameWait=0;gameWait<60;gameWait++){
+      const state=await readGameSnapshot().catch(()=>null);
+      if(state?.screen==='game'&&state.gameInProgress)break;
+      await page.waitForTimeout(100);
+    }
     for(let i=0;i<60;i++){
       const visible=await page.locator('#campaignSceneOverlay').evaluate(el=>getComputedStyle(el).display!=='none'&&el.getBoundingClientRect().width>0).catch(()=>false);
       if(!visible)break;
@@ -555,6 +560,11 @@ async function runGameplayScenarioTests(add, agentState) {
     await page.waitForSelector('#menuScreen.active', { timeout: 30000 });
     await page.locator('#playBtn').click();
     await page.waitForTimeout(1300);
+    for (let gameWait=0; gameWait<60; gameWait++) {
+      const state = await readGameSnapshot().catch(() => null);
+      if (state?.screen === 'game' && state.gameInProgress) break;
+      await page.waitForTimeout(100);
+    }
     for (let sceneStep = 0; sceneStep < 60; sceneStep++) {
       const scene = page.locator('#campaignSceneOverlay');
       const visible = await scene.count() && await scene.evaluate(el => getComputedStyle(el).display !== 'none' && el.getBoundingClientRect().width > 0).catch(() => false);
