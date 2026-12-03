@@ -3797,8 +3797,7 @@ function updateCivilianTalkButton(){
       if(!seesPlayer&&Math.hypot(c.x-wantedLastSeenX,c.y-wantedLastSeenY)<32&&now-wantedHeat>18000)policeUnits.splice(i,1);
     }
     if(policeHasSight){wantedLostSeconds=0;wantedHeat=now;}
-    else if(Math.hypot(player.x-wantedCrimeX,player.y-wantedCrimeY)>900)wantedLostSeconds+=dt;
-    else wantedLostSeconds=Math.max(0,wantedLostSeconds-dt*.5);
+    else wantedLostSeconds+=dt;
     if(wantedLostSeconds>22&&policeUnits.length===0&&wantedLevel<=2&&!wantedHighPursuit){wantedLevel=0;wantedHeat=0;playerOpenedFire=false;arrestProgress=0;updateArrestCountdownHud(0);toast('🚔 Ты скрылся от полиции — розыск снят');return;}
     if(wantedLostSeconds>35&&policeUnits.length===0&&wantedLevel>2){wantedLevel=2;playerOpenedFire=false;toast('🚔 Ты покинул район преступления · розыск снижен до 2 звёзд');}
     if(closest<62){arrestProgress=Math.min(10,arrestProgress+dt);updateArrestCountdownHud(arrestProgress);if(arrestProgress>=10&&arrestCooldown<=0){arrestCooldown=1.5;arrestPlayerAtStation();return;}}
