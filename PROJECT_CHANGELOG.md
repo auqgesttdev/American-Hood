@@ -33,3 +33,8 @@
 
 - Add mobile interaction button for civilian conversations
 - Список файлов недоступен в событии push.
+
+### 2026-12-03T21:35:12+03:00 — [1cd84214974f](https://github.com/auqgesttdev/American-Hood/commit/1cd84214974f39f209ac4e5ca82005d4e6c61a7a)
+
+- Keep civilian talk available in all single-player sessions
+- Список файлов недоступен в событии push.
