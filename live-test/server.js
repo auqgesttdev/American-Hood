@@ -899,7 +899,7 @@ async function startBrowser() {
   logAction('Browser launched', true, 'American Hood menu loaded');
 }
 
-app.get('/healthz', (req, res) => res.json({ ok: true, service: 'american-hood-live-test' }));
+app.get('/healthz', (req, res) => res.json({ ok: true, service: 'american-hood-live-test', qaMode: 'free-playwright', qaSchemaVersion: 3, gameBuild: GAME_SHA256.slice(0, 12), gameBytes: GAME_BYTES }));
 
 app.get('/', (req, res) => res.sendFile(VIEWER_PATH));
 app.get('/game', (req, res) => res.sendFile(GAME_PATH));
