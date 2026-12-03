@@ -358,3 +358,8 @@
 
 - fix: mark parked vehicles as stolen when taken
 - Список файлов недоступен в событии push.
+
+### 2026-12-04T00:32:04+03:00 — [57131ba6ce18](https://github.com/auqgesttdev/American-Hood/commit/57131ba6ce18e48dcefae315e885614c297696b3)
+
+- docs: record parked vehicle theft fix and QA findings
+- Список файлов недоступен в событии push.
