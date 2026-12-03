@@ -63,3 +63,8 @@
 
 - Add new city service locations and increase single-player urban detail
 - Список файлов недоступен в событии push.
+
+### 2026-12-03T21:40:56+03:00 — [92194c922b0f](https://github.com/auqgesttdev/American-Hood/commit/92194c922b0f5c9f6bab6b836a0f38d8e2a0a0ee)
+
+- Fix single-player building placement validation
+- Список файлов недоступен в событии push.
