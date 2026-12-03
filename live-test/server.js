@@ -489,10 +489,10 @@ async function runGameplayScenarioTests(add, agentState) {
     const visible = await page.locator('#fishingGameOverlay').evaluate(el => el.classList.contains('active'));
     await act('finish-fishing', {});
     await page.waitForTimeout(1250);
-    const finished = await page.evaluate(() => ({ active:!!fishingGame, overlay:document.getElementById('fishingGameOverlay').classList.contains('active') }));
-    return { ok: !!started?.active && visible && !finished.active && !finished.overlay,
+    const finished = await page.evaluate(() => window.__AH_LAST_FISHING_QA__ || null);
+    return { ok: !!started?.active && visible && !finished?.active && !finished?.overlay,
       detail: 'Запуск: ' + !!started?.active + '; экран мини-игры: ' + visible +
-        '; завершение: ' + (!finished.active && !finished.overlay),
+        '; завершение: ' + (!finished?.active && !finished?.overlay),
       started, finished };
   });
   await result('wall-construction', 'Строительство стен, ориентация и прочность', async () => {
