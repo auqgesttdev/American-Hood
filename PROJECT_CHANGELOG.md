@@ -353,3 +353,8 @@
 
 - docs: set abandoned street visual check as next task
 - Список файлов недоступен в событии push.
+
+### 2026-12-04T00:31:36+03:00 — [baf447889ef6](https://github.com/auqgesttdev/American-Hood/commit/baf447889ef690e284bfadaf7e89884983b05884)
+
+- fix: mark parked vehicles as stolen when taken
+- Список файлов недоступен в событии push.
