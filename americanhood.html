@@ -5408,6 +5408,7 @@ function updateRareStreetEvents(dt){if(isCoopMode||currentScreen!=='game'||playe
         } else if (setpieceIndex === 29) {
           qaPosition(9750,9600);campaignInteract();campaignSceneActive=false;campaignSceneQueue=[];updateCampaignSetpieces(0.016);
         }
+        campaignSceneActive=false;campaignSceneQueue=[];updateCampaignHintUI();
         window.__AH_LAST_CAMPAIGN_QA__ = { index:setpieceIndex, name:CAMPAIGN_MISSIONS[setpieceIndex]&&CAMPAIGN_MISSIONS[setpieceIndex].name,
           completed:campaignMissionIndex===setpieceIndex+1 || (setpieceIndex===29&&campaignMissionIndex===CAMPAIGN_MISSIONS.length), extractionTarget:qaExtractionTarget,
           resultingIndex:campaignMissionIndex, stage:campaignOps.stage, wave:campaignOps.wave,
