@@ -157,6 +157,14 @@ jobs:
             exit 1
           fi
           cat /tmp/ah-render-health.json
+      - name: Archive QA report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: american-hood-qa-report-${{ github.run_id }}
+          path: /tmp/ah-qa-report.json
+          if-no-files-found: warn
+          retention-days: 30
       - name: Print service logs on failure
         if: failure()
         run: docker logs ah-live-test
