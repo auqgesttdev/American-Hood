@@ -313,3 +313,8 @@
 
 - fix: keep purchased vehicles out of single campaign
 - Список файлов недоступен в событии push.
+
+### 2026-12-04T00:02:54+03:00 — [2cdd122d55ae](https://github.com/auqgesttdev/American-Hood/commit/2cdd122d55ae03f1f6f9b5eefba1b3adac90ec8b)
+
+- fix: clarify stolen vehicle garage in campaign
+- Список файлов недоступен в событии push.
