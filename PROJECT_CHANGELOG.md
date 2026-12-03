@@ -133,3 +133,8 @@
 
 - Keep betrayal clue mission as a clue search
 - Список файлов недоступен в событии push.
+
+### 2026-12-03T22:03:15+03:00 — [9a972ff19d7a](https://github.com/auqgesttdev/American-Hood/commit/9a972ff19d7ac0815c3a7f997e0cbf1d9f8f9012)
+
+- Remove obsolete house crate network handlers
+- Список файлов недоступен в событии push.
