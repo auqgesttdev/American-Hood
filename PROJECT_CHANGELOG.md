@@ -118,3 +118,8 @@
 
 - docs: note pause-exit and cloud retry safeguards
 - Список файлов недоступен в событии push.
+
+### 2026-12-03T22:01:37+03:00 — [a28cf8f3f221](https://github.com/auqgesttdev/American-Hood/commit/a28cf8f3f221568c6eb84bae6c63f2f71fc05b3b)
+
+- Replace house loot crates with furniture searches
+- Список файлов недоступен в событии push.
