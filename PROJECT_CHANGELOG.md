@@ -73,3 +73,8 @@
 
 - feat: autosave single-player world checkpoints locally and to cloud
 - Список файлов недоступен в событии push.
+
+### 2026-12-03T21:46:07+03:00 — [3fdd4bbbba4f](https://github.com/auqgesttdev/American-Hood/commit/3fdd4bbbba4fda36bd6949b5da71587615784636)
+
+- feat: make single-player city feel more active
+- Список файлов недоступен в событии push.
