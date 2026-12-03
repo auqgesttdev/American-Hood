@@ -113,3 +113,8 @@
 
 - docs: record final campaign checkpoint safeguards
 - Список файлов недоступен в событии push.
+
+### 2026-12-03T21:51:37+03:00 — [316bf95ebca7](https://github.com/auqgesttdev/American-Hood/commit/316bf95ebca7f53a63400b45a912e9642460dc9f)
+
+- docs: note pause-exit and cloud retry safeguards
+- Список файлов недоступен в событии push.
