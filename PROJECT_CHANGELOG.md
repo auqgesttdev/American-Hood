@@ -43,3 +43,8 @@
 
 - Prevent overlap between mobile city interaction buttons
 - Список файлов недоступен в событии push.
+
+### 2026-12-03T21:37:49+03:00 — [2f7a177d902c](https://github.com/auqgesttdev/American-Hood/commit/2f7a177d902c4ff42f39f52116ecc1a059bc21c6)
+
+- Expand single-player city street detail props
+- Список файлов недоступен в событии push.
