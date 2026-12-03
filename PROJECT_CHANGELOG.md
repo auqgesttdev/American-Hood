@@ -388,3 +388,8 @@
 
 - test: teleport garage QA to its interaction point
 - Список файлов недоступен в событии push.
+
+### 2026-12-04T00:50:50+03:00 — [e2900e0e76c0](https://github.com/auqgesttdev/American-Hood/commit/e2900e0e76c0be9ba78984ebd417a25b7d12ba42)
+
+- Refresh in-game pause and settings UI
+- Список файлов недоступен в событии push.
