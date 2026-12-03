@@ -241,6 +241,61 @@ async function runCampaignObjectiveTests(add, agentState) {
   }
 }
 
+
+async function runYetiStoryScenario(add, agentState) {
+  const original = await page.evaluate(() => localStorage.getItem('americanHoodSingleCampaign'));
+  try {
+    const act = name => page.evaluate(action => window.__AH_TEST_ACTION__(action, {}), name);
+    const clickChoice = async () => {
+      await page.locator('#yetiStoryOverlay .yetiStoryBtn').first().click({ timeout:5000 });
+      await page.waitForTimeout(120);
+    };
+    await act('yeti-reset');
+    await act('yeti-trigger');
+    await clickChoice();
+    await clickChoice();
+    await act('yeti-talk');
+    await clickChoice();
+    await act('yeti-clues');
+    const clues = await page.evaluate(() => ({ stage:yetiStory.stage, clues:yetiStory.clues.slice() }));
+    await act('yeti-talk');
+    await clickChoice();
+    await act('yeti-cave');
+    await clickChoice();
+    const firstEnding = await page.evaluate(() => ({ stage:yetiStory.stage, coins:save.coins }));
+    await clickChoice();
+    await act('yeti-alternate-ending');
+    const secondEnding = await page.evaluate(() => ({ stage:yetiStory.stage, coins:save.coins }));
+    await clickChoice();
+    const ok = clues.stage === 3 && clues.clues.every(Boolean) &&
+      firstEnding.stage === 7 && secondEnding.stage === 8 &&
+      secondEnding.coins === firstEnding.coins;
+    add('yeti-side-story', 'Секретная история Йети: улики и две концовки', ok ? 'pass' : 'fail',
+      'Улики: ' + clues.clues.filter(Boolean).length + '/3; первая концовка: ' + firstEnding.stage +
+      '; альтернативная концовка: ' + secondEnding.stage + '; награда первой ветки сохранена: ' +
+      (secondEnding.coins === firstEnding.coins),
+      { clues, firstEnding, secondEnding, execution:'fixture-assisted-story-flow-with-real-dialog-buttons' });
+  } catch (error) {
+    add('yeti-side-story', 'Секретная история Йети: улики и две концовки', 'fail', error.message,
+      { error:error.stack || error.message });
+  } finally {
+    await page.evaluate(value => {
+      if(value===null)localStorage.removeItem('americanHoodSingleCampaign');
+      else localStorage.setItem('americanHoodSingleCampaign',value);
+    }, original);
+    await page.reload({waitUntil:'domcontentloaded'});
+    await page.waitForSelector('#menuScreen.active',{timeout:30000});
+    await page.locator('#playBtn').click();
+    await page.waitForTimeout(1200);
+    for(let i=0;i<60;i++){
+      const visible=await page.locator('#campaignSceneOverlay').evaluate(el=>getComputedStyle(el).display!=='none'&&el.getBoundingClientRect().width>0).catch(()=>false);
+      if(!visible)break;
+      await page.locator('#campaignSceneNext').click({timeout:1500}).catch(()=>{});
+      await page.waitForTimeout(90);
+    }
+  }
+}
+
 async function runGameplayScenarioTests(add, agentState) {
   const act = (name, data) => page.evaluate(([action, payload]) => window.__AH_TEST_ACTION__(action, payload), [name, data || {}]);
   const snap = () => readGameSnapshot();
@@ -804,6 +859,9 @@ async function runStructuredQa() {
     agentState.currentStep = 'Проверка целей всех сюжетных миссий';
     agentState.stepIndex = 21;
     await runCampaignObjectiveTests(add, agentState);
+    agentState.currentStep = 'Секретная история Йети и обе концовки';
+    agentState.stepIndex = 51;
+    await runYetiStoryScenario(add, agentState);
     agentState.currentStep = 'Полноценные игровые сценарии: магазины, бой, транспорт, полиция, погода, сохранения и мобильное управление';
     agentState.stepIndex = 22;
     await runGameplayScenarioTests(add, agentState);
@@ -855,6 +913,7 @@ async function runStructuredQa() {
           { id: 'throwable-weapons', status: 'automated-scenario' },
           { id: 'phone-apps', status: 'automated-scenario' },
           { id: 'emote-system', status: 'automated-scenario' },
+          { id: 'yeti-side-story', status: 'fixture-assisted-both-endings' },
           { id: 'death-state', status: 'automated-check', reason: 'Проверяется переход HP в 0 и экран смерти; отдельный UI возрождения для одиночной кампании не найден в текущей реализации' }
         ]
       },
