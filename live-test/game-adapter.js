@@ -12,7 +12,7 @@ function isPlainObject(value) {
 function getPath(root, path) {
   if (!path || typeof path !== 'string' || path.length > 180) return undefined;
   return path.split('.').reduce((value, key) => {
-    if (!/^[a-zA-Z_$][a-zA-Z0-9_$]*$/.test(key) || value == null) return undefined;
+    if (!/^[a-zA-Z_$][a-zA-Z0-9_$]*$/.test(key) || ['__proto__', 'prototype', 'constructor'].includes(key) || value == null) return undefined;
     return value[key];
   }, root);
 }
