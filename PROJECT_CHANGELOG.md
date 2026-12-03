@@ -188,3 +188,8 @@
 
 - Upgrade character models with layered clothing and facial details
 - Список файлов недоступен в событии push.
+
+### 2026-12-03T22:29:03+03:00 — [e021dcee16d2](https://github.com/auqgesttdev/American-Hood/commit/e021dcee16d2f19e51a5d6373b8a0a7b309c498a)
+
+- Add varied architectural roof models across city buildings
+- Список файлов недоступен в событии push.
