@@ -268,3 +268,8 @@
 
 - docs: record verified single-player QA and next visual step
 - Список файлов недоступен в событии push.
+
+### 2026-12-03T23:12:40+03:00 — [3477561d309f](https://github.com/auqgesttdev/American-Hood/commit/3477561d309f2c39270cad690ccf64fea28ee267)
+
+- ci: add manual live-test trigger
+- Список файлов недоступен в событии push.
