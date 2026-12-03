@@ -163,3 +163,8 @@
 
 - Fix police health bar render loop
 - Список файлов недоступен в событии push.
+
+### 2026-12-03T22:14:11+03:00 — [667c90fb55ea](https://github.com/auqgesttdev/American-Hood/commit/667c90fb55ea98b46b55cc898c5c67b17cc8f6d8)
+
+- Show health bars for all civilians
+- Список файлов недоступен в событии push.
