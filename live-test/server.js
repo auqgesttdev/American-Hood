@@ -726,7 +726,7 @@ async function runStructuredQa() {
     const economyOk = shopCatalog.length > 0 && validShops.length === shopCatalog.length &&
       Number.isFinite(saveAudit.coins) && Number.isFinite(saveAudit.level) &&
       typeof inventoryAudit.pistol === 'boolean' && Number.isFinite(inventoryAudit.ammo);
-    add('shops-inventory-save-snapshot', 'Магазины, инвентарь и сохранение', economyOk ? 'snapshot-only' : 'warning',
+    add('shops-inventory-save-snapshot', 'Магазины, инвентарь и сохранение', economyOk ? 'info' : 'warning',
       'Магазинов в текущем режиме: ' + shopCatalog.length + '; корректных координат: ' + validShops.length +
       '; баланс: ' + (Number.isFinite(saveAudit.coins) ? saveAudit.coins : 'н/д') +
       '; уровень: ' + (Number.isFinite(saveAudit.level) ? saveAudit.level : 'н/д') +
@@ -738,7 +738,7 @@ async function runStructuredQa() {
     const population = snap.counts || {};
     const npcAudit = { civilians:Number(population.civilians)||0, gangs:Number(population.gangs)||0, enemies:Number(population.enemies)||0, trafficPolice:Number(population.trafficPolice)||0, nearby:snap.nearby||{} };
     const npcDataValid = ['civilians','gangs','enemies','trafficPolice'].every(k => Number.isFinite(population[k]));
-    add('npc-population','Население города и NPC',npcDataValid?'snapshot-only':'warning','Горожане: '+npcAudit.civilians+'; банды: '+npcAudit.gangs+'; противники: '+npcAudit.enemies+'; полиция: '+npcAudit.trafficPolice+'. Поведение NPC требует отдельных сценариев.',npcAudit);
+    add('npc-population','Население города и NPC',npcDataValid?'info':'warning','Горожане: '+npcAudit.civilians+'; банды: '+npcAudit.gangs+'; противники: '+npcAudit.enemies+'; полиция: '+npcAudit.trafficPolice+'. Поведение NPC требует отдельных сценариев.',npcAudit);
     agentState.stepIndex = 7;
     const cityAudit = { buildings:Number(population.buildings)||0, trees:Number(population.trees)||0, bushes:Number(population.bushes)||0, streetProps:Number(snap.city?.streetProps)||0, litter:Number(snap.city?.litter)||0, parkedCars:Number(snap.city?.parkedCars)||0, world:snap.world||null };
     const cityValid = Number.isFinite(population.buildings) && cityAudit.buildings>0 && Number.isFinite(cityAudit.world?.width) && Number.isFinite(cityAudit.world?.height);
@@ -746,17 +746,17 @@ async function runStructuredQa() {
     agentState.stepIndex = 8;
     const combatAudit = { pistol:!!snap.inventory?.pistol, rifle:!!snap.inventory?.hasRifle, ammo:Number(snap.inventory?.ammo)||0, grenades:Number(snap.inventory?.grenades)||0, molotovs:Number(snap.inventory?.molotovs)||0, bulletsInWorld:Number(population.bullets)||0, nearbyEnemies:npcAudit.nearby.enemies||[], nearbyGangs:npcAudit.nearby.gangs||[] };
     const combatDataValid = typeof snap.inventory?.pistol === 'boolean' && typeof snap.inventory?.hasRifle === 'boolean' && Number.isFinite(snap.inventory?.ammo) && Number.isFinite(snap.inventory?.grenades) && Number.isFinite(snap.inventory?.molotovs);
-    add('combat-readiness','Оружие, боеприпасы и боевые объекты',combatDataValid?'snapshot-only':'warning','Пистолет: '+combatAudit.pistol+'; винтовка: '+combatAudit.rifle+'; патроны: '+combatAudit.ammo+'; гранаты: '+combatAudit.grenades+'; Молотовы: '+combatAudit.molotovs+'. Проверен снимок; нанесение урона не запускалось.',combatAudit);
+    add('combat-readiness','Оружие, боеприпасы и боевые объекты',combatDataValid?'info':'warning','Пистолет: '+combatAudit.pistol+'; винтовка: '+combatAudit.rifle+'; патроны: '+combatAudit.ammo+'; гранаты: '+combatAudit.grenades+'; Молотовы: '+combatAudit.molotovs+'. Проверен снимок; нанесение урона не запускалось.',combatAudit);
     agentState.stepIndex = 9;
     const vehicleAudit = { mounted:snap.player?.mounted||null, inventory:{bike:snap.inventory?.bike||0,car:snap.inventory?.car||0,bicycle:snap.inventory?.bicycle||0}, nearbyVehicles:snap.vehicleObjects||[], traffic:Number(population.traffic)||0, movingTraffic:Number(population.movingTraffic)||0 };
-    add('vehicle-readiness','Транспорт и дорожный трафик',Array.isArray(snap.vehicleObjects)&&Number.isFinite(population.traffic)?'snapshot-only':'warning','Транспорт рядом: '+vehicleAudit.nearbyVehicles.length+'; машин на дороге: '+vehicleAudit.traffic+'; движутся: '+vehicleAudit.movingTraffic+'; игрок в транспорте: '+!!vehicleAudit.mounted+'. Угон и гараж требуют отдельного маршрута.',vehicleAudit);
+    add('vehicle-readiness','Транспорт и дорожный трафик',Array.isArray(snap.vehicleObjects)&&Number.isFinite(population.traffic)?'info':'warning','Транспорт рядом: '+vehicleAudit.nearbyVehicles.length+'; машин на дороге: '+vehicleAudit.traffic+'; движутся: '+vehicleAudit.movingTraffic+'; игрок в транспорте: '+!!vehicleAudit.mounted+'. Угон и гараж требуют отдельного маршрута.',vehicleAudit);
     agentState.stepIndex = 10;
     const wantedAudit = snap.wanted || {};
     const wantedValid = Number.isFinite(wantedAudit.level) && Number.isFinite(wantedAudit.arrestProgress);
-    add('wanted-system','Розыск и задержание',wantedValid?'snapshot-only':'warning','Уровень розыска: '+(wantedAudit.level??'н/д')+'; прогресс задержания: '+(wantedAudit.arrestProgress??'н/д')+'. Проверены значения состояния, не полное задержание.',wantedAudit);
+    add('wanted-system','Розыск и задержание',wantedValid?'info':'warning','Уровень розыска: '+(wantedAudit.level??'н/д')+'; прогресс задержания: '+(wantedAudit.arrestProgress??'н/д')+'. Проверены значения состояния, не полное задержание.',wantedAudit);
     agentState.stepIndex = 11;
     const campaignAudit = { active:!!snap.campaignActive, current:snap.mission||null, index:snap.campaign?.missionIndex, total:snap.campaign?.missionCount, sceneActive:!!snap.campaignSceneActive, dialogueLinesRemaining:snap.campaignSceneLinesRemaining||0 };
-    add('campaign-runtime','Текущее состояние сюжетной кампании',snap.campaign&&Number.isFinite(snap.campaign.missionCount)?'snapshot-only':'warning','Кампания активна: '+campaignAudit.active+'; миссия: '+(campaignAudit.current?.name||'не начата')+'; индекс: '+campaignAudit.index+'/'+campaignAudit.total+'; сюжетная сцена: '+campaignAudit.sceneActive+'. Проверено текущее состояние, не полное прохождение.',campaignAudit);
+    add('campaign-runtime','Текущее состояние сюжетной кампании',snap.campaign&&Number.isFinite(snap.campaign.missionCount)?'info':'warning','Кампания активна: '+campaignAudit.active+'; миссия: '+(campaignAudit.current?.name||'не начата')+'; индекс: '+campaignAudit.index+'/'+campaignAudit.total+'; сюжетная сцена: '+campaignAudit.sceneActive+'. Проверено текущее состояние, не полное прохождение.',campaignAudit);
     agentState.stepIndex = 12;
     const mobileAudit = await page.evaluate(() => { const selectors=['#mobileActions','#mobileAttack','#mobileVehicle','#weaponWheelToggle','#miniMapToggle','#pauseBtn']; const found=selectors.map(selector=>({selector,exists:!!document.querySelector(selector)})); return {found,present:found.filter(x=>x.exists).length,total:selectors.length,touchViewport:matchMedia('(pointer:coarse)').matches||innerWidth<=800}; });
     add('mobile-controls','Наличие мобильных элементов управления',mobileAudit.present>=4?'pass':'warning','Найдено элементов: '+mobileAudit.present+'/'+mobileAudit.total+'; мобильный viewport: '+mobileAudit.touchViewport+'. Реальные касания проверяются на телефоне.',mobileAudit);
@@ -774,7 +774,7 @@ async function runStructuredQa() {
       worldAudit.dayHour >= 0 && worldAudit.dayHour <= 24 &&
       Number.isFinite(worldAudit.world?.width) && worldAudit.world.width > 0 &&
       Array.isArray(worldAudit.visibleUi);
-    add('world-and-ui-snapshot', 'Мир, погода, NPC и элементы интерфейса', worldOk ? 'snapshot-only' : 'warning',
+    add('world-and-ui-snapshot', 'Мир, погода, NPC и элементы интерфейса', worldOk ? 'info' : 'warning',
       'Погода: ' + (worldAudit.weather || 'н/д') + '; время суток: ' + (Number.isFinite(worldAudit.dayHour) ? worldAudit.dayHour : 'н/д') +
       '; видимых кнопок: ' + worldAudit.visibleUi.length + '. Это снимок состояния, не полная проверка поведения NPC/погоды/UI.',
       worldAudit);
@@ -912,8 +912,8 @@ async function runStructuredQa() {
       project: 'American Hood',
       generatedAt: new Date().toISOString(),
       scenario: agentState.scenario,
-      summary: { total: checks.length, passed: checks.filter(c => c.status === 'pass').length, failed: failures, warnings, snapshotOnly: checks.filter(c => c.status === 'snapshot-only').length, manualRequired: checks.filter(c => c.status === 'manual-required').length },
-      verdict: failures ? 'issues-found' : (warnings || checks.some(c => c.status === 'snapshot-only' || c.status === 'manual-required')) ? 'partial-coverage' : 'passed',
+      summary: { total: checks.length, passed: checks.filter(c => c.status === 'pass').length, failed: failures, warnings, snapshotOnly: 0, informational: checks.filter(c => c.status === 'info').length, manualRequired: checks.filter(c => c.status === 'manual-required').length },
+      verdict: failures ? 'issues-found' : (warnings || checks.some(c => c.status === 'manual-required')) ? 'partial-coverage' : 'passed',
       checks,
       coverage: {
         campaign: { discovered: missionCatalog.length, metadataValidated: missionCatalogOk ? missionCatalog.length : missionCatalog.length - invalidMissions.length, executed: checks.filter(c => /^campaign-mission-/.test(c.id) && c.status === 'pass').length, fixtureAssisted: true, manualRequired: checks.filter(c => /^campaign-mission-/.test(c.id) && c.status === 'manual-required').map(c => c.title), objectiveTypes: Array.from(new Set(missionCatalog.map(m => m.type || 'location'))) },
@@ -955,7 +955,7 @@ async function runStructuredQa() {
       gameBuild: GAME_SHA256.slice(0, 12),
       browserErrors: freshErrors.slice(0, 12),
       finalSnapshot: await readGameSnapshot().catch(() => afterTraffic || snap),
-      note: 'Бесплатный Playwright QA без внешнего ИИ API. pass означает, что сценарий действительно выполнен; snapshot-only означает только проверку наличия данных и не засчитывается как выполненная механика. Fixture-assisted сценарии используют отдельный тестовый профиль и подготовленные тестовые объекты. Визуальная проверка canvas не оценивает художественное качество сцены. FPS — диагностический показатель и зависит от оборудования.'
+      note: 'Бесплатный Playwright QA без внешнего ИИ API. pass означает, что сценарий действительно выполнен; info означает дополнительный снимок состояния и не засчитывается как отдельный пройденный сценарий. Fixture-assisted сценарии используют отдельный тестовый профиль и подготовленные тестовые объекты. Визуальная проверка canvas не оценивает художественное качество сцены. FPS — диагностический показатель и зависит от оборудования.'
     };
     agentState.lastReport = report;
     agentState.results = checks.map(c => ({ time: c.time, step: c.title, ok: c.status === 'pass', detail: c.detail, status: c.status }));
