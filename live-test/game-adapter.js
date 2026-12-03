@@ -69,6 +69,7 @@ function validateTestDefinition(test) {
       return { ok: false, error: 'Assertion selector is required' };
     }
     if (assertion.type === 'snapshot' && typeof assertion.path !== 'string') return { ok: false, error: 'Snapshot path is required' };
+    if (assertion.type === 'attribute' && (typeof assertion.name !== 'string' || assertion.name.length > 80)) return { ok: false, error: 'Attribute name is required' };
   }
   return { ok: true };
 }
@@ -127,7 +128,7 @@ class GameAdapter {
     const contract = pageData.contract;
     const nativeCompatible = !!contract && contract.id === CONTRACT_ID &&
       Number.isInteger(contract.version) && contract.version >= 1 && contract.version <= PROTOCOL_VERSION;
-    const legacyCompatible = !contract && pageData.legacyBridge;
+    const legacyCompatible = pageData.legacyBridge;
     const result = {
       protocol: { id: CONTRACT_ID, supportedVersion: PROTOCOL_VERSION },
       compatibility: nativeCompatible ? 'native' : legacyCompatible ? 'legacy-adapted' : 'unsupported',
@@ -150,10 +151,10 @@ class GameAdapter {
 
   async runDeclaredTests() {
     const inspection = await this.inspect();
-    const tests = await this.page.evaluate(() => {
+    const tests = inspection.compatibility === 'native' ? await this.page.evaluate(() => {
       const list = window.__AH_QA_CONTRACT__ && window.__AH_QA_CONTRACT__.tests;
       return Array.isArray(list) ? list.slice(0, 60) : [];
-    });
+    }) : [];
     const results = [];
     for (const test of tests) {
       const validation = validateTestDefinition(test);
