@@ -53,6 +53,8 @@ let browser;
 let context;
 let page;
 let gameAdapter = null;
+let browserRecoveryPromise = null;
+let shuttingDown = false;
 let bootError = null;
 let bootedAt = null;
 const runtimeErrors = [];
@@ -1029,6 +1031,9 @@ async function startBrowser() {
       '--disable-backgrounding-occluded-windows'
     ]
   });
+  browser.on('disconnected', () => {
+    if (!shuttingDown && !browserRecoveryPromise) void recoverBrowser('Chromium disconnected');
+  });
   context = await browser.newContext({
     viewport: { width: 1280, height: 800 },
     deviceScaleFactor: 1,
@@ -1036,6 +1041,8 @@ async function startBrowser() {
   });
   page = await context.newPage();
   gameAdapter = new GameAdapter(page);
+  page.on('crash', () => { if (!shuttingDown && !browserRecoveryPromise) void recoverBrowser('Game page crashed'); });
+  page.on('close', () => { if (!shuttingDown && !browserRecoveryPromise) void recoverBrowser('Game page closed unexpectedly'); });
   page.on('pageerror', error => {
     runtimeErrorCount++;
     runtimeErrors.unshift({ time: new Date().toISOString(), message: error.stack || error.message });
@@ -1085,10 +1092,41 @@ async function startBrowser() {
   await page.waitForSelector('#menuScreen.active', { timeout: 30000 });
   bootedAt = new Date().toISOString();
   await gameAdapter.inspect().catch(error => { bootError = 'Adapter inspection: ' + error.message; });
+  bootError = null;
   logAction('Browser launched', true, 'American Hood menu loaded');
 }
 
-app.get('/healthz', (req, res) => res.json({ ok: true, service: 'american-hood-live-test', qaMode: 'free-playwright', qaSchemaVersion: 3, adapterProtocol: CONTRACT_ID, adapterProtocolVersion: PROTOCOL_VERSION, adapterCompatible: !!gameAdapter?.lastInspection?.compatible, gameBuild: GAME_SHA256.slice(0, 12), gameBytes: GAME_BYTES, reportUploadConfigured: !!process.env.GITHUB_REPORT_TOKEN, viewerAuthConfigured: !!(USER && PASSWORD) }));
+async function recoverBrowser(reason) {
+  if (shuttingDown) return false;
+  if (browserRecoveryPromise) return browserRecoveryPromise;
+  browserRecoveryPromise = (async () => {
+    bootError = 'Browser recovery: ' + reason;
+    for (const pressed of pressedKeys) { try { if (page && !page.isClosed()) await page.keyboard.up(pressed); } catch {} }
+    pressedKeys.clear();
+    try { if (browser) await browser.close(); } catch {}
+    browser = null; context = null; page = null; gameAdapter = null;
+    try {
+      await startBrowser();
+      bootError = null;
+      logAction('Browser recovery', true, reason);
+      return true;
+    } catch (error) {
+      bootError = 'Browser recovery failed: ' + (error.stack || error.message);
+      logAction('Browser recovery', false, error.message);
+      return false;
+    }
+  })();
+  try { return await browserRecoveryPromise; }
+  finally { browserRecoveryPromise = null; }
+}
+
+app.get('/healthz', (req, res) => res.json({ ok: true, service: 'american-hood-live-test', qaMode: 'free-playwright', qaSchemaVersion: 3, adapterProtocol: CONTRACT_ID, adapterProtocolVersion: PROTOCOL_VERSION, adapterCompatible: !!gameAdapter?.lastInspection?.compatible, gameBuild: GAME_SHA256.slice(0, 12), gameBytes: GAME_BYTES, reportUploadConfigured: !!process.env.GITHUB_REPORT_TOKEN, viewerAuthConfigured: !!(USER && PASSWORD), recovering: !!browserRecoveryPromise }));
+
+app.post('/api/browser/restart', async (req, res) => {
+  if (agentState.running) return res.status(409).json({ ok: false, error: 'Stop the active QA run before restarting the browser' });
+  const recovered = await recoverBrowser('Manual restart requested');
+  res.status(recovered ? 200 : 503).json({ ok: recovered, ready: !!page && !page.isClosed(), bootError });
+});
 
 app.get('/api/adapter', async (req, res) => {
   if (!gameAdapter || !page || page.isClosed()) return res.status(503).json({ ok: false, error: 'Game adapter is not ready' });
@@ -1150,6 +1188,7 @@ app.post('/api/agent/stop', async (req, res) => {
 app.get('/api/status', async (req, res) => {
   res.json({
     ready: !!page && !page.isClosed(),
+    recovering: !!browserRecoveryPromise,
     bootError,
     bootedAt,
     url: page && !page.isClosed() ? page.url() : null,
@@ -1234,6 +1273,7 @@ app.listen(PORT, '0.0.0.0', async () => {
 });
 
 process.on('SIGTERM', async () => {
+  shuttingDown = true;
   try { if (browser) await browser.close(); } catch {}
   process.exit(0);
 });
