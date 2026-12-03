@@ -253,3 +253,8 @@
 
 - test: align QA workflow with furniture search system
 - Список файлов недоступен в событии push.
+
+### 2026-12-03T23:06:21+03:00 — [49356555ab64](https://github.com/auqgesttdev/American-Hood/commit/49356555ab64756e126ff19b7f52b4a56655e724)
+
+- docs: record latest single-player QA status
+- Список файлов недоступен в событии push.
