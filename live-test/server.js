@@ -486,14 +486,15 @@ async function runGameplayScenarioTests(add, agentState) {
   });
 
 
-  await result('house-loot-crates', 'Поиск домашних тайников без выпадения древесины', async () => {
-    await act('loot-crate', {});
-    const result = await page.evaluate(() => window.__AH_LAST_LOOT_QA__ || null);
-    const state = await snap();
-    return { ok: !!result && result.looted && Number(result.woodDelta)===0,
-      detail: 'Тайник открыт: ' + !!result?.looted + '; древесина из тайника: ' + Number(result?.woodDelta||0) + '; индекс здания: ' + result?.buildingIndex +
-        '; баланс: ' + state.save.coins + '; счётчик добычи: ' + result?.lootCount,
-      loot: result, inventory: state.inventory, save: state.save };
+  await result('house-furniture-search', 'Обыск мебели в доме без выпадения древесины', async () => {
+    const before = await snap();
+    await act('furniture-search', {});
+    const result = await page.evaluate(() => window.__AH_LAST_FURNITURE_SEARCH_QA__ || null);
+    const after = await snap();
+    const woodDelta = Number(after.inventory?.wood||0) - Number(before.inventory?.wood||0);
+    return { ok: !!result && result.searched === true && woodDelta === 0,
+      detail: 'Мебель обыскана: ' + !!result?.searched + '; древесина: ' + woodDelta + '; тип мебели: ' + (result?.kind||'н/д'),
+      search: result, woodDelta, inventoryBefore: before.inventory, inventoryAfter: after.inventory };
   });
   await result('fishing-minigame', 'Рыбалка: запуск, мини-игра и завершение улова', async () => {
     await act('start-fishing', {});
@@ -994,7 +995,7 @@ async function runStructuredQa() {
           { id: 'campaign-objective-conditions', status: 'fixture-assisted', missionCount: missionCatalog.length, tested: checks.filter(c => /^campaign-mission-/.test(c.id) && c.status === 'pass').length, manualRequired: checks.filter(c => /^campaign-mission-/.test(c.id) && c.status === 'manual-required').length },
           { id: 'all-campaign-missions-objective-and-setpiece-logic', status: 'fixture-assisted', missionCount: missionCatalog.length, completed: checks.filter(c => /^campaign-mission-/.test(c.id) && c.status === 'pass').length, note: 'Все штатные objective/setpiece обработчики проверяются с изолированными тестовыми данными; это не заменяет ручную оценку сюжетного темпа и художественной подачи.' },
           { id: 'long-session-memory', status: 'automated-soak-24s', reason: '24-секундная браузерная сессия; heap измеряется, если Chromium предоставляет performance.memory' },
-          { id: 'loot-crates', status: 'automated-scenario' },
+          { id: 'furniture-search', status: 'automated-scenario' },
           { id: 'fishing-minigame', status: 'automated-scenario' },
           { id: 'wall-construction', status: 'automated-scenario' },
           { id: 'throwable-weapons', status: 'automated-scenario' },
