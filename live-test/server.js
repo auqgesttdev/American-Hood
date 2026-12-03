@@ -462,11 +462,14 @@ async function runGameplayScenarioTests(add, agentState) {
     await page.locator('[data-emote="1"]').dispatchEvent('pointerdown');
     await page.waitForTimeout(120);
     const state = await snap();
-    await page.waitForTimeout(5200);
+    await page.keyboard.down('w'); await page.waitForTimeout(300); await page.keyboard.up('w');
+    const blocked = await snap();
+    await page.waitForTimeout(5000);
     const ended = await snap();
-    return { ok: state.dancing === true && ended.dancing === false,
-      detail: 'Эмоция активна после запуска: ' + state.dancing + '; завершилась по таймеру: ' + !ended.dancing,
-      during: state.dancing, after: ended.dancing };
+    const movedDuringDance = Math.hypot(blocked.player.x-state.player.x,blocked.player.y-state.player.y);
+    return { ok: state.dancing === true && movedDuringDance < 2 && ended.dancing === false,
+      detail: 'Эмоция активна: ' + state.dancing + '; смещение при попытке движения: ' + Math.round(movedDuringDance) + '; завершилась по таймеру: ' + !ended.dancing,
+      during: state.dancing, movedDuringDance, after: ended.dancing };
   });
 
   await result('save-reload-persistence', 'Сохранение и восстановление прогресса после перезагрузки', async () => {
@@ -476,6 +479,13 @@ async function runGameplayScenarioTests(add, agentState) {
     await page.waitForSelector('#menuScreen.active', { timeout: 30000 });
     await page.locator('#playBtn').click();
     await page.waitForTimeout(1300);
+    for (let sceneStep = 0; sceneStep < 60; sceneStep++) {
+      const scene = page.locator('#campaignSceneOverlay');
+      const visible = await scene.count() && await scene.evaluate(el => getComputedStyle(el).display !== 'none' && el.getBoundingClientRect().width > 0).catch(() => false);
+      if (!visible) break;
+      await page.locator('#campaignSceneNext').click({ timeout: 1500 }).catch(() => {});
+      await page.waitForTimeout(90);
+    }
     const after = await snap();
     return { ok: after.save.coins === before.save.coins && after.campaignActive,
       detail: 'Баланс до перезапуска: ' + before.save.coins + '; после: ' + after.save.coins +
