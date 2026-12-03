@@ -208,3 +208,8 @@
 
 - Remove remaining laundromat traces and keep high wanted level persistent
 - Список файлов недоступен в событии push.
+
+### 2026-12-03T22:35:14+03:00 — [46a10735351d](https://github.com/auqgesttdev/American-Hood/commit/46a10735351dcdc17b4814d46571c9c897ed88a3)
+
+- Make pay-and-spray visibly repaint the player's car
+- Список файлов недоступен в событии push.
