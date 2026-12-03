@@ -5342,6 +5342,7 @@ function updateRareStreetEvents(dt){if(isCoopMode||currentScreen!=='game'||playe
         if(!fishingGame)throw new Error('Fishing minigame is not active');
         fishingGame.hookX=fishingGame.coinX;fishingGame.hookY=fishingGame.coinY;
         finishFishingMinigame(true);
+        fishingGame.closeAt=Date.now()-1;updateFishingMinigame(0.016);
         lakes=lakes.filter(function(lake){return !lake.__ahQaFixture;});
         window.__AH_LAST_FISHING_QA__={active:!!fishingGame,overlay:!!document.getElementById('fishingGameOverlay').classList.contains('active')};
       } else if (action === 'build-wall') {
