@@ -183,3 +183,8 @@
 
 - Cap transient particle effects for smoother gameplay
 - Список файлов недоступен в событии push.
+
+### 2026-12-03T22:27:51+03:00 — [2db0d8d9bf99](https://github.com/auqgesttdev/American-Hood/commit/2db0d8d9bf99ca79e409f74e484e1d4f17b9dcf7)
+
+- Upgrade character models with layered clothing and facial details
+- Список файлов недоступен в событии push.
