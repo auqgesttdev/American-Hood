@@ -437,8 +437,7 @@ async function runGameplayScenarioTests(add, agentState) {
       const targetReady = await page.evaluate(() => {
         const c = window.__AH_QA_CIVILIAN_TARGET__;
         if (!c || c.dead || Number(c.hp) <= 0) return false;
-        c.x = player.x + 30; c.y = player.y; c.speed = 0; c.moving = false; c.panic = 0;
-        player.dir = 0; player.visualDir = 0;
+        c.speed = 0; c.moving = false; c.panic = 0;
         return true;
       });
       if (!targetReady) break;
