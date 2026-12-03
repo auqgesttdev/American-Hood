@@ -383,3 +383,8 @@
 
 - test: expose exact city road intersections in QA
 - Список файлов недоступен в событии push.
+
+### 2026-12-04T00:46:40+03:00 — [181537f340c7](https://github.com/auqgesttdev/American-Hood/commit/181537f340c7d2d2b38aaef51f05b64832d82f0b)
+
+- test: teleport garage QA to its interaction point
+- Список файлов недоступен в событии push.
