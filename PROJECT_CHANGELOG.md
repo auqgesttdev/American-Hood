@@ -243,3 +243,8 @@
 
 - fix: safely fill sparse single-player city blocks
 - Список файлов недоступен в событии push.
+
+### 2026-12-03T22:56:11+03:00 — [0b332c4cd499](https://github.com/auqgesttdev/American-Hood/commit/0b332c4cd499c631ac599ea94a62ed0105d6ba20)
+
+- test: stabilize civilian assault QA fixture
+- Список файлов недоступен в событии push.
