@@ -125,3 +125,14 @@ Live Tester находится отдельно от игрового HTML и з
 - Последний доступный QA JSON: `qa-reports/inbox/2026-12-03T14-41-29-627Z-e51f580e96d6.json`. В нём 64/74 pass, 2 fail, 1 warning; frame-rate warning: 7 FPS / 144 ms average frame. Failed checks: throwable-weapons и mobile-touch-input. Эти результаты требуют перепроверки: throwable test мог поймать незавершившийся fuse при низком FPS; mobile touch snapshot зафиксировал selected=-1, при котором attack button закономерно скрывается.
 - Последние коммиты: `16de34b` (checkpoint), `3fdd4bb` (городской ambient эксперимент), `a7d664e` (сохранение при выходе/pagehide), `7528c36` (отмена ambient эксперимента из-за риска производительности), `85ecc3e` (принудительный checkpoint при выходе из паузы/pagehide), `9776216` (ограничение повторных облачных попыток до 1 раза в 60 секунд).
 - Статус Actions для `7528c36` при последней проверке: Browser Tests и Live Test Service были in_progress; Project Memory завершился success. Не считать первые два завершёнными до повторной проверки.
+
+## 11. Актуальный статус после QA 2026-12-03
+
+- Полный Live QA для commit 0b332c4: 72/79 pass, 0 fail, 0 warnings, 7 informational; FPS 60 (средний кадр 16.7 мс).
+- Проверка гражданского нападения прошла: гражданский убит за 3 удара, розыск увеличен на 1 звезду.
+- Проверка поиска мебели прошла: шкаф обыскан, древесина не выпала.
+- Проверки throwable weapons и mobile touch input прошли.
+- Browser Tests для commit 0b332c4 завершились success.
+- Live Test Service для 0b332c4 завершился failure из-за устаревшего ожидания ID house-loot-crates; фактический актуальный ID — house-furniture-search. В QA JSON: 72 pass, 0 fail, 0 warnings и 7 informational.
+- В commit 48fcf23 исправлено только ожидание ID в .github/workflows/live-test-service.yml; игровой HTML не менялся. Browser Tests и Live Test Service для этого коммита запущены; результат нужно подтвердить отдельно.
+- Следующий этап одиночного режима: визуальная проверка города/интерьеров/HUD и FPS на реальном Android; автоматический snapshot не подтверждает художественное качество.
