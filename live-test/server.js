@@ -397,7 +397,9 @@ async function runGameplayScenarioTests(add, agentState) {
     await page.keyboard.down('w'); await agentWait(650); await page.keyboard.up('w');
     const moving = await snap();
     await act('teleport', { x: 5450, y: 4960 });
+    const beforeStore = await page.evaluate(() => window.__AH_TEST_BRIDGE__().garageDiagnostic);
     await tapVehicle();
+    const afterStore = await page.evaluate(() => window.__AH_TEST_BRIDGE__().garageDiagnostic);
     const stored = await page.evaluate(() => {
       const data = JSON.parse(localStorage.getItem('americanHoodSingleCampaign') || '{}');
       return (data.garageVehicles || []).length;
@@ -423,9 +425,10 @@ async function runGameplayScenarioTests(add, agentState) {
     return { ok: mounted.inventory.mounted === 'car' && stored > 0 && retrieved.inventory.mounted === 'car' &&
         carDistance>1 && allTypesOk,
       detail: 'Автомобиль: движение ' + Math.round(carDistance) + '; гараж: ' + stored +
+        '; до нажатия: ' + JSON.stringify(beforeStore) + '; после: ' + JSON.stringify(afterStore) +
         '; мотоцикл: ' + otherTypes[0]?.mounted + ' (' + Math.round(otherTypes[0]?.distance||0) + ') ; велосипед: ' +
         otherTypes[1]?.mounted + ' (' + Math.round(otherTypes[1]?.distance||0) + ')',
-      mounted: mounted.inventory, moving: moving.player, garageCount: stored, retrieved: retrieved.inventory, otherTypes };
+      mounted: mounted.inventory, moving: moving.player, garageCount: stored, garageBefore:beforeStore, garageAfter:afterStore, retrieved: retrieved.inventory, otherTypes };
   });
   await result('civilian-assault-response', 'Реакция гражданского на нападение и розыск', async () => {
     await act('clear-fixtures', {});
@@ -794,7 +797,7 @@ async function runStructuredQa() {
     const geometryAudit = await page.evaluate(() => window.__AH_LAST_CITY_GEOMETRY_QA__ || null);
     const geometryValid = !!geometryAudit && geometryAudit.overlaps===0 && geometryAudit.roadIntersections===0 && geometryAudit.forestIntersections===0;
     add('city-geometry','Здания не перекрывают друг друга, дороги и лес',geometryValid?'pass':'fail',
-      'Пересечения зданий: '+(geometryAudit?.overlaps??'н/д')+'; на дорогах: '+(geometryAudit?.roadIntersections??'н/д')+'; в лесу: '+(geometryAudit?.forestIntersections??'н/д'),geometryAudit);
+      'Пересечения зданий: '+(geometryAudit?.overlaps??'н/д')+'; на дорогах: '+(geometryAudit?.roadIntersections??'н/д')+'; в лесу: '+(geometryAudit?.forestIntersections??'н/д')+'; координаты: '+(geometryAudit?.roadBuildings||[]).map(b=>Math.round(b.x)+','+Math.round(b.y)+' '+Math.round(b.w)+'x'+Math.round(b.h)+' '+b.type).join(' | '),geometryAudit);
     await page.evaluate(() => window.__AH_TEST_ACTION__('parked-car-theft', {}));
     const theftAudit = await page.evaluate(() => window.__AH_LAST_PARKED_THEFT_QA__ || null);
     const theftValid = !!theftAudit && theftAudit.removed && theftAudit.markedStolen && theftAudit.mounted==='car' && !theftAudit.staleVisible;
