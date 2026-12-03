@@ -318,3 +318,8 @@
 
 - fix: clarify stolen vehicle garage in campaign
 - Список файлов недоступен в событии push.
+
+### 2026-12-04T00:05:49+03:00 — [aeabc5910800](https://github.com/auqgesttdev/American-Hood/commit/aeabc5910800c8acd3981134f2361056be869bd2)
+
+- fix: remove legacy owned vehicle system from story mode
+- Список файлов недоступен в событии push.
