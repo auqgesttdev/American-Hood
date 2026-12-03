@@ -103,3 +103,8 @@
 
 - fix: preserve final campaign state from pause menu
 - Список файлов недоступен в событии push.
+
+### 2026-12-03T21:51:12+03:00 — [977621645f97](https://github.com/auqgesttdev/American-Hood/commit/977621645f97f4c2a4daeb4890e8a4dcf1ac1e22)
+
+- fix: throttle campaign cloud checkpoint retries
+- Список файлов недоступен в событии push.
