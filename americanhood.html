@@ -2929,7 +2929,7 @@
     cityParkedCars=[];for(var pci=0;pci<(isCoopMode?58:250);pci++){var ph=rand()<.5,pr=TRAFFIC_ROADS[Math.floor(rand()*TRAFFIC_ROADS.length)],ps=rand()<.5?-1:1,pcx=ph?rand()*WORLD_W:pr+ps*(65+rand()*25),pcy=ph?pr+ps*(65+rand()*25):rand()*WORLD_H;if((isCoopMode||pcx<=8000||pcy>=2500)&&!inAnyBuilding(pcx,pcy,52)&&!isInLake(pcx,pcy,40)){var parkedRoll=rand(),parkedType=parkedRoll<.12?'bike':parkedRoll<.25?'bicycle':'car',parkedModel=pickCarModel(rand);cityParkedCars.push({x:pcx,y:pcy,dir:ph?0:Math.PI/2,type:parkedType,modelId:parkedModel,color:CAR_MODELS[parkedModel][3]});}}
     // Прибрежный район, набережная и парк аттракционов — ориентиры одиночного города.
     if(!isCoopMode){
-      cityLandmarks=[{x:11650,y:11910,type:'pier',name:'MARINA PIER'},{x:12080,y:12620,type:'boat',name:'HARBOR BOAT'},{x:12280,y:12980,type:'boat',name:'FISHING BOAT'},{x:2850,y:11650,type:'ferris',name:'BOARDWALK'},{x:3500,y:11620,type:'court',name:'STREET COURT'},{x:4700,y:11600,type:'park',name:'RIVERSIDE PARK'},{x:10700,y:10900,type:'gas',name:'GAS STATION'},{x:8500,y:10900,type:'stadium',name:'CITY STADIUM'},{x:12600,y:9800,type:'carwash',name:'AUTO WASH'},{x:6500,y:11000,type:'market',name:'FLEA MARKET'},{x:2350,y:7600,type:'construction',name:'DOWNTOWN CONSTRUCTION'},{x:7450,y:5700,type:'parking',name:'MULTI-STOREY PARKING'},{x:13500,y:9000,type:'abandoned',name:'ABANDONED STREET'}];
+      cityLandmarks=[{x:11650,y:11910,type:'pier',name:'MARINA PIER'},{x:12080,y:12620,type:'boat',name:'HARBOR BOAT'},{x:12280,y:12980,type:'boat',name:'FISHING BOAT'},{x:2850,y:11650,type:'ferris',name:'BOARDWALK'},{x:3500,y:11620,type:'court',name:'STREET COURT'},{x:4700,y:11600,type:'park',name:'RIVERSIDE PARK'},{x:10700,y:10900,type:'gas',name:'GAS STATION'},{x:8500,y:10900,type:'stadium',name:'CITY STADIUM'},{x:12600,y:9800,type:'carwash',name:'AUTO WASH'},{x:6500,y:11000,type:'market',name:'FLEA MARKET'},{x:2350,y:7600,type:'construction',name:'DOWNTOWN CONSTRUCTION'},{x:7450,y:5700,type:'parking',name:'MULTI-STOREY PARKING'},{x:10600,y:4800,type:'estate',name:'HILLSIDE ESTATES'},{x:13500,y:9000,type:'abandoned',name:'ABANDONED STREET'}];
     }else cityLandmarks=[];
     // Транспорт не появляется на земле: только покупка в магазинах.
     vehicles = [];
@@ -4537,7 +4537,7 @@ function updateRareStreetEvents(dt){if(isCoopMode||currentScreen!=='game'||playe
     var streamLakes=worldStreamVisible('lakes');for(var ldi=0;ldi<streamLakes.length;ldi++){var lake=streamLakes[ldi];if(!inView(lake.x,lake.y,Math.max(lake.rx,lake.ry)+20))continue;ctx.save();ctx.fillStyle='#267fa8';ctx.strokeStyle='#8bd9e8';ctx.lineWidth=12;ctx.beginPath();ctx.ellipse(lake.x,lake.y,lake.rx+7,lake.ry+7,0,0,Math.PI*2);ctx.fill();ctx.stroke();ctx.fillStyle='#2388b5';ctx.beginPath();ctx.ellipse(lake.x,lake.y,lake.rx,lake.ry,0,0,Math.PI*2);ctx.fill();ctx.strokeStyle='rgba(190,240,245,.45)';ctx.lineWidth=3;for(var wr=0;wr<3;wr++){ctx.beginPath();ctx.ellipse(lake.x,lake.y,lake.rx*(.35+wr*.18),lake.ry*(.35+wr*.18),0,0,Math.PI*2);ctx.stroke();}ctx.restore();}
     var streamLandmarks=worldStreamVisible('cityLandmarks');
     for(var lmi=0;lmi<streamLandmarks.length;lmi++){
-      var lm=streamLandmarks[lmi];if(!inView(lm.x,lm.y,240))continue;ctx.save();ctx.translate(lm.x,lm.y);
+      var lm=streamLandmarks[lmi];if(!inView(lm.x,lm.y,lm.type==='estate'?620:240))continue;ctx.save();ctx.translate(lm.x,lm.y);
       if(lm.type==='pier'){ctx.fillStyle='#5b4631';ctx.fillRect(-34,-20,420,150);ctx.fillStyle='#96724b';for(var pl=0;pl<20;pl++)ctx.fillRect(-30+pl*21,-16,17,142);ctx.fillStyle='#40352b';for(var po=0;po<9;po++){ctx.fillRect(-28+po*52,-25,9,165);ctx.fillRect(-28+po*52,115,9,45);}ctx.fillStyle='#f2d48a';for(var la=0;la<4;la++){ctx.beginPath();ctx.arc(20+la*112,-2,5,0,Math.PI*2);ctx.fill();}ctx.fillStyle='#f1e3bd';ctx.font='bold 17px Arial';ctx.textAlign='center';ctx.fillText('MARINA PIER',180,-42);}
       else if(lm.type==='boat'){ctx.rotate(lm.x>12100?.28:-.18);ctx.fillStyle='#302d2b';ctx.beginPath();ctx.moveTo(-55,-13);ctx.lineTo(48,-13);ctx.lineTo(66,8);ctx.lineTo(42,25);ctx.lineTo(-42,25);ctx.closePath();ctx.fill();ctx.fillStyle='#e5e1d4';ctx.fillRect(-20,-8,40,22);ctx.fillStyle='#527b91';ctx.fillRect(-13,-5,26,12);ctx.fillStyle='#d3b16b';ctx.fillRect(-5,-28,10,20);}
       else if(lm.type==='ferris'){ctx.fillStyle='#5a5145';ctx.fillRect(-70,62,140,13);ctx.strokeStyle='#d8c49a';ctx.lineWidth=8;ctx.beginPath();ctx.moveTo(-42,62);ctx.lineTo(0,-48);ctx.lineTo(42,62);ctx.stroke();ctx.strokeStyle='#e5d7bd';ctx.lineWidth=5;ctx.beginPath();ctx.arc(0,-48,66,0,Math.PI*2);ctx.stroke();for(var sp=0;sp<12;sp++){var ang=sp*Math.PI/6;ctx.beginPath();ctx.moveTo(0,-48);ctx.lineTo(Math.cos(ang)*66,-48+Math.sin(ang)*66);ctx.stroke();ctx.fillStyle=['#cf5e58','#5e91b6','#e2bd62','#8baf82'][sp%4];ctx.fillRect(Math.cos(ang)*70-6,-48+Math.sin(ang)*70-5,12,10);}ctx.fillStyle='#f2d58a';ctx.font='bold 17px Arial';ctx.textAlign='center';ctx.fillText('BOARDWALK',0,96);}
@@ -4571,6 +4571,29 @@ function updateRareStreetEvents(dt){if(isCoopMode||currentScreen!=='game'||playe
         // Погасший фонарь и старая табличка улицы.
         ctx.fillStyle='#343a39';ctx.fillRect(520,-345,8,105);ctx.fillRect(508,-348,32,7);ctx.fillStyle='#6b756d';ctx.fillRect(486,-365,78,20);ctx.strokeStyle='#262c2b';ctx.lineWidth=2;ctx.strokeRect(486,-365,78,20);ctx.fillStyle='#c2b99f';ctx.font='bold 8px Arial';ctx.fillText('OLD MILL RD',525,-352);
         ctx.fillStyle='#d2c19b';ctx.font='bold 16px Arial';ctx.fillText('ABANDONED STREET',0,480);
+      }
+      else if(lm.type==='estate'){
+        // Декоративный богатый район: один комплекс особняка без интерьера, NPC и отдельной физики.
+        ctx.fillStyle='#496447';ctx.fillRect(-285,-220,570,440);
+        ctx.fillStyle='#78906a';ctx.fillRect(-270,-205,540,410);
+        ctx.fillStyle='#b8aa86';ctx.fillRect(-48,-205,96,410);
+        ctx.fillStyle='#d0c19a';ctx.beginPath();ctx.ellipse(0,40,172,105,0,0,Math.PI*2);ctx.fill();
+        ctx.fillStyle='#b6c4bd';ctx.beginPath();ctx.ellipse(0,40,118,68,0,0,Math.PI*2);ctx.fill();
+        ctx.fillStyle='#4b91a0';ctx.beginPath();ctx.ellipse(0,40,98,51,0,0,Math.PI*2);ctx.fill();
+        ctx.strokeStyle='#d9e4d7';ctx.lineWidth=3;ctx.stroke();
+        ctx.fillStyle='#d8d0b8';ctx.fillRect(-150,-150,300,150);
+        ctx.fillStyle='#b6a58a';ctx.fillRect(-142,-143,284,136);
+        ctx.fillStyle='#54483e';ctx.beginPath();ctx.moveTo(-166,-150);ctx.lineTo(0,-242);ctx.lineTo(166,-150);ctx.closePath();ctx.fill();
+        ctx.fillStyle='#75604b';ctx.fillRect(-28,-116,56,109);
+        ctx.fillStyle='#283c43';ctx.fillRect(-119,-118,44,35);ctx.fillRect(75,-118,44,35);
+        ctx.fillStyle='#9fc4c6';ctx.fillRect(-114,-113,34,25);ctx.fillRect(80,-113,34,25);
+        ctx.fillStyle='#c9b991';ctx.fillRect(-190,-176,380,18);
+        ctx.fillStyle='#3b4e3d';ctx.fillRect(-224,-188,24,220);ctx.fillRect(200,-188,24,220);
+        ctx.fillStyle='#d9c9a4';ctx.fillRect(-230,-196,36,24);ctx.fillRect(194,-196,36,24);
+        ctx.fillStyle='#4d5a45';for(var eh=0;eh<10;eh++){var ex=-245+(eh%5)*122,ey=eh<5? -184:166;ctx.beginPath();ctx.arc(ex,ey,17,0,Math.PI*2);ctx.fill();}
+        ctx.fillStyle='#b7c1b1';ctx.fillRect(170,76,82,62);ctx.fillStyle='#4b91a0';ctx.fillRect(177,83,68,48);
+        ctx.fillStyle='#3a423c';ctx.fillRect(-68,158,136,36);ctx.fillStyle='#d5c7a6';ctx.fillRect(-60,164,120,24);
+        ctx.fillStyle='#e7d8b5';ctx.font='bold 17px Arial';ctx.textAlign='center';ctx.fillText('HILLSIDE ESTATES',0,-258);
       }
       else if(lm.type==='parking'){ctx.fillStyle='#292f32';ctx.fillRect(-205,-150,410,300);ctx.fillStyle='#626b6d';ctx.fillRect(-190,-135,380,270);for(var level=0;level<3;level++){var ly=-112+level*82;ctx.fillStyle=['#89908d','#747e7d','#596466'][level];ctx.fillRect(-178,ly,356,65);ctx.fillStyle='#30383a';ctx.fillRect(-170,ly+49,340,9);for(var bay=0;bay<6;bay++){ctx.strokeStyle='#d9d4bb';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(-162+bay*55,ly+5);ctx.lineTo(-162+bay*55,ly+44);ctx.stroke();}for(var col=0;col<7;col++){ctx.fillStyle='#d3d0c3';ctx.fillRect(-168+col*55,ly+45,9,15);}}ctx.fillStyle='#c8b99a';ctx.beginPath();ctx.moveTo(105,-110);ctx.lineTo(178,-110);ctx.lineTo(178,92);ctx.lineTo(105,92);ctx.closePath();ctx.fill();ctx.strokeStyle='#353b3c';ctx.lineWidth=5;ctx.stroke();ctx.fillStyle='#e7d9b8';ctx.font='bold 15px Arial';ctx.textAlign='center';ctx.fillText('PARKING · LEVELS 1–3',0,-164);}
       ctx.restore();
