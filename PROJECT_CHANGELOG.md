@@ -198,3 +198,8 @@
 
 - Add distinct exterior facades and entrances to city buildings
 - Список файлов недоступен в событии push.
+
+### 2026-12-03T22:34:16+03:00 — [b92e233f9fcd](https://github.com/auqgesttdev/American-Hood/commit/b92e233f9fcdb2a777c0890843f378f1382a6143)
+
+- Remove laundromat and add GTA-style wanted escape and pay-and-spray
+- Список файлов недоступен в событии push.
