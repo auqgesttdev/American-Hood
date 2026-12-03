@@ -493,3 +493,8 @@
 
 - Add eastern county road to single-player map
 - Список файлов недоступен в событии push.
+
+### 2026-12-04T02:12:18+03:00 — [af6b293508d8](https://github.com/auqgesttdev/American-Hood/commit/af6b293508d8aa8ff5334ae83c8365c2d24ab3fc)
+
+- Add controls guide shortcut to pause menu
+- Список файлов недоступен в событии push.
