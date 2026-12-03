@@ -257,6 +257,12 @@ async function runYetiStoryScenario(add, agentState) {
       await page.waitForTimeout(120);
     };
     await act('yeti-reset');
+    await act('yeti-trigger-gating');
+    const gating = await page.evaluate(() => window.__AH_LAST_YETI_GATE_QA__ || null);
+    const gatingOk = !!gating && gating.blockedByActiveMission && gating.blockedAtEntrance && gating.triggeredDeeper;
+    add('yeti-trigger-gating','Йети запускается только в свободное время и в глубине леса',gatingOk?'pass':'fail',
+      'Активная миссия блокирует запуск: '+!!gating?.blockedByActiveMission+'; у входа не запускается: '+!!gating?.blockedAtEntrance+'; в глубине леса запускается: '+!!gating?.triggeredDeeper,gating);
+    await act('yeti-reset');
     await act('yeti-trigger');
     await clickChoice();
     await clickChoice();
