@@ -283,3 +283,8 @@
 
 - qa: archive live tester report
 - Список файлов недоступен в событии push.
+
+### 2026-12-03T23:49:45+03:00 — [aea77a76653f](https://github.com/auqgesttdev/American-Hood/commit/aea77a76653f5f35ec2216be1520719c49981f60)
+
+- ci: archive live QA report as workflow artifact
+- Список файлов недоступен в событии push.
