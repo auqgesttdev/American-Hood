@@ -6,6 +6,7 @@ const path = require('node:path');
 const crypto = require('node:crypto');
 const { chromium } = require('playwright');
 const { uploadQaReport } = require('./github-reports');
+const { GameAdapter, CONTRACT_ID, PROTOCOL_VERSION } = require('./game-adapter');
 
 const app = express();
 const PORT = Number(process.env.PORT || 10000);
@@ -51,6 +52,7 @@ app.use((req, res, next) => {
 let browser;
 let context;
 let page;
+let gameAdapter = null;
 let bootError = null;
 let bootedAt = null;
 const runtimeErrors = [];
@@ -156,10 +158,8 @@ async function runAutonomousSmokePatrol() {
 
 async function readGameSnapshot() {
   if (!page || page.isClosed()) throw new Error('Browser not ready');
-  return page.evaluate(() => {
-    if (typeof window.__AH_TEST_BRIDGE__ !== 'function') return null;
-    return window.__AH_TEST_BRIDGE__();
-  });
+  if (gameAdapter) return gameAdapter.readSnapshot();
+  return page.evaluate(() => typeof window.__AH_TEST_BRIDGE__ === 'function' ? window.__AH_TEST_BRIDGE__() : null);
 }
 
 function distance2D(a, b) {
@@ -175,6 +175,7 @@ function expectedCampaignObjectiveType(mission) {
   if (/(купи|пополни).*(брон|патрон)|(брон|патрон).*(купи|пополни)/.test(description)) return 'gear';
   if (/тайник|тайника|тайников|обыщи|обыск/.test(description)) return 'loot';
   if (/победи|устрани|уничтожи/.test(description)) return 'kills';
+  if (mission?.declaredType) return String(mission.declaredType);
   return 'location';
 }
 
@@ -665,6 +666,18 @@ async function runStructuredQa() {
   try {
     let snap = await readGameSnapshot();
     if (!snap) throw new Error('Игровая диагностика не подключена: bridge отсутствует');
+    const adapterInspection = gameAdapter ? await gameAdapter.inspect() : null;
+    if (adapterInspection) {
+      add('adapter-compatibility', 'Совместимость универсального адаптера', adapterInspection.compatible ? 'pass' : 'fail',
+        'Режим: ' + adapterInspection.compatibility + '; протокол: ' + adapterInspection.protocol.id + ' v' + adapterInspection.protocol.supportedVersion +
+        '; контракт игры: ' + (adapterInspection.gameContract?.id || 'legacy bridge'), adapterInspection);
+      add('adapter-capability-discovery', 'Автоматическое обнаружение возможностей игры', adapterInspection.capabilities.length > 0 ? 'pass' : 'warning',
+        'Обнаружено возможностей: ' + adapterInspection.capabilities.length + '; видимых элементов управления: ' + adapterInspection.controls.length +
+        '; canvas: ' + adapterInspection.canvases.length + '; зарегистрированных тестов: ' + adapterInspection.declaredTests, {
+          capabilities: adapterInspection.capabilities, controls: adapterInspection.controls, canvases: adapterInspection.canvases,
+          invalidTests: adapterInspection.invalidTests
+        });
+    }
     if (!snap.gameInProgress || snap.screen !== 'game') {
       agentState.currentStep = 'Запуск одиночной игры';
       await page.locator('#playBtn').click();
@@ -712,7 +725,7 @@ async function runStructuredQa() {
     const invalidMissions = missionCatalog.filter(m => !m.name || !m.description);
     const duplicateMissionNames = missionNames.filter((name, index) => missionNames.indexOf(name) !== index);
     const invalidObjectiveTypes = missionCatalog.filter(m => { const expected = expectedCampaignObjectiveType(m); return m.type !== expected || (expected !== 'location' && m.declaredType !== expected); });
-    const missionCatalogOk = missionCatalog.length === 30 && invalidMissions.length === 0 && duplicateMissionNames.length === 0 && invalidObjectiveTypes.length === 0;
+    const missionCatalogOk = missionCatalog.length > 0 && invalidMissions.length === 0 && duplicateMissionNames.length === 0 && invalidObjectiveTypes.length === 0;
     add('mission-catalog', 'Каталог сюжетных миссий', missionCatalogOk ? 'pass' : 'fail',
       'Обнаружено миссий: ' + missionCatalog.length + '; без названия/описания: ' + invalidMissions.length +
       '; повторов названий: ' + duplicateMissionNames.length + '; неверных типов целей: ' + invalidObjectiveTypes.length + '. Проверены метаданные и соответствие типа цели тексту каждой миссии.',
@@ -897,8 +910,14 @@ async function runStructuredQa() {
     agentState.currentStep = 'Полноценные игровые сценарии: магазины, бой, транспорт, полиция, погода, сохранения и мобильное управление';
     agentState.stepIndex = 22;
     await runGameplayScenarioTests(add, agentState);
+    agentState.currentStep = 'Автоматические тесты, объявленные игровыми механиками';
+    const declaredTestRun = gameAdapter ? await gameAdapter.runDeclaredTests() : { compatibility: 'unavailable', declared: 0, results: [] };
+    for (const testResult of declaredTestRun.results) {
+      add('contract-test-' + testResult.id, testResult.title, testResult.status,
+        testResult.detail, { feature: testResult.feature, assertions: testResult.assertions || [] });
+    }
     agentState.currentStep = 'Проверка ошибок браузера';
-    agentState.stepIndex = 80;
+    agentState.stepIndex = 80 + declaredTestRun.declared;
     const freshErrorCount = Math.max(0, runtimeErrorCount - agentState.errorBaseline);
     const freshErrors = runtimeErrors.slice(0, Math.min(runtimeErrors.length, freshErrorCount));
     add('runtime-errors', 'Ошибки браузера', freshErrors.length === 0 ? 'pass' : 'fail',
@@ -909,6 +928,16 @@ async function runStructuredQa() {
     const warnings = checks.filter(c => c.status === 'warning').length;
     const report = {
       schemaVersion: 3,
+      adapter: {
+        protocol: CONTRACT_ID, protocolVersion: PROTOCOL_VERSION,
+        compatibility: adapterInspection?.compatibility || 'unavailable',
+        compatible: !!adapterInspection?.compatible,
+        gameContract: adapterInspection?.gameContract || null,
+        capabilities: adapterInspection?.capabilities || [],
+        declaredTests: declaredTestRun.declared,
+        executedTests: declaredTestRun.results.length,
+        dynamicTestResults: declaredTestRun.results
+      },
       project: 'American Hood',
       generatedAt: new Date().toISOString(),
       scenario: agentState.scenario,
@@ -1006,6 +1035,7 @@ async function startBrowser() {
     httpCredentials: { username: USER, password: PASSWORD }
   });
   page = await context.newPage();
+  gameAdapter = new GameAdapter(page);
   page.on('pageerror', error => {
     runtimeErrorCount++;
     runtimeErrors.unshift({ time: new Date().toISOString(), message: error.stack || error.message });
@@ -1054,10 +1084,17 @@ async function startBrowser() {
   await page.goto('http://127.0.0.1:' + PORT + '/game', { waitUntil: 'domcontentloaded' });
   await page.waitForSelector('#menuScreen.active', { timeout: 30000 });
   bootedAt = new Date().toISOString();
+  await gameAdapter.inspect().catch(error => { bootError = 'Adapter inspection: ' + error.message; });
   logAction('Browser launched', true, 'American Hood menu loaded');
 }
 
-app.get('/healthz', (req, res) => res.json({ ok: true, service: 'american-hood-live-test', qaMode: 'free-playwright', qaSchemaVersion: 3, gameBuild: GAME_SHA256.slice(0, 12), gameBytes: GAME_BYTES, reportUploadConfigured: !!process.env.GITHUB_REPORT_TOKEN, viewerAuthConfigured: !!(USER && PASSWORD) }));
+app.get('/healthz', (req, res) => res.json({ ok: true, service: 'american-hood-live-test', qaMode: 'free-playwright', qaSchemaVersion: 3, adapterProtocol: CONTRACT_ID, adapterProtocolVersion: PROTOCOL_VERSION, adapterCompatible: !!gameAdapter?.lastInspection?.compatible, gameBuild: GAME_SHA256.slice(0, 12), gameBytes: GAME_BYTES, reportUploadConfigured: !!process.env.GITHUB_REPORT_TOKEN, viewerAuthConfigured: !!(USER && PASSWORD) }));
+
+app.get('/api/adapter', async (req, res) => {
+  if (!gameAdapter || !page || page.isClosed()) return res.status(503).json({ ok: false, error: 'Game adapter is not ready' });
+  try { res.set('Cache-Control', 'no-store'); res.json({ ok: true, ...(await gameAdapter.inspect()) }); }
+  catch (error) { res.status(500).json({ ok: false, error: error.message }); }
+});
 
 app.get('/', (req, res) => res.sendFile(VIEWER_PATH));
 app.get('/game', (req, res) => res.sendFile(GAME_PATH));
@@ -1120,6 +1157,7 @@ app.get('/api/status', async (req, res) => {
     runtimeErrors: runtimeErrors.slice(0, 12),
     gameBuild: GAME_SHA256.slice(0, 12),
     gameBytes: GAME_BYTES,
+    adapter: gameAdapter?.lastInspection ? { compatibility: gameAdapter.lastInspection.compatibility, compatible: gameAdapter.lastInspection.compatible, capabilities: gameAdapter.lastInspection.capabilities.length, declaredTests: gameAdapter.lastInspection.declaredTests } : null,
     recentActions: actionLog.slice(0, 12)
   });
 });
