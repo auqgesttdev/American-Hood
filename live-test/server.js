@@ -279,7 +279,7 @@ async function runGameplayScenarioTests(add, agentState) {
     await act('grant', { pistol: true, ammo: 50, hp: 100, armor: 0 });
     await act('spawn-enemy', { x: 7075, y: 7000, hp: 120 });
     await page.keyboard.press('2');
-    await page.keyboard.press('Space');
+    await page.keyboard.down('Space'); await page.waitForTimeout(180); await page.keyboard.up('Space');
     await page.waitForTimeout(500);
     const state = await snap();
     const dummy = (state.nearby?.enemies || []).find(enemy => enemy.name === 'QA Dummy');
@@ -292,7 +292,7 @@ async function runGameplayScenarioTests(add, agentState) {
     await act('teleport', { x: 7300, y: 7300, dir: 0 });
     await act('spawn-enemy', { x: 7338, y: 7300, hp: 100 });
     await page.keyboard.press('1');
-    await page.keyboard.press('Space');
+    await page.keyboard.down('Space'); await page.waitForTimeout(180); await page.keyboard.up('Space');
     await page.waitForTimeout(220);
     const state = await snap();
     const dummy = (state.nearby?.enemies || []).find(enemy => enemy.name === 'QA Dummy');
@@ -374,9 +374,9 @@ async function runGameplayScenarioTests(add, agentState) {
   await result('throwable-weapons', 'Гранаты и коктейли Молотова', async () => {
     await act('teleport', { x: 8100, y: 8100, dir: 0 });
     await act('grant', { grenades: 1, molotovs: 1, hp: 100, armor: 0 });
-    await page.keyboard.press('7'); await page.keyboard.press('Space');
+    await page.keyboard.press('7'); await page.keyboard.down('Space'); await page.waitForTimeout(140); await page.keyboard.up('Space');
     await page.waitForTimeout(650);
-    await page.keyboard.press('8'); await page.keyboard.press('Space');
+    await page.keyboard.press('8'); await page.keyboard.down('Space'); await page.waitForTimeout(140); await page.keyboard.up('Space');
     await page.waitForTimeout(180);
     const state = await snap();
     return { ok: state.inventory.grenades === 0 && state.inventory.molotovs === 0 && state.throwableCount >= 2,
