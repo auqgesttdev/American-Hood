@@ -38,3 +38,8 @@
 
 - Keep civilian talk available in all single-player sessions
 - Список файлов недоступен в событии push.
+
+### 2026-12-03T21:35:40+03:00 — [3990db17b95f](https://github.com/auqgesttdev/American-Hood/commit/3990db17b95f41f695e99774d3e56956a7e17e90)
+
+- Prevent overlap between mobile city interaction buttons
+- Список файлов недоступен в событии push.
