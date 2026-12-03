@@ -2523,12 +2523,12 @@
     }
   }
 
-  var cityLitter=[],cityStreetProps=[],cityParkedCars=[];
+  var cityLitter=[],cityStreetProps=[],cityParkedCars=[],cityLandmarks=[];
 
   // Потоковая активация постоянного мира. Исходные массивы остаются неизменными:
   // чанки только индексируют уже существующие объекты, ничего не генерируют.
   var worldStreamState={size:1200,buckets:null,loaded:Object.create(null),needed:[],visible:Object.create(null),signature:''};
-  var WORLD_STREAM_TYPES=['lakes','buildings','trees','bushes','grasses','flowers','rocks','cityLitter','cityStreetProps','cityParkedCars'];
+  var WORLD_STREAM_TYPES=['lakes','buildings','trees','bushes','grasses','flowers','rocks','cityLitter','cityStreetProps','cityParkedCars','cityLandmarks'];
   function worldStreamBucketKey(x,y,size){return Math.floor(x/size)+':'+Math.floor(y/size);}
   function rebuildWorldStream(){
     var size=worldStreamState.size,buckets=Object.create(null);
@@ -2544,7 +2544,7 @@
     }
     add('lakes',lakes);add('buildings',buildings,function(b){return{x:b.x+b.w/2,y:b.y+b.h/2};});
     add('trees',trees);add('bushes',bushes);add('grasses',grasses);add('flowers',flowers);add('rocks',rocks);
-    add('cityLitter',cityLitter);add('cityStreetProps',cityStreetProps);add('cityParkedCars',cityParkedCars);
+    add('cityLitter',cityLitter);add('cityStreetProps',cityStreetProps);add('cityParkedCars',cityParkedCars);add('cityLandmarks',cityLandmarks);
     worldStreamState.buckets=buckets;worldStreamState.loaded=Object.create(null);
     worldStreamState.needed=[];worldStreamState.visible=Object.create(null);worldStreamState.signature='';
   }
@@ -2588,15 +2588,15 @@
     var rand = mulberry32(seed);
     // Плотность объектов увеличена для карты 10000x10000 без перегруза мобильных устройств.
     lakes=[];var lakeCount=campaignActive()?0:2+Math.floor(rand()*2);for(var lgi=0;lgi<lakeCount;lgi++){var lx,ly,lrx=250+rand()*170,lry=190+rand()*140,ltries=0;do{lx=500+rand()*(WORLD_W-1000);ly=500+rand()*(WORLD_H-1000);ltries++;}while(ltries<100&&(Math.hypot(lx-SPAWN_X,ly-SPAWN_Y)<900||shops.some(function(sh){return Math.hypot(lx-sh.x,ly-sh.y)<650;})||lakes.some(function(old){return Math.hypot(lx-old.x,ly-old.y)<Math.max(lrx,lry)+Math.max(old.rx,old.ry)+450;})));if(ltries<100)lakes.push({x:lx,y:ly,rx:lrx,ry:lry,seed:Math.floor(rand()*10000)});}
-    var nBuildings = campaignActive()?205+Math.floor(rand()*21):(isCoopMode?178+Math.floor(rand()*19):165+Math.floor(rand()*21));
+    var nBuildings = campaignActive()?560+Math.floor(rand()*41):(isCoopMode?178+Math.floor(rand()*19):165+Math.floor(rand()*21));
     var nTrees = campaignActive()?190+Math.floor(rand()*21):(isCoopMode?175+Math.floor(rand()*19):165+Math.floor(rand()*21));
     var nBushes = campaignActive()?100+Math.floor(rand()*15):(isCoopMode?112+Math.floor(rand()*13):96+Math.floor(rand()*13));
-    var nGrasses = campaignActive()?390+Math.floor(rand()*71):(isCoopMode?650+Math.floor(rand()*101):430+Math.floor(rand()*71));
-    var nFlowers = campaignActive()?100+Math.floor(rand()*21):(isCoopMode?150+Math.floor(rand()*31):115+Math.floor(rand()*26));
+    var nGrasses = campaignActive()?0:(isCoopMode?650+Math.floor(rand()*101):430+Math.floor(rand()*71));
+    var nFlowers = campaignActive()?0:(isCoopMode?150+Math.floor(rand()*31):115+Math.floor(rand()*26));
     var nRocks = campaignActive()?40+Math.floor(rand()*9):(isCoopMode?55+Math.floor(rand()*11):42+Math.floor(rand()*9));
     var nChests = 0; // Старые сундуки отключены до появления новой системы наград.
     var nMedkits = 16 + Math.floor(rand() * 5);
-    var nEnemies = campaignActive()?18+Math.floor(rand()*5):(isCoopMode?28+Math.floor(rand()*7):24+Math.floor(rand()*5));
+    var nEnemies = campaignActive()?28+Math.floor(rand()*5):(isCoopMode?28+Math.floor(rand()*7):24+Math.floor(rand()*5));
 
     var nickPool = ENEMY_NICKS.slice();
     for (var i = nickPool.length - 1; i > 0; i--) {
@@ -2622,7 +2622,26 @@
       buildings.push({ x:bx, y:by, w:bw, h:bh,
         color: ['#b84a3a','#a87a3a','#77715f','#8c8f76'][Math.floor(rand()*4)],
         roof: ['#7a2a1a','#6a4a1a','#55584b','#4f5d4c'][Math.floor(rand()*4)], searchedUntil:0,
-        interiorStyle:Math.floor(rand()*6),interiorSeed:Math.floor(rand()*9999),lootCrates:[{x:bx+bw*.24,y:by+bh*.34,looted:false,respawnAt:0},{x:bx+bw*.73,y:by+bh*.64,looted:false,respawnAt:0}] });
+        buildingType:['house','duplex','store','apartment','warehouse','motel','office'][Math.floor(rand()*7)],floorCount:1+Math.floor(rand()*3),interiorStyle:Math.floor(rand()*10),interiorSeed:Math.floor(rand()*9999),lootCrates:[{x:bx+bw*.24,y:by+bh*.34,looted:false,respawnAt:0},{x:bx+bw*.73,y:by+bh*.64,looted:false,respawnAt:0}] });
+    }
+    // Дополнительная квартальная застройка: здания стоят рядами внутри кварталов.
+    if(campaignActive()){
+      var districtWalls=['#b66f55','#8d7864','#9d9b8b','#6f7880','#b18a62','#7d6258'];
+      for(var bxRoad=0;bxRoad<TRAFFIC_ROADS.length-1;bxRoad++)for(var byRoad=0;byRoad<TRAFFIC_ROADS.length-1;byRoad++){
+        var blockLeft=TRAFFIC_ROADS[bxRoad]+145,blockRight=TRAFFIC_ROADS[bxRoad+1]-145,blockTop=TRAFFIC_ROADS[byRoad]+145,blockBottom=TRAFFIC_ROADS[byRoad+1]-145;
+        if(blockRight-blockLeft<450||blockBottom-blockTop<450)continue;
+        for(var blockRow=0;blockRow<3;blockRow++)for(var blockCol=0;blockCol<3;blockCol++){
+          var cellW=(blockRight-blockLeft)/3,cellH=(blockBottom-blockTop)/3,cellX=blockLeft+blockCol*cellW,cellY=blockTop+blockRow*cellH;
+          var bw2=145+rand()*65,bh2=125+rand()*65,bx2=cellX+(cellW-bw2)*(.25+rand()*.5),by2=cellY+(cellH-bh2)*(.25+rand()*.5),cx2=bx2+bw2/2,cy2=by2+bh2/2;
+          if(cx2>8150&&cy2<2450)continue;
+          if(Math.hypot(cx2-SPAWN_X,cy2-SPAWN_Y)<420||isInLake(cx2,cy2,Math.max(bw2,bh2)))continue;
+          if(shops.some(function(sh){return Math.hypot(cx2-sh.x,cy2-sh.y)<300;}))continue;
+          var overlaps=false;for(var oi=0;oi<buildings.length;oi++){var ob=buildings[oi];if(bx2<ob.x+ob.w+38&&bx2+bw2+38>ob.x&&by2<ob.y+ob.h+38&&by2+bh2+38>ob.y){overlaps=true;break;}}
+          if(overlaps)continue;
+          var bt=blockRow===0?'store':blockRow===2?'house':['duplex','apartment','warehouse'][Math.floor(rand()*3)];
+          buildings.push({x:bx2,y:by2,w:bw2,h:bh2,color:districtWalls[Math.floor(rand()*districtWalls.length)],roof:['#514943','#66564a','#42494d','#78614d'][Math.floor(rand()*4)],searchedUntil:0,buildingType:bt,floorCount:bt==='apartment'?2+Math.floor(rand()*3):1+Math.floor(rand()*2),interiorStyle:Math.floor(rand()*10),interiorSeed:Math.floor(rand()*9999),lootCrates:[{x:bx2+bw2*.28,y:by2+bh2*.35,looted:false,respawnAt:0},{x:bx2+bw2*.72,y:by2+bh2*.68,looted:false,respawnAt:0}]});
+        }
+      }
     }
     buildings.push({x:5070,y:4780,w:200,h:180,color:'#b78a55',roof:'#63442f',searchedUntil:0,interiorStyle:2,interiorSeed:417,isPlayerHome:true,lootCrates:[]});
     buildings.push({x:2280,y:2200,w:240,h:190,color:'#e2e5df',roof:'#8ea5a5',searchedUntil:0,interiorStyle:5,interiorSeed:6101,isFacility:'hospital',lootCrates:[]});
@@ -2738,7 +2757,7 @@
     // Мелкая городская среда: мусор, коробки, банки и обломки у тротуаров.
     cityLitter=[];
     var litterKinds=['can','paper','bag','box','bottle','debris'];
-    var litterTarget=campaignActive()?150:(isCoopMode?220:190);
+    var litterTarget=campaignActive()?850:(isCoopMode?220:190);
     for(var cli=0;cli<litterTarget;cli++){
       var lx=0,ly=0,lt=0;
       do{
@@ -2752,9 +2771,14 @@
     }
     // Уличная мебель и городские мелочи размещаются вдоль дорог, но вне зданий.
     cityStreetProps=[];var propKinds=['lamp','bench','bin','hydrant','sign'];
-    for(var spi=0;spi<(campaignActive()?380:(isCoopMode?250:225));spi++){var horizontalProp=rand()<.5,road=TRAFFIC_ROADS[Math.floor(rand()*TRAFFIC_ROADS.length)],side=rand()<.5?-1:1,px=horizontalProp?rand()*WORLD_W:road+side*(105+rand()*65),py=horizontalProp?road+side*(105+rand()*65):rand()*WORLD_H;if((isCoopMode||px<=8000||py>=2500)&&!inAnyBuilding(px,py,42)&&!isInLake(px,py,35))cityStreetProps.push({x:px,y:py,type:propKinds[Math.floor(rand()*propKinds.length)],rot:horizontalProp?0:Math.PI/2});}
+    for(var spi=0;spi<(campaignActive()?1050:(isCoopMode?250:225));spi++){var horizontalProp=rand()<.5,road=TRAFFIC_ROADS[Math.floor(rand()*TRAFFIC_ROADS.length)],side=rand()<.5?-1:1,px=horizontalProp?rand()*WORLD_W:road+side*(105+rand()*65),py=horizontalProp?road+side*(105+rand()*65):rand()*WORLD_H;if((isCoopMode||px<=8000||py>=2500)&&!inAnyBuilding(px,py,42)&&!isInLake(px,py,35))cityStreetProps.push({x:px,y:py,type:propKinds[Math.floor(rand()*propKinds.length)],rot:horizontalProp?0:Math.PI/2});}
     // Припаркованные автомобили на обочинах — декоративные, не заменяют транспорт игрока.
-    cityParkedCars=[];for(var pci=0;pci<(campaignActive()?78:(isCoopMode?58:54));pci++){var ph=rand()<.5,pr=TRAFFIC_ROADS[Math.floor(rand()*TRAFFIC_ROADS.length)],ps=rand()<.5?-1:1,pcx=ph?rand()*WORLD_W:pr+ps*(65+rand()*25),pcy=ph?pr+ps*(65+rand()*25):rand()*WORLD_H;if((isCoopMode||pcx<=8000||pcy>=2500)&&!inAnyBuilding(pcx,pcy,52)&&!isInLake(pcx,pcy,40)){var parkedRoll=rand(),parkedType=parkedRoll<.12?'bike':parkedRoll<.25?'bicycle':'car',parkedModel=pickCarModel(rand);cityParkedCars.push({x:pcx,y:pcy,dir:ph?0:Math.PI/2,type:parkedType,modelId:parkedModel,color:CAR_MODELS[parkedModel][3]});}}
+    cityParkedCars=[];for(var pci=0;pci<(campaignActive()?220:(isCoopMode?58:54));pci++){var ph=rand()<.5,pr=TRAFFIC_ROADS[Math.floor(rand()*TRAFFIC_ROADS.length)],ps=rand()<.5?-1:1,pcx=ph?rand()*WORLD_W:pr+ps*(65+rand()*25),pcy=ph?pr+ps*(65+rand()*25):rand()*WORLD_H;if((isCoopMode||pcx<=8000||pcy>=2500)&&!inAnyBuilding(pcx,pcy,52)&&!isInLake(pcx,pcy,40)){var parkedRoll=rand(),parkedType=parkedRoll<.12?'bike':parkedRoll<.25?'bicycle':'car',parkedModel=pickCarModel(rand);cityParkedCars.push({x:pcx,y:pcy,dir:ph?0:Math.PI/2,type:parkedType,modelId:parkedModel,color:CAR_MODELS[parkedModel][3]});}}
+    // Прибрежный район, набережная и парк аттракционов — ориентиры одиночного города.
+    if(campaignActive()){
+      lakes.push({x:11900,y:12850,rx:2050,ry:1320,seed:9137,coast:true});
+      cityLandmarks=[{x:11650,y:11910,type:'pier',name:'MARINA PIER'},{x:12080,y:12620,type:'boat',name:'HARBOR BOAT'},{x:12280,y:12980,type:'boat',name:'FISHING BOAT'},{x:2850,y:11650,type:'ferris',name:'BOARDWALK'},{x:3500,y:11620,type:'court',name:'STREET COURT'},{x:4700,y:11600,type:'park',name:'RIVERSIDE PARK'},{x:10700,y:10900,type:'gas',name:'GAS STATION'},{x:8500,y:10900,type:'stadium',name:'CITY STADIUM'},{x:12600,y:9800,type:'carwash',name:'AUTO WASH'},{x:6500,y:11000,type:'market',name:'FLEA MARKET'}];
+    }else cityLandmarks=[];
     // Транспорт не появляется на земле: только покупка в магазинах.
     vehicles = [];
     playerWalls = [];
@@ -2765,7 +2789,7 @@
     var defs=[{id:'red',x:650,y:2700,w:3300,h:3000},{id:'blue',x:4650,y:2700,w:3300,h:3300},{id:'yellow',x:8750,y:2800,w:3600,h:3000}];
     var saved=null;try{saved=JSON.parse(localStorage.getItem('ahSingleGangTerritories')||'null');}catch(e){}
     defs.forEach(function(d,i){var old=Array.isArray(saved)?saved.find(function(v){return v.id===d.id;}):null;gangTerritories.push({id:d.id,x:d.x,y:d.y,w:d.w,h:d.h,ownerId:old&&GANGS.some(function(g){return g.id===old.ownerId;})?old.ownerId:d.id,capturePoints:0});});
-    gangTerritories.forEach(function(t){for(var n=0;n<3;n++){var x=t.x+150+Math.random()*(t.w-300),y=t.y+150+Math.random()*(t.h-300),tries=0;while(tries++<60&&(collidesWithBuilding(x,y,25)||isInLake(x,y,25)||x>8100&&y<2500)){x=t.x+150+Math.random()*(t.w-300);y=t.y+150+Math.random()*(t.h-300);}if(tries<60)gangNPCs.push({id:t.id+'-'+n,gangId:t.id,territoryId:t.id,x:x,y:y,homeX:x,homeY:y,r:13,hp:45,dir:Math.random()*Math.PI*2,moving:false,moveTimer:Math.random()*3,shootTimer:Date.now()+Math.random()*1500,respawnAt:0,isLeader:n===0,aggro:false});}});
+    gangTerritories.forEach(function(t){for(var n=0;n<7;n++){var x=t.x+150+Math.random()*(t.w-300),y=t.y+150+Math.random()*(t.h-300),tries=0;while(tries++<60&&(collidesWithBuilding(x,y,25)||isInLake(x,y,25)||x>8100&&y<2500)){x=t.x+150+Math.random()*(t.w-300);y=t.y+150+Math.random()*(t.h-300);}if(tries<60)gangNPCs.push({id:t.id+'-'+n,gangId:t.id,territoryId:t.id,x:x,y:y,homeX:x,homeY:y,r:13,hp:45,dir:Math.random()*Math.PI*2,moving:false,moveTimer:Math.random()*3,shootTimer:Date.now()+Math.random()*1500,respawnAt:0,isLeader:n===0,aggro:false});}});
   }
   function saveGangTerritories(){try{localStorage.setItem('ahSingleGangTerritories',JSON.stringify(gangTerritories.map(function(t){return {id:t.id,ownerId:t.ownerId};})));}catch(e){}}
   // Мирные жители Лас-Вегаса: только одиночный режим, без боевой механики.
@@ -2786,7 +2810,7 @@
       {body:'#c99573',accent:'#59764b',pants:'#3c3b32',hairColor:'#3c2b22',hairStyle:'long',hat:'panama',accessory:'earring'}
     ];
     var attempts=0;
-    while(civilianNPCs.length<48&&attempts<2200){
+    while(civilianNPCs.length<88&&attempts<4200){
       attempts++;var crowdAngle=Math.random()*Math.PI*2,crowdRadius=320+Math.random()*1050,x=Math.max(250,Math.min(WORLD_W-250,player.x+Math.cos(crowdAngle)*crowdRadius)),y=Math.max(250,Math.min(WORLD_H-250,player.y+Math.sin(crowdAngle)*crowdRadius));
       if((x>8000&&y<2500)||collidesWithBuilding(x,y,34)||isInLake(x,y,34)||Math.hypot(x-SPAWN_X,y-SPAWN_Y)<380)continue;
       var nearRoad=TRAFFIC_ROADS.some(function(v){return Math.abs(x-v)<180||Math.abs(y-v)<180;});
@@ -2874,7 +2898,7 @@
     }
     cityVenueButton.style.display=v&&!streetEventBusy?'block':'none';if(v)cityVenueButton.textContent=v.icon+' '+v.name;
   }
-  var cityFavorJob=null,cityLifeClock=42,cityLifeActors=[],cityVendors=[{x:2860,y:3820,name:'Хот-доги у Мэри',food:'hotdog'},{x:6280,y:8160,name:'Кофейная тележка',food:'water'},{x:8420,y:2860,name:'Уличная еда',food:'burger'},{x:4260,y:6180,name:'Тако-ван',food:'pizza'}],cityVendorButton=null;
+  var cityFavorJob=null,cityLifeClock=42,cityLifeActors=[],cityVendors=[{x:2860,y:3820,name:'Хот-доги у Мэри',food:'hotdog'},{x:6280,y:8160,name:'Кофейная тележка',food:'water'},{x:8420,y:2860,name:'Уличная еда',food:'burger'},{x:4260,y:6180,name:'Тако-ван',food:'pizza'},{x:2200,y:6500,name:'TACO TRUCK',food:'pizza'},{x:5200,y:3100,name:'COFFEE STOP',food:'water'},{x:7600,y:8900,name:'HOT DOG CART',food:'hotdog'},{x:9800,y:6200,name:'BURGER VAN',food:'burger'},{x:11400,y:8300,name:'STREET TACOS',food:'pizza'},{x:3200,y:9800,name:'JUICE CART',food:'water'},{x:9200,y:10800,name:'BOARDWALK SNACKS',food:'hotdog'},{x:12700,y:11200,name:'PIER FOOD',food:'burger'}],cityVendorButton=null;
 function nearestCityVendor(){var b=null,bd=85;for(var i=0;i<cityVendors.length;i++){var d=Math.hypot(cityVendors[i].x-player.x,cityVendors[i].y-player.y);if(d<bd){bd=d;b=cityVendors[i];}}return b;}
 function interactCityVendor(){var v=nearestCityVendor();if(!v||streetEventBusy)return;var cost={water:2,hotdog:5,burger:8,pizza:12}[v.food]||5;showStreetEvent(v.name,'Свежая еда! Что-нибудь возьмёшь?',[{label:'Купить за $'+cost,primary:true,action:function(){campaignBuyFood(v.food);}},{label:'Уйти',action:function(){}}]);}
 function updateCityLife(dt){
