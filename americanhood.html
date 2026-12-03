@@ -3026,7 +3026,8 @@ function updateCivilianTalkButton(){
       (gameContainer||document.body).appendChild(civilianTalkButton);
     }
     var venueVisible=!!(cityVenueButton&&cityVenueButton.style.display!=='none');
-    civilianTalkButton.style.bottom=venueVisible?'330px':'270px';
+    var vendorVisible=!!(cityVendorButton&&cityVendorButton.style.display!=='none');
+    civilianTalkButton.style.bottom=vendorVisible?'386px':(venueVisible?'330px':'270px');
     civilianTalkButton.style.display=c&&!streetEventBusy?'block':'none';
     if(c)civilianTalkButton.textContent='💬 ПОГОВОРИТЬ · '+String(c.name||'Житель').slice(0,16);
   }
