@@ -5265,7 +5265,7 @@ function updateRareStreetEvents(dt){if(isCoopMode||currentScreen!=='game'||playe
         shops: (Array.isArray(shops)?shops:[]).map(function(s){return{id:s.id||'',name:s.name||'',x:Math.round(s.x),y:Math.round(s.y)};}),
         nearby: {civilians:nearby(civilianNPCs,8),gangs:nearby(gangNPCs,6),enemies:nearby(enemies,8),traffic:nearby(trafficCars,8)},
         visibleUi: Array.from(document.querySelectorAll('button')).filter(function(b){var r=b.getBoundingClientRect(),s=getComputedStyle(b);return r.width>0&&r.height>0&&s.display!=='none'&&s.visibility!=='hidden';}).slice(0,24).map(function(b){return String(b.innerText||b.getAttribute('aria-label')||'').trim().replace(/\s+/g,' ').slice(0,70);}).filter(Boolean),
-        city: { streetProps: count(cityStreetProps), litter: count(cityLitter), parkedCars: count(cityParkedCars) },
+        city: { buildings:count(buildings),streetProps: count(cityStreetProps), litter: count(cityLitter), parkedCars: count(cityParkedCars),vendingMachines:count(vendingMachines),forestVendingMachines:vendingMachines.filter(function(v){return v.x>8200&&v.y<2350;}).length },
         wanted: { level: wantedLevel, arrestProgress: Math.round(arrestProgress * 10) / 10 },
         coop: !!isCoopMode,
         player: {
@@ -5433,10 +5433,10 @@ function updateRareStreetEvents(dt){if(isCoopMode||currentScreen!=='game'||playe
           }
         }
         if(!qaTarget)throw new Error('No available house loot crate');
-        player.x=qaTarget.crate.x;player.y=qaTarget.crate.y;
+        player.x=qaTarget.crate.x;player.y=qaTarget.crate.y;var qaWoodBefore=inventory.wood;
         lootHouseCrate(qaTarget);
         if(campaignActive()){singleCampaignData=singleCampaignData||{version:1,progress:{}};singleCampaignData.lootCount=Number(singleCampaignData.lootCount||0)+1;}
-        window.__AH_LAST_LOOT_QA__={buildingIndex:qaTarget.buildingIndex,crateIndex:qaTarget.crateIndex,looted:!!qaTarget.crate.looted,lootCount:Number(singleCampaignData&&singleCampaignData.lootCount||0)};
+        window.__AH_LAST_LOOT_QA__={buildingIndex:qaTarget.buildingIndex,crateIndex:qaTarget.crateIndex,looted:!!qaTarget.crate.looted,lootCount:Number(singleCampaignData&&singleCampaignData.lootCount||0),woodDelta:inventory.wood-qaWoodBefore};
         markDirty();writeSave();refreshInventoryUI();
       } else if (action === 'start-fishing') {
         if(!lakes.length){var qaLakeFixture={x:Math.min(WORLD_W-800,Math.max(800,player.x+315)),y:Math.min(WORLD_H-800,Math.max(800,player.y)),rx:300,ry:250,seed:771,__ahQaFixture:true};lakes.push(qaLakeFixture);}
