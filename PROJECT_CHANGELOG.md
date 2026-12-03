@@ -213,3 +213,8 @@
 
 - Make pay-and-spray visibly repaint the player's car
 - Список файлов недоступен в событии push.
+
+### 2026-12-03T22:38:44+03:00 — [766c36ecd23b](https://github.com/auqgesttdev/American-Hood/commit/766c36ecd23b6afbffabbd984f853bf6a236bd5d)
+
+- Let wanted timer progress whenever police lose sight
+- Список файлов недоступен в событии push.
