@@ -28,3 +28,8 @@
 
 - docs: add sync command to handoff instructions
 - Список файлов недоступен в событии push.
+
+### 2026-12-03T21:34:52+03:00 — [2599608a49cd](https://github.com/auqgesttdev/American-Hood/commit/2599608a49cdb4067abaf80e865808e49f462eec)
+
+- Add mobile interaction button for civilian conversations
+- Список файлов недоступен в событии push.
