@@ -121,6 +121,24 @@ jobs:
           code=$(curl -sS -u ci-viewer:ci-only-test-password-0123456789 -H 'Content-Type: application/json' -d '{}' -o /tmp/ah-vision-disabled.json -w '%{http_code}' http://127.0.0.1:10000/api/agent/vision/run)
           test "$code" = "410"
           grep -q 'Платный визуальный API отключён' /tmp/ah-vision-disabled.json
+      - name: Verify deployed Render service matches this commit
+        run: |
+          expected_build=$(sha256sum americanhood.html | awk '{print substr($1,1,12)}')
+          ready=0
+          for i in $(seq 1 48); do
+            code=$(curl -sS --max-time 10 -o /tmp/ah-render-health.json -w '%{http_code}' https://american-hood-live-test.onrender.com/healthz || true)
+            if [ "$code" = "200" ] && jq -e --arg build "$expected_build" '.ok == true and .gameBuild == $build and .qaMode == "free-playwright" and .qaSchemaVersion == 3' /tmp/ah-render-health.json >/dev/null; then
+              ready=1
+              break
+            fi
+            sleep 5
+          done
+          if [ "$ready" -ne 1 ]; then
+            echo "Render did not report the expected game build $expected_build"
+            cat /tmp/ah-render-health.json || true
+            exit 1
+          fi
+          cat /tmp/ah-render-health.json
       - name: Print service logs on failure
         if: failure()
         run: docker logs ah-live-test
