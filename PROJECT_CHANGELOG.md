@@ -153,3 +153,8 @@
 
 - Make wanted level increase on kills, add police HP and shooting combat
 - Список файлов недоступен в событии push.
+
+### 2026-12-03T22:13:09+03:00 — [dd8e9856d37a](https://github.com/auqgesttdev/American-Hood/commit/dd8e9856d37aa4f2e79b998fa897088954cb19a3)
+
+- Refresh HUD pill visuals with modern dark glass styling
+- Список файлов недоступен в событии push.
