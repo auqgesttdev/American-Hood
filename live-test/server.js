@@ -326,21 +326,64 @@ async function runGameplayScenarioTests(add, agentState) {
     });
     await page.locator('#mobileVehicle').click();
     const retrieved = await snap();
+    await page.locator('#mobileVehicle').click();
     return { ok: mounted.inventory.mounted === 'car' && stored > 0 && retrieved.inventory.mounted === 'car',
       detail: 'Угон: ' + mounted.inventory.mounted + '; движение: ' +
         Math.round(Math.hypot(moving.player.x-mounted.player.x,moving.player.y-mounted.player.y)) +
         '; машин в гараже: ' + stored + '; выдача из гаража: ' + retrieved.inventory.mounted,
       mounted: mounted.inventory, moving: moving.player, garageCount: stored, retrieved: retrieved.inventory };
   });
-  await result('police-pursuit', 'Розыск и появление полиции', async () => {
+  await result('civilian-assault-response', 'Реакция гражданского на нападение и розыск', async () => {
+    await act('clear-fixtures', {});
+    await act('prepare-civilian', {});
+    const prepared = await page.evaluate(() => window.__AH_LAST_CIVILIAN_QA__ || null);
+    await page.keyboard.press('1');
+    await page.keyboard.down('Space'); await page.waitForTimeout(180); await page.keyboard.up('Space');
+    await page.waitForTimeout(250);
+    const state = await snap();
+    const civilian = (state.nearby?.civilians || []).find(c => c.name === prepared?.name);
+    return { ok: state.wanted.level >= 1 && !!civilian && civilian.hp < 75,
+      detail: 'Розыск после удара: ' + state.wanted.level + '; HP гражданского: ' + (civilian?.hp ?? 'не найден'),
+      prepared, civilian: civilian || null, wanted: state.wanted };
+  });
+  await result('gang-aggro', 'Агрессия банды после нападения', async () => {
+    await act('clear-fixtures', {});
+    await act('prepare-gang', {});
+    const prepared = await page.evaluate(() => window.__AH_LAST_GANG_QA__ || null);
+    await page.keyboard.press('1');
+    await page.keyboard.down('Space'); await page.waitForTimeout(180); await page.keyboard.up('Space');
+    await page.waitForTimeout(220);
+    const state = await snap();
+    const gang = (state.nearby?.gangs || []).find(g => g.name === prepared?.name);
+    return { ok: !!gang && gang.aggro === true && gang.hp < 100,
+      detail: 'Боец: ' + (gang?.name || 'не найден') + '; агрессия: ' + !!gang?.aggro + '; HP: ' + (gang?.hp ?? 'н/д'),
+      prepared, gang: gang || null };
+  });
+  await result('police-pursuit', 'Розыск и преследование полицией', async () => {
     await act('clear-fixtures', {});
     await act('teleport', { x: 7600, y: 7600 });
     await act('set-wanted', { level: 1 });
-    await page.waitForTimeout(1700);
+    await page.waitForTimeout(300);
+    const first = await snap();
+    await page.waitForTimeout(900);
+    const second = await snap();
+    const p1 = first.police?.[0], p2 = second.police?.[0];
+    const d1 = p1 ? Math.hypot(p1.x-first.player.x,p1.y-first.player.y) : Infinity;
+    const d2 = p2 ? Math.hypot(p2.x-second.player.x,p2.y-second.player.y) : Infinity;
+    return { ok: first.wanted.level === 1 && Number(first.counts?.policeUnits) > 0 && d2 < d1,
+      detail: 'Розыск: ' + second.wanted.level + '; полиция: ' + (second.counts?.policeUnits ?? 'н/д') +
+        '; расстояние до игрока: ' + Math.round(d1) + ' → ' + Math.round(d2),
+      firstDistance:d1,secondDistance:d2,first:first.police,second:second.police };
+  });
+  await result('police-arrest', 'Задержание и штраф в полицейском участке', async () => {
+    await act('grant', { coins:500, hp:100, armor:0 });
+    await act('force-arrest', {});
+    const arrest = await page.evaluate(() => window.__AH_LAST_ARREST_QA__ || null);
     const state = await snap();
-    return { ok: state.wanted.level === 1 && Number(state.counts?.policeUnits) > 0,
-      detail: 'Уровень розыска: ' + state.wanted.level + '; полицейских: ' + (state.counts?.policeUnits ?? 'н/д'),
-      wanted: state.wanted, police: state.counts?.policeUnits };
+    return { ok: !!arrest && arrest.wanted === 0 && arrest.coinsAfter < arrest.coinsBefore && state.player.hp === state.player.maxHp,
+      detail: 'Розыск после задержания: ' + arrest?.wanted + '; штраф: ' +
+        ((arrest?.coinsBefore||0)-(arrest?.coinsAfter||0)) + '; HP: ' + state.player.hp,
+      arrest, player:state.player, save:state.save };
   });
   await result('weather-switch', 'Переключение погодных состояний', async () => {
     await act('set-weather', { weather: 'rain' });
