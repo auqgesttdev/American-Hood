@@ -391,7 +391,7 @@ async function runGameplayScenarioTests(add, agentState) {
     });
     await tapVehicle();
     const retrieved = await snap();
-    await page.locator('#mobileVehicle').click();
+    await tapVehicle();
     const carDistance = Math.hypot(moving.player.x-mounted.player.x,moving.player.y-mounted.player.y);
     const otherTypes = [];
     for (const [type,x] of [['bike',7600],['bicycle',7900]]) {
@@ -403,7 +403,7 @@ async function runGameplayScenarioTests(add, agentState) {
       await page.keyboard.down('w'); await agentWait(350); await page.keyboard.up('w');
       const movingType = await snap();
       const distance = Math.hypot(movingType.player.x-mountedType.player.x,movingType.player.y-mountedType.player.y);
-      await page.locator('#mobileVehicle').click();
+      await tapVehicle();
       otherTypes.push({ type, mounted:mountedType.inventory.mounted, distance });
     }
     const allTypesOk = otherTypes.length===2 && otherTypes.every(v=>v.mounted===v.type&&v.distance>1);
