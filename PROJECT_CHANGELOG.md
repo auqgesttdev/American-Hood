@@ -173,3 +173,8 @@
 
 - Add visible police units and health bars to HUD
 - Список файлов недоступен в событии push.
+
+### 2026-12-03T22:23:20+03:00 — [b51e3eab418c](https://github.com/auqgesttdev/American-Hood/commit/b51e3eab418c68a1e8eec0f0052697d21f90e392)
+
+- Avoid duplicate police rendering in HUD
+- Список файлов недоступен в событии push.
