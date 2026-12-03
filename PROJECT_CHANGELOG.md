@@ -233,3 +233,8 @@
 
 - test: stabilize civilian kill and mission objective QA
 - Список файлов недоступен в событии push.
+
+### 2026-12-03T22:50:53+03:00 — [65eaa444c2a1](https://github.com/auqgesttdev/American-Hood/commit/65eaa444c2a1adc068133595fc9b7d56d7f50a3a)
+
+- test: fix civilian QA page scope reference
+- Список файлов недоступен в событии push.
