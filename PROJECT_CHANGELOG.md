@@ -78,3 +78,8 @@
 
 - feat: make single-player city feel more active
 - Список файлов недоступен в событии push.
+
+### 2026-12-03T21:47:06+03:00 — [a7d664ede7e8](https://github.com/auqgesttdev/American-Hood/commit/a7d664ede7e8816af18cf17364ff413b2ad9bdaf)
+
+- fix: checkpoint campaign when leaving game or closing page
+- Список файлов недоступен в событии push.
