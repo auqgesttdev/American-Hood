@@ -308,3 +308,8 @@
 
 - fix: restore owned vehicles from local save
 - Список файлов недоступен в событии push.
+
+### 2026-12-04T00:02:42+03:00 — [6dae055097c1](https://github.com/auqgesttdev/American-Hood/commit/6dae055097c1c9e99e4337d8c896268d55f3c0e1)
+
+- fix: keep purchased vehicles out of single campaign
+- Список файлов недоступен в событии push.
