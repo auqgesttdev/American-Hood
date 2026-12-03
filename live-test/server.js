@@ -421,10 +421,10 @@ async function runGameplayScenarioTests(add, agentState) {
     await page.keyboard.down('Space'); await page.waitForTimeout(180); await page.keyboard.up('Space');
     await page.waitForTimeout(250);
     const state = await snap();
-    const civilian = (state.nearby?.civilians || []).find(c => c.name === prepared?.name);
+    const civilian = await page.evaluate(() => { const c=window.__AH_QA_CIVILIAN_TARGET__; return c?{hp:c.hp,panic:c.panic,dead:c.dead}:null; });
     return { ok: state.wanted.level >= 1 && !!civilian && civilian.hp < 75,
       detail: 'Розыск после удара: ' + state.wanted.level + '; HP гражданского: ' + (civilian?.hp ?? 'не найден'),
-      prepared, civilian: civilian || null, wanted: state.wanted };
+      prepared, civilian, wanted: state.wanted };
   });
   await result('gang-aggro', 'Агрессия банды после нападения', async () => {
     await act('clear-fixtures', {});
@@ -433,10 +433,10 @@ async function runGameplayScenarioTests(add, agentState) {
     await page.keyboard.down('Space'); await page.waitForTimeout(180); await page.keyboard.up('Space');
     await page.waitForTimeout(220);
     const state = await snap();
-    const gang = (state.nearby?.gangs || []).find(g => Math.hypot(g.x-prepared.x,g.y-prepared.y) < 90);
+    const gang = await page.evaluate(() => { const g=window.__AH_QA_GANG_TARGET__; return g?{hp:g.hp,aggro:g.aggro,respawnAt:g.respawnAt}:null; });
     return { ok: !!gang && gang.aggro === true && gang.hp < 100,
-      detail: 'Боец: ' + (gang?.name || 'не найден') + '; агрессия: ' + !!gang?.aggro + '; HP: ' + (gang?.hp ?? 'н/д'),
-      prepared, gang: gang || null };
+      detail: 'Боец банды: агрессия ' + !!gang?.aggro + '; HP: ' + (gang?.hp ?? 'н/д'),
+      prepared, gang };
   });
   await result('police-pursuit', 'Розыск и преследование полицией', async () => {
     await act('clear-fixtures', {});
