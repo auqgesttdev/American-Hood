@@ -2676,6 +2676,37 @@
     buildings.push({x:5170,y:4780,w:200,h:180,color:'#b78a55',roof:'#63442f',searchedUntil:0,interiorStyle:2,interiorSeed:417,isPlayerHome:true,lootCrates:[]});
     buildings.push({x:2280,y:2200,w:240,h:190,color:'#e2e5df',roof:'#8ea5a5',searchedUntil:0,interiorStyle:5,interiorSeed:6101,isFacility:'hospital',lootCrates:[]});
     buildings.push({x:8860,y:8860,w:270,h:200,color:'#aeb9c4',roof:'#435a70',searchedUntil:0,interiorStyle:3,interiorSeed:6102,isFacility:'police',lootCrates:[]});
+    // Финальная проверка всей застройки: защищённые сюжетные здания сохраняются,
+    // обычные дома не могут оказаться на дорогах, в лесной зоне или внутри друг друга.
+    (function validateGeneratedBuildings(){
+      var protectedBuildings=buildings.filter(function(b){return b.isPlayerHome||b.isFacility||b.isMissionWarehouse;});
+      var regularBuildings=buildings.filter(function(b){return !(b.isPlayerHome||b.isFacility||b.isMissionWarehouse);});
+      var accepted=protectedBuildings.slice();
+      regularBuildings.sort(function(a,b){return (a.y+a.h/2)-(b.y+b.h/2);});
+      for(var vi=0;vi<regularBuildings.length;vi++){
+        var candidate=regularBuildings[vi],cx=candidate.x+candidate.w/2,cy=candidate.y+candidate.h/2;
+        if(!isCoopMode&&candidate.x+candidate.w>8200&&candidate.y<2350)continue;
+        var onMajorRoad=TRAFFIC_ROADS.some(function(v){
+          return (candidate.x<v+160&&candidate.x+candidate.w>v-160)||
+                 (candidate.y<v+160&&candidate.y+candidate.h>v-160);
+        });
+        var onMinorRoad=TRAFFIC_ROADS.some(function(v){
+          return [v+720,v+1460].some(function(r){
+            return (candidate.x<r+82&&candidate.x+candidate.w>r-82)||
+                   (candidate.y<r+82&&candidate.y+candidate.h>r-82);
+          });
+        });
+        if(onMajorRoad||onMinorRoad||isInLake(cx,cy,Math.max(candidate.w,candidate.h)*0.75))continue;
+        var overlaps=false;
+        for(var vi2=0;vi2<accepted.length;vi2++){
+          var other=accepted[vi2];
+          if(candidate.x<other.x+other.w+42&&candidate.x+candidate.w+42>other.x&&
+             candidate.y<other.y+other.h+42&&candidate.y+candidate.h+42>other.y){overlaps=true;break;}
+        }
+        if(!overlaps)accepted.push(candidate);
+      }
+      buildings=accepted;
+    })();
     grasses = [];
     for (var i = 0; i < nGrasses; i++) {
       var gx = rand()*WORLD_W, gy = rand()*WORLD_H;
