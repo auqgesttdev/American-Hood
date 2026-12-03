@@ -5256,6 +5256,7 @@ function updateRareStreetEvents(dt){if(isCoopMode||currentScreen!=='game'||playe
         mapOpen: !!(document.getElementById('fullMapOverlay') && document.getElementById('fullMapOverlay').classList.contains('active')),
         gameInProgress: !!gameInProgress,
         campaignSceneActive: !!campaignSceneActive,
+        missionOfferVisible:(function(){var b=document.getElementById('campaignMissionOfferBtn');return !!b&&getComputedStyle(b).display!=='none'&&b.getBoundingClientRect().width>0;})(),
         campaignSceneLinesRemaining: Array.isArray(campaignSceneQueue) ? campaignSceneQueue.length : 0,
         movementBlockReason: fishingGame ? 'fishing' : player.danceUntil > Date.now() ? 'dance' : (yetiStory && yetiStory.dialog) ? 'yeti-dialogue' : campaignSceneActive ? 'campaign-dialogue' : (campaignTaxi && campaignTaxi.state === 'driving') ? 'taxi-ride' : '',
         campaignActive: !!singleCampaignActive,
