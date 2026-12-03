@@ -169,13 +169,14 @@ function distance2D(a, b) {
 
 
 
-async function runCampaignObjectiveTests(add) {
+async function runCampaignObjectiveTests(add, agentState) {
   const original = await page.evaluate(() => localStorage.getItem('americanHoodSingleCampaign'));
   const catalog = await readGameSnapshot();
   const missions = Array.isArray(catalog?.missionCatalog) ? catalog.missionCatalog : [];
   const special = new Set([11,13,19,21,24,25,27,28,29]);
   try {
     for (let index = 0; index < missions.length; index++) {
+      if (agentState) { agentState.stepIndex = 21 + index; agentState.currentStep = 'Сюжетная миссия ' + (index + 1) + ' / ' + missions.length; }
       const mission = missions[index];
       if (special.has(index)) {
         try {
@@ -231,10 +232,12 @@ async function runCampaignObjectiveTests(add) {
   }
 }
 
-async function runGameplayScenarioTests(add) {
+async function runGameplayScenarioTests(add, agentState) {
   const act = (name, data) => page.evaluate(([action, payload]) => window.__AH_TEST_ACTION__(action, payload), [name, data || {}]);
   const snap = () => readGameSnapshot();
+  let scenarioStep = 0;
   const result = async (id, title, fn) => {
+    if (agentState) { agentState.stepIndex = 52 + scenarioStep++; agentState.currentStep = title; }
     try {
       const evidence = await fn();
       add(id, title, evidence && evidence.ok === false ? 'fail' : 'pass',
@@ -402,6 +405,7 @@ async function runGameplayScenarioTests(add) {
       snake, aimText };
   });
   await result('emote-system', 'Эмоции и блокировка движения во время анимации', async () => {
+    await page.keyboard.press('4');
     await page.locator('#mobileEmotes').dispatchEvent('pointerdown');
     await page.locator('[data-emote="1"]').dispatchEvent('pointerdown');
     await page.waitForTimeout(120);
@@ -736,10 +740,10 @@ async function runStructuredQa() {
       { fps, avgFrameMs, lastFrameMs: afterTraffic?.lastFrameMs || 0 });
     agentState.currentStep = 'Проверка целей всех сюжетных миссий';
     agentState.stepIndex = 21;
-    await runCampaignObjectiveTests(add);
+    await runCampaignObjectiveTests(add, agentState);
     agentState.currentStep = 'Полноценные игровые сценарии: магазины, бой, транспорт, полиция, погода, сохранения и мобильное управление';
     agentState.stepIndex = 22;
-    await runGameplayScenarioTests(add);
+    await runGameplayScenarioTests(add, agentState);
     agentState.currentStep = 'Проверка ошибок браузера';
     agentState.stepIndex = 80;
     const freshErrorCount = Math.max(0, runtimeErrorCount - agentState.errorBaseline);
@@ -796,7 +800,7 @@ async function runStructuredQa() {
       screenshotUrl: '/api/agent/screenshot.jpg',
       gameBuild: GAME_SHA256.slice(0, 12),
       browserErrors: freshErrors.slice(0, 12),
-      finalSnapshot: afterTraffic || snap,
+      finalSnapshot: await readGameSnapshot().catch(() => afterTraffic || snap),
       note: 'Бесплатный Playwright QA без внешнего ИИ API. pass означает, что сценарий действительно выполнен; snapshot-only означает только проверку наличия данных и не засчитывается как выполненная механика. Fixture-assisted сценарии используют отдельный тестовый профиль и подготовленные тестовые объекты. Визуальная проверка canvas не оценивает художественное качество сцены. FPS — диагностический показатель и зависит от оборудования.'
     };
     agentState.lastReport = report;
