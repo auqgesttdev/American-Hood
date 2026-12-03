@@ -1227,7 +1227,7 @@
 
 
   // ============ КОНСТАНТЫ ============
-  var WORLD_W = 10000, WORLD_H = 10000;
+  var WORLD_W = 14000, WORLD_H = 14000;
   var TRAFFIC_ROADS=[1800,3900,6100,8200], trafficCars=[], trafficPolice=[], trafficQaNextId=1,trafficQaTick=0,trafficQaLastAt=0, gangNPCs=[], gangTerritories=[], civilianNPCs=[],civilianStreamTimer=0;
   var campaignWaypoint=null,campaignTaxi=null,campaignTaxiBoardButton=null,campaignTaxiHudButton=null,campaignTaxiSkipHudButton=null,campaignTaxiFare=35,campaignTaxiSelecting=false,campaignCityEvent=null,campaignCityEventTimer=72,campaignPistolShopOpened=false;
   var GANGS=[{id:'red',name:'South Bloods',short:'BLOODS',color:'#d93636',dark:'#751d25'},{id:'blue',name:'West Kings',short:'KINGS',color:'#3988e8',dark:'#173e78'},{id:'yellow',name:'Golden Crew',short:'GOLDEN',color:'#e6c33b',dark:'#786019'}];
@@ -2474,9 +2474,9 @@
       yetiCreature.moveTimer-=dt;
       if(yetiCreature.moveTimer<=0){
         var a=Math.random()*Math.PI*2,r=205+Math.random()*115;
-        yetiCreature.x=Math.max(8500,Math.min(9900,player.x+Math.cos(a)*r));
+        yetiCreature.x=Math.max(8500,Math.min(WORLD_W-200,player.x+Math.cos(a)*r));
         yetiCreature.y=Math.max(100,Math.min(2200,player.y+Math.sin(a)*r));
-        yetiCreature.targetX=Math.max(8500,Math.min(9900,yetiCreature.x+(yetiCreature.x-player.x)*2.1));
+        yetiCreature.targetX=Math.max(8500,Math.min(WORLD_W-200,yetiCreature.x+(yetiCreature.x-player.x)*2.1));
         yetiCreature.targetY=Math.max(100,Math.min(2200,yetiCreature.y+(yetiCreature.y-player.y)*2.1));
         yetiCreature.visibleTimer=2.1+Math.random()*1.1;yetiCreature.mode='glimpse';yetiCreature.sightingsThisNight++;
       }
@@ -2766,7 +2766,7 @@
     for (var i = 0; i < nMedkits; i++) {
       var mx, my, mr = 0;
       do { mx = rand()*WORLD_W; my = rand()*WORLD_H; mr++; }
-      while (mr < 30 && (inAnyBuilding(mx, my, 30) || Math.hypot(mx-WORLD_W/2, my-WORLD_H/2) < 250));
+      while (mr < 30 && (inAnyBuilding(mx, my, 30) || Math.hypot(mx-WORLD_W/2, my-WORLD_H/2) < 250 || Math.hypot(mx-7760,my-2630)<150 || Math.hypot(mx-5410,my-4820)<145));
       if (!inAnyBuilding(mx, my, 22) && !isInLake(mx,my,22)) medkits.push({ x:mx, y:my, active:true, respawnAt:0 });
     }
     var nArmors=18+Math.floor(rand()*9);for(var ai=0;ai<nArmors;ai++){var ax,ay,ar=0;do{ax=rand()*WORLD_W;ay=rand()*WORLD_H;ar++;}while(ar<30&&(inAnyBuilding(ax,ay,28)||Math.hypot(ax-WORLD_W/2,ay-WORLD_H/2)<260));if(!inAnyBuilding(ax,ay,22)&&!isInLake(ax,ay,22))armors.push({x:ax,y:ay,active:true,respawnAt:0});}
@@ -3087,6 +3087,8 @@ function updateCivilianTalkButton(){
       if(target&&best<2200){a.dir=Math.atan2(target.y-a.y,target.x-a.x);a.moving=best>115;if(best>100){var step=Math.min(best-95,42)*dt;a.x+=Math.cos(a.dir)*step;a.y+=Math.sin(a.dir)*step;}else if(now>=a.shootTimer){target.hp-=11;a.shootTimer=now+1050;if(target.hp<=0){target.respawnAt=now+18000;var turf=getGangTerritoryAt(target.x,target.y);if(turf&&turf.ownerId!==a.gangId){turf.capturePoints++;if(turf.capturePoints>=5){turf.ownerId=a.gangId;turf.capturePoints=0;saveGangTerritories();toast('🏴 '+gang.name+' захватили район '+(turf.id==='red'?'South Side':turf.id==='blue'?'West Block':'Golden Avenue'));}}}}}
       else if(attackingPlayer){a.dir=Math.atan2(player.y-a.y,player.x-a.x);a.moving=false;if(now>=a.shootTimer){applyLocalDamage(6);a.shootTimer=now+1450;}}
       else{a.moveTimer-=dt;if(a.moveTimer<=0){a.dir=Math.random()*Math.PI*2;a.moveTimer=1.5+Math.random()*3;}a.moving=true;var nx=a.x+Math.cos(a.dir)*24*dt,ny=a.y+Math.sin(a.dir)*24*dt;if(nx<a.homeX-300||nx>a.homeX+300||ny<a.homeY-300||ny>a.homeY+300||collidesWithBuilding(nx,ny,14)){a.dir+=Math.PI;a.moving=false;}else{a.x=nx;a.y=ny;}}
+      var ownTerritory=gangTerritories.find(function(t){return t.id===a.territoryId;});
+      if(ownTerritory){a.x=Math.max(ownTerritory.x+32,Math.min(ownTerritory.x+ownTerritory.w-32,a.x));a.y=Math.max(ownTerritory.y+32,Math.min(ownTerritory.y+ownTerritory.h-32,a.y));}
     }}
   function trafficSignalPhase(ix,iy){var phase=((Date.now()/1000+ix*.003+iy*.007)%24+24)%24;return phase<10?'horizontal':phase<12?'allred':phase<22?'vertical':'allred';}
   function trafficGreenFor(axis,x,y){var ix=TRAFFIC_ROADS.reduce(function(a,v){return Math.abs(v-x)<Math.abs(a-x)?v:a;},TRAFFIC_ROADS[0]),iy=TRAFFIC_ROADS.reduce(function(a,v){return Math.abs(v-y)<Math.abs(a-y)?v:a;},TRAFFIC_ROADS[0]);return trafficSignalPhase(ix,iy)===axis;}
@@ -3777,7 +3779,7 @@ function getCampaignMissionMapPoint(m){if(!campaignMissionAccepted)return null;i
   function startCampaignWave(n){campaignOps.enemyIds=[];campaignOps.wave=n;for(var i=0;i<4;i++){var a=i*Math.PI/2;spawnCampaignEnemy('hood-war-'+n+'-'+i,9750+Math.cos(a)*125,9600+Math.sin(a)*110,'Боец Golden Crew',false,95,'yellow');}saveCampaignOps();}
   function campaignNamedCast(){
    if(!campaignActive()||!campaignMissionAccepted)return;var idx=campaignMissionIndex,ids=idx<=10?(idx===6?[0,1,6]:[0,1]):idx===11?[0]:idx===12?[0]:idx===13?[2]:idx===24?[3]:idx===25?[1,4]:idx===27?[0]:idx===28?[5]:idx===29?[0,1]:[];
-   ids.forEach(function(i){var n=CAMPAIGN_CAST[i];if(idx===13&&i===2)n=Object.assign({},n,{x:campaignOps.stage===0?5410:7900,y:campaignOps.stage===0?4820:2500});if(idx===27&&i===0)n=Object.assign({},n,{x:11200,y:4300});if(!inView(n.x,n.y,100))return;drawHumanSprite(n.x,n.y+HUMAN_FOOT_OFFSET,0,n.look,1.08,false,null,false,0);ctx.save();ctx.textAlign='center';ctx.font='bold 11px Arial';ctx.lineWidth=3;ctx.strokeStyle='#090b09';ctx.strokeText(n.name,n.x,n.y-39);ctx.fillStyle=n.color;ctx.fillText(n.name,n.x,n.y-39);ctx.font='9px Arial';ctx.fillStyle='#eee2c3';ctx.fillText(n.role,n.x,n.y-26);ctx.restore();});
+   ids.forEach(function(i){var n=CAMPAIGN_CAST[i];if(idx===6&&i===6)n=Object.assign({},n,{x:7760,y:2630});if(idx===6&&i===0)n=Object.assign({},n,{x:5410,y:4820});if(idx===13&&i===2)n=Object.assign({},n,{x:campaignOps.stage===0?5410:7900,y:campaignOps.stage===0?4820:2500});if(idx===27&&i===0)n=Object.assign({},n,{x:11200,y:4300});if(!inView(n.x,n.y,100))return;drawHumanSprite(n.x,n.y+HUMAN_FOOT_OFFSET,0,n.look,1.08,false,null,false,0);ctx.save();ctx.textAlign='center';ctx.font='bold 11px Arial';ctx.lineWidth=3;ctx.strokeStyle='#090b09';ctx.strokeText(n.name,n.x,n.y-39);ctx.fillStyle=n.color;ctx.fillText(n.name,n.x,n.y-39);ctx.font='9px Arial';ctx.fillStyle='#eee2c3';ctx.fillText(n.role,n.x,n.y-26);ctx.restore();});
   }
   function campaignInteract(){
    if(!campaignActive()||campaignSceneActive||!campaignMissionAccepted)return false;var i=campaignMissionIndex,d=Math.hypot;
@@ -4441,7 +4443,6 @@ function updateRareStreetEvents(dt){if(isCoopMode||currentScreen!=='game'||playe
     drawYetiWorld();
     drawCampaignVending();
     drawCityLife();
-    campaignNamedCast();
     for(var si=0;si<shops.length;si++){var sh=shops[si];if(!inView(sh.x,sh.y,90))continue;ctx.save();ctx.translate(sh.x,sh.y);var shopPal=sh.id==='gun'?['#293744','#5c7180','#d3a85e']:sh.id==='pharmacy'?['#d7e3df','#8daea5','#4b9b87']:sh.id==='supply'?['#65513d','#94734d','#d5a45b']:['#584638','#96704b','#d3ad69'];drawObjectShadow(0,38,78,18,.28);ctx.fillStyle='#24282b';ctx.fillRect(-68,-34,136,82);ctx.fillStyle=shopPal[0];ctx.fillRect(-64,-30,128,74);ctx.fillStyle=shopPal[1];ctx.fillRect(-68,-39,136,12);ctx.fillStyle='#1b252b';ctx.fillRect(-55,-20,42,29);ctx.fillRect(13,-20,42,29);ctx.fillStyle=sh.id==='pharmacy'?'#b9e2d5':'#9bc7ce';ctx.fillRect(-51,-16,34,21);ctx.fillRect(17,-16,34,21);ctx.strokeStyle='#dce8df';ctx.lineWidth=2;ctx.strokeRect(-55,-20,42,29);ctx.strokeRect(13,-20,42,29);ctx.fillStyle='#c69a62';ctx.fillRect(-10,-8,20,42);ctx.fillStyle='#33271e';ctx.fillRect(-7,-5,14,39);ctx.fillStyle=shopPal[2];ctx.fillRect(-68,-51,136,13);ctx.strokeStyle='#272a2a';ctx.lineWidth=3;ctx.strokeRect(-68,-51,136,13);ctx.fillStyle='#fff4d2';ctx.font='bold 10px Arial';ctx.textAlign='center';ctx.fillText(sh.id==='gun'?'AMMU-NATION':sh.id==='pharmacy'?'PHARMACY':sh.id==='supply'?'SUPPLIES':String(sh.name||'STORE').toUpperCase(),0,-41);ctx.fillStyle='#dce9e8';ctx.font='bold 13px sans-serif';ctx.fillText(sh.icon||'🏪',0,-65);ctx.fillStyle='#4b4033';ctx.fillRect(-73,48,146,5);ctx.restore();}
     var streamBuildings=worldStreamVisible('buildings');for (var i = 0; i < streamBuildings.length; i++) {
       var b = streamBuildings[i];
@@ -4539,6 +4540,8 @@ function updateRareStreetEvents(dt){if(isCoopMode||currentScreen!=='game'||playe
         if(b.isFacility||b.isMissionWarehouse){ctx.fillStyle='#172327';ctx.fillRect(rx+rw*.16,ry+rh*.38,rw*.68,rh*.17);ctx.fillStyle='#f0dcae';ctx.font='bold 9px Arial';ctx.textAlign='center';ctx.fillText(b.isMissionWarehouse?'BLUE CREW':b.isFacility==='hospital'?'HOSPITAL':'POLICE',rx+rw*.5,ry+rh*.49);}
       }
     }
+    // Сюжетные персонажи поверх зданий: цель задания не должна скрываться под крышей.
+    campaignNamedCast();
         // Транспорт на карте не спавнится: он доступен только после покупки в магазине.
     for(var pi=0;pi<policeUnits.length;pi++){var cop=policeUnits[pi];if(!inView(cop.x,cop.y,35))continue;ctx.save();ctx.translate(cop.x,cop.y);ctx.fillStyle='rgba(0,0,0,.3)';ctx.beginPath();ctx.ellipse(0,10,12,5,0,0,Math.PI*2);ctx.fill();ctx.fillStyle='#174d91';ctx.beginPath();ctx.arc(0,0,11,0,Math.PI*2);ctx.fill();ctx.fillStyle='#e7c7a2';ctx.beginPath();ctx.arc(0,-8,6,0,Math.PI*2);ctx.fill();ctx.fillStyle='#16345c';ctx.fillRect(-7,-15,14,4);ctx.fillStyle='#fff';ctx.fillRect(-3,-2,6,3);ctx.restore();}
     for(var wi=0;wi<playerWalls.length;wi++){var wall=playerWalls[wi];if(!inView(wall.x,wall.y,60))continue;ctx.save();ctx.translate(wall.x,wall.y);ctx.rotate(Number(wall.angle)||0);var wallHp=Math.max(0,Math.min(120,Number(wall.hp)||120));ctx.fillStyle='rgba(0,0,0,.38)';ctx.fillRect(-31,-10,62,20);ctx.fillStyle='#b8793e';ctx.fillRect(-29,-8,58,16);ctx.strokeStyle='#f0c080';ctx.lineWidth=3;ctx.strokeRect(-29,-8,58,16);ctx.strokeStyle='#603819';ctx.lineWidth=2;for(var plank=-18;plank<=18;plank+=12){ctx.beginPath();ctx.moveTo(plank,-7);ctx.lineTo(plank,7);ctx.stroke();}if(wallHp<90){ctx.strokeStyle='#3b2115';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(-20,-6);ctx.lineTo(-8,2);ctx.lineTo(2,-5);ctx.lineTo(15,5);ctx.stroke();}if(wallHp<45){ctx.beginPath();ctx.moveTo(8,-6);ctx.lineTo(18,4);ctx.lineTo(26,-5);ctx.stroke();}ctx.fillStyle='#24180f';ctx.fillRect(-30,-15,60,3);ctx.fillStyle=wallHp>75?'#65c96e':wallHp>35?'#e4b64d':'#d95a45';ctx.fillRect(-30,-15,60*(wallHp/120),3);ctx.restore();}
