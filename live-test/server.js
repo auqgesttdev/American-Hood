@@ -382,11 +382,27 @@ async function runGameplayScenarioTests(add, agentState) {
     await page.locator('#mobileVehicle').click();
     const retrieved = await snap();
     await page.locator('#mobileVehicle').click();
-    return { ok: mounted.inventory.mounted === 'car' && stored > 0 && retrieved.inventory.mounted === 'car',
-      detail: 'Угон: ' + mounted.inventory.mounted + '; движение: ' +
-        Math.round(Math.hypot(moving.player.x-mounted.player.x,moving.player.y-mounted.player.y)) +
-        '; машин в гараже: ' + stored + '; выдача из гаража: ' + retrieved.inventory.mounted,
-      mounted: mounted.inventory, moving: moving.player, garageCount: stored, retrieved: retrieved.inventory };
+    const carDistance = Math.hypot(moving.player.x-mounted.player.x,moving.player.y-mounted.player.y);
+    const otherTypes = [];
+    for (const [type,x] of [['bike',7600],['bicycle',7900]]) {
+      await act('teleport', { x, y: 7400 });
+      await act('spawn-parked-vehicle', { x:x+20, y:7400, type });
+      await page.locator('#mobileVehicle').waitFor({ state:'visible', timeout:5000 });
+      await page.locator('#mobileVehicle').click();
+      const mountedType = await snap();
+      await page.keyboard.down('w'); await agentWait(350); await page.keyboard.up('w');
+      const movingType = await snap();
+      const distance = Math.hypot(movingType.player.x-mountedType.player.x,movingType.player.y-mountedType.player.y);
+      await page.locator('#mobileVehicle').click();
+      otherTypes.push({ type, mounted:mountedType.inventory.mounted, distance });
+    }
+    const allTypesOk = otherTypes.length===2 && otherTypes.every(v=>v.mounted===v.type&&v.distance>1);
+    return { ok: mounted.inventory.mounted === 'car' && stored > 0 && retrieved.inventory.mounted === 'car' &&
+        carDistance>1 && allTypesOk,
+      detail: 'Автомобиль: движение ' + Math.round(carDistance) + '; гараж: ' + stored +
+        '; мотоцикл: ' + otherTypes[0]?.mounted + ' (' + Math.round(otherTypes[0]?.distance||0) + ') ; велосипед: ' +
+        otherTypes[1]?.mounted + ' (' + Math.round(otherTypes[1]?.distance||0) + ')',
+      mounted: mounted.inventory, moving: moving.player, garageCount: stored, retrieved: retrieved.inventory, otherTypes };
   });
   await result('civilian-assault-response', 'Реакция гражданского на нападение и розыск', async () => {
     await act('clear-fixtures', {});
