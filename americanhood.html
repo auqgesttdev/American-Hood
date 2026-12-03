@@ -5333,7 +5333,7 @@ function updateRareStreetEvents(dt){if(isCoopMode||currentScreen!=='game'||playe
         window.__AH_LAST_LOOT_QA__={buildingIndex:qaTarget.buildingIndex,crateIndex:qaTarget.crateIndex,looted:!!qaTarget.crate.looted,lootCount:Number(singleCampaignData&&singleCampaignData.lootCount||0)};
         markDirty();writeSave();refreshInventoryUI();
       } else if (action === 'start-fishing') {
-        if(!lakes.length){var qaLakeFixture={x:player.x+315,y:player.y,rx:300,ry:250,seed:771,__ahQaFixture:true};lakes.push(qaLakeFixture);}
+        if(!lakes.length){var qaLakeFixture={x:Math.min(WORLD_W-800,Math.max(800,player.x+315)),y:Math.min(WORLD_H-800,Math.max(800,player.y)),rx:300,ry:250,seed:771,__ahQaFixture:true};lakes.push(qaLakeFixture);}
         var qaLake=lakes[0];player.x=qaLake.x+qaLake.rx*1.05;player.y=qaLake.y;
         camera.x=Math.max(0,Math.min(WORLD_W-W,player.x-W/2));camera.y=Math.max(0,Math.min(WORLD_H-H,player.y-H/2));
         startFishing();
