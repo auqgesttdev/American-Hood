@@ -323,3 +323,8 @@
 
 - fix: remove legacy owned vehicle system from story mode
 - Список файлов недоступен в событии push.
+
+### 2026-12-04T00:06:00+03:00 — [c1399126b962](https://github.com/auqgesttdev/American-Hood/commit/c1399126b962c6b4badc04cbbb9cec22b7048dc2)
+
+- fix: preserve account vehicle ownership outside story mode
+- Список файлов недоступен в событии push.
