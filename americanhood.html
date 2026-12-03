@@ -466,6 +466,25 @@
 #gameContainer:not(.playing) #weaponWheelToggle{display:none!important}
 #gameContainer:not(.playing) #weaponWheelOverlay{display:none!important}
 </style>
+<style id="pause-settings-refresh">
+#pauseScreen{padding:18px!important;justify-content:center!important;align-items:center!important;background:radial-gradient(ellipse at 50% 35%,rgba(57,91,59,.55),rgba(4,9,7,.94) 72%)!important;backdrop-filter:blur(5px)}
+#pauseScreen .pause-card{width:min(100%,390px);padding:30px 22px 24px;border:1px solid rgba(203,225,171,.24);border-radius:24px;background:linear-gradient(155deg,rgba(30,49,35,.97),rgba(10,18,14,.98));box-shadow:0 22px 70px #000b,inset 0 1px 0 #ffffff16;text-align:center}
+#pauseScreen .pause-mark{font-size:10px;font-weight:900;letter-spacing:4px;color:#a8bd91}
+#pauseScreen .pause-heading{margin-top:13px;font-size:34px;font-weight:950;letter-spacing:2px;color:#f2d783;text-shadow:0 3px 14px #000}
+#pauseScreen .pause-caption{margin:5px 0 23px;color:#b9c5b7;font-size:13px}
+#pauseScreen .btn{display:block;width:100%;min-width:0;margin:10px 0;padding:15px 16px;border-radius:13px}
+#pauseScreen .pause-resume{background:linear-gradient(135deg,#83a94c,#477b39);box-shadow:0 4px 0 #294b27}
+#pauseScreen .pause-secondary{background:linear-gradient(135deg,#76559a,#49345f);box-shadow:0 4px 0 #30213f}
+#pauseScreen .pause-exit{background:rgba(112,121,112,.25);box-shadow:none;border:1px solid #ffffff20;color:#d4ddd2}
+#settingsScreen{padding:18px 16px 28px!important}
+#settingsScreen .title{margin:5px 0 18px;font-size:27px}
+#settingsScreen .screen-header{margin-bottom:8px}
+#settingsScreen>div[style*="max-width:420px"]{width:100%;max-width:500px!important;gap:9px!important;padding-bottom:12px}
+#settingsScreen>div[style*="max-width:420px"]>div{min-height:54px;padding:13px 15px!important;border:1px solid #ffffff12;border-radius:13px!important;background:linear-gradient(110deg,rgba(37,57,42,.94),rgba(17,29,22,.94))!important;box-shadow:0 3px 12px #0003;font-size:14px}
+#settingsScreen .toggle{flex:0 0 44px}
+#settingsScreen select{min-height:40px}
+@media(max-height:650px){#pauseScreen .pause-card{padding:20px 18px}#pauseScreen .pause-heading{font-size:29px;margin-top:8px}#pauseScreen .pause-caption{margin-bottom:12px}#pauseScreen .btn{padding:12px;margin:8px 0}}
+</style>
 </head>
 <body>
 <div id="gameContainer">
@@ -811,10 +830,14 @@
   </div>
 
   <div id="pauseScreen" class="screen pause-overlay">
-    <div class="title">⏸ Пауза</div>
-    <button class="btn" id="resumeBtn">▶ Продолжить</button>
-    <button class="btn btn-settings" id="settingsBtnPause">⚙️ Настройки</button>
-    <button class="btn btn-back" id="exitMenuBtn">🏠 Выйти в меню</button>
+    <div class="pause-card">
+      <div class="pause-mark">AMERICAN HOOD</div>
+      <div class="pause-heading">⏸ ПАУЗА</div>
+      <div class="pause-caption">Игра приостановлена</div>
+      <button class="btn pause-resume" id="resumeBtn">▶ Продолжить игру</button>
+      <button class="btn btn-settings pause-secondary" id="settingsBtnPause">⚙️ Настройки игры</button>
+      <button class="btn btn-back pause-exit" id="exitMenuBtn">↩ Выйти в меню</button>
+    </div>
   </div>
 </div>
 
