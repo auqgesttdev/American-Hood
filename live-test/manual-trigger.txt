@@ -1,0 +1,4 @@
+American Hood Live Test trigger file.
+
+Changing this file on main starts the Live Test Service workflow through the existing push path filter.
+Do not use this file for game configuration.
