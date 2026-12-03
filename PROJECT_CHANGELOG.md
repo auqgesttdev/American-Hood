@@ -48,3 +48,8 @@
 
 - Expand single-player city street detail props
 - Список файлов недоступен в событии push.
+
+### 2026-12-03T21:38:57+03:00 — [8071b3f86415](https://github.com/auqgesttdev/American-Hood/commit/8071b3f864156c70874dcfdbd83fb178b6d22461)
+
+- Fix single-player world bounds, mission NPC visibility and gang turf
+- Список файлов недоступен в событии push.
