@@ -363,3 +363,8 @@
 
 - docs: record parked vehicle theft fix and QA findings
 - Список файлов недоступен в событии push.
+
+### 2026-12-04T00:32:06+03:00 — [04ce077c07ea](https://github.com/auqgesttdev/American-Hood/commit/04ce077c07ea6a23f7fa585b816b604fb0b73c59)
+
+- docs: prioritize garage and city geometry fixes
+- Список файлов недоступен в событии push.
