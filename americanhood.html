@@ -3007,7 +3007,7 @@ function drawCityLife(){
 }
 
 function updateCivilianTalkButton(){
-    if(isCoopMode||!campaignActive()||currentScreen!=='game'||player.hp<=0){
+    if(isCoopMode||currentScreen!=='game'||player.hp<=0){
       if(civilianTalkButton)civilianTalkButton.style.display='none';
       return;
     }
