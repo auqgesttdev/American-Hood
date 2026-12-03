@@ -53,3 +53,8 @@
 
 - Fix single-player world bounds, mission NPC visibility and gang turf
 - Список файлов недоступен в событии push.
+
+### 2026-12-03T21:39:45+03:00 — [b641e1dbd4b5](https://github.com/auqgesttdev/American-Hood/commit/b641e1dbd4b52647ad1683af7458376871359c18)
+
+- Expand single-player city density and add gas station and stadium services
+- Список файлов недоступен в событии push.
