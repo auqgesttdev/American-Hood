@@ -5402,7 +5402,7 @@ function updateRareStreetEvents(dt){if(isCoopMode||currentScreen!=='game'||playe
           var rescueMission=currentCampaignMission();qaPosition(rescueMission.x,rescueMission.y);updateCampaignStory(0.016);
           campaignSceneActive=false;campaignSceneQueue=[];save.totalKills=campaignMissionStartKills+6;updateCampaignStory(0.016);
         } else if (setpieceIndex === 28) {
-          qaPosition(11200,1500);updateCampaignSetpieces(0.016);qaClearCampaignEnemies();campaignSceneActive=false;campaignSceneQueue=[];updateCampaignSetpieces(0.016);
+          qaPosition(11200,4300);updateCampaignSetpieces(0.016);qaClearCampaignEnemies();campaignSceneActive=false;campaignSceneQueue=[];updateCampaignSetpieces(0.016);
         } else if (setpieceIndex === 29) {
           qaPosition(9750,9600);campaignInteract();campaignSceneActive=false;campaignSceneQueue=[];updateCampaignSetpieces(0.016);
         }
@@ -5498,6 +5498,28 @@ function updateRareStreetEvents(dt){if(isCoopMode||currentScreen!=='game'||playe
         player.x=yetiCave.x;player.y=yetiCave.y;updateYetiStory();
       } else if (action === 'yeti-alternate-ending') {
         yetiStory.stage=5;yetiStory.dialog=false;yetiStory.trapSceneShown=true;finishYetiChoice('hunter');player.x=9000;player.y=1500;camera.x=Math.max(0,Math.min(WORLD_W-W,player.x-W/2));camera.y=Math.max(0,Math.min(WORLD_H-H,player.y-H/2));updateYetiCreature(0.25);
+      } else if (action === 'audit-city-geometry') {
+        var qaOverlapCount=0,qaRoadCount=0,qaForestCount=0;
+        for(var qbi=0;qbi<buildings.length;qbi++){
+          var qb=buildings[qbi];
+          if(!isCoopMode&&qb.x+qb.w>8200&&qb.y<2350)qaForestCount++;
+          var qMajor=TRAFFIC_ROADS.some(function(v){return qb.x<v+150&&qb.x+qb.w>v-150||qb.y<v+150&&qb.y+qb.h>v-150;});
+          var qMinor=TRAFFIC_ROADS.some(function(v){return [v+720,v+1460].some(function(r){return qb.x<r+70&&qb.x+qb.w>r-70||qb.y<r+70&&qb.y+qb.h>r-70;});});
+          if(qMajor||qMinor)qaRoadCount++;
+          for(var qbj=qbi+1;qbj<buildings.length;qbj++){var qo=buildings[qbj];if(qb.x<qo.x+qo.w-1&&qb.x+qb.w>qo.x+1&&qb.y<qo.y+qo.h-1&&qb.y+qb.h>qo.y+1)qaOverlapCount++;}
+        }
+        window.__AH_LAST_CITY_GEOMETRY_QA__={buildings:buildings.length,overlaps:qaOverlapCount,roadIntersections:qaRoadCount,forestIntersections:qaForestCount,world:{width:WORLD_W,height:WORLD_H}};
+      } else if (action === 'parked-car-theft') {
+        var qaOldX=player.x,qaOldY=player.y,qaOldMounted=inventory.mounted,qaOldModel=inventory.mountedModelId;
+        var qaFixtureCar={x:Math.min(WORLD_W-500,Math.max(5600,player.x+380)),y:Math.min(WORLD_H-500,Math.max(5200,player.y+380)),dir:0,type:'car',modelId:0,stolen:false,__ahQaFixture:true};
+        cityParkedCars.push(qaFixtureCar);rebuildWorldStream();player.x=qaFixtureCar.x;player.y=qaFixtureCar.y;camera.x=Math.max(0,Math.min(WORLD_W-W,player.x-W/2));camera.y=Math.max(0,Math.min(WORLD_H-H,player.y-H/2));updateWorldStreaming();inventory.mounted=null;inventory.mountedModelId=0;toggleVehicleAction();
+        var qaVisibleParked=worldStreamVisible('cityParkedCars');window.__AH_LAST_PARKED_THEFT_QA__={removed:cityParkedCars.indexOf(qaFixtureCar)<0,markedStolen:!!qaFixtureCar.stolen,mounted:inventory.mounted,staleVisible:qaVisibleParked.some(function(v){return v===qaFixtureCar&&!v.stolen;})};
+        cityParkedCars=cityParkedCars.filter(function(v){return v!==qaFixtureCar;});inventory.mounted=qaOldMounted;inventory.mountedModelId=qaOldModel;player.x=qaOldX;player.y=qaOldY;camera.x=Math.max(0,Math.min(WORLD_W-W,player.x-W/2));camera.y=Math.max(0,Math.min(WORLD_H-H,player.y-H/2));rebuildWorldStream();updateWorldStreaming();refreshInventoryUI();
+      } else if (action === 'forest-traffic-retention') {
+        var qaOldPlayerX=player.x,qaOldPlayerY=player.y,qaOldTraffic=trafficCars,qaOldPolice=trafficPolice;
+        trafficCars=[{x:5000,y:3600,axis:'h',dir:0,moveDir:1,speed:120,cruiseSpeed:120,crashTimer:0,incidentCooldown:999}];trafficPolice=[];player.x=9000;player.y=1500;updateTraffic(0.016);
+        window.__AH_LAST_FOREST_TRAFFIC_QA__={retained:trafficCars.length===1&&trafficCars[0].x>5000,remaining:trafficCars.length};
+        trafficCars=qaOldTraffic;trafficPolice=qaOldPolice;player.x=qaOldPlayerX;player.y=qaOldPlayerY;
       } else if (action === 'clear-fixtures') {
         enemies = enemies.filter(function (enemy) { return !enemy.__ahQaFixture; });
         cityParkedCars = cityParkedCars.filter(function (vehicle) { return !vehicle.__ahQaFixture; });
