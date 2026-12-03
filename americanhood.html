@@ -5430,7 +5430,8 @@ function updateRareStreetEvents(dt){if(isCoopMode||currentScreen!=='game'||playe
         if (qaType === 'location') {
           if (!Number.isFinite(qaMission.x) || !Number.isFinite(qaMission.y)) throw new Error('Location objective has no target');
           player.x = qaMission.x; player.y = qaMission.y;
-        } else if (qaType === 'kills') save.totalKills = campaignMissionStartKills + Math.max(1, Number(qaMission.need)||1);
+        } else if (qaType === 'kills') save.totalKills = campaignMissionStartKills + (typeof campaignRequiredKills==='function'?campaignRequiredKills(qaMission):Math.max(1,Number(qaMission.need)||1));
+        else if(qaType==='contact'&&qaIndex===6){player.x=7760;player.y=2630;campaignInteract();campaignSceneActive=false;campaignSceneQueue=[];player.x=5410;player.y=4820;campaignInteract();campaignSceneActive=false;campaignSceneQueue=[];}
         else if (qaType === 'loot') { singleCampaignData = singleCampaignData || {version:1,progress:{}}; singleCampaignData.lootCount = campaignMissionStartLoot + Math.max(1, Number(qaMission.need)||1); }
         else if (qaType === 'pistol') { inventory.pistol = true; player.hasRifle = true; }
         else if (qaType === 'gear') { player.armor = 100; player.ammo = 40; }
