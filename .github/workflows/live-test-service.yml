@@ -111,7 +111,7 @@ jobs:
           grep -q '"police-arrest"' /tmp/ah-qa-report.json
           grep -q '"weather-switch"' /tmp/ah-qa-report.json
           grep -q '"player-damage"' /tmp/ah-qa-report.json
-          grep -q '"house-loot-crates"' /tmp/ah-qa-report.json
+          grep -q '"house-furniture-search"' /tmp/ah-qa-report.json
           grep -q '"fishing-minigame"' /tmp/ah-qa-report.json
           grep -q '"wall-construction"' /tmp/ah-qa-report.json
           grep -q '"throwable-weapons"' /tmp/ah-qa-report.json
