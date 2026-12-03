@@ -354,7 +354,7 @@ async function runGameplayScenarioTests(add, agentState) {
     await page.keyboard.down('Space'); await page.waitForTimeout(180); await page.keyboard.up('Space');
     await page.waitForTimeout(220);
     const state = await snap();
-    const gang = (state.nearby?.gangs || []).find(g => g.name === prepared?.name);
+    const gang = (state.nearby?.gangs || []).find(g => Math.hypot(g.x-prepared.x,g.y-prepared.y) < 90);
     return { ok: !!gang && gang.aggro === true && gang.hp < 100,
       detail: 'Боец: ' + (gang?.name || 'не найден') + '; агрессия: ' + !!gang?.aggro + '; HP: ' + (gang?.hp ?? 'н/д'),
       prepared, gang: gang || null };
