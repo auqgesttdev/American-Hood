@@ -68,3 +68,8 @@
 
 - Fix single-player building placement validation
 - Список файлов недоступен в событии push.
+
+### 2026-12-03T21:45:49+03:00 — [16de34b5ed5d](https://github.com/auqgesttdev/American-Hood/commit/16de34b5ed5d308a5b4e51946e9f79a3f2ef2a60)
+
+- feat: autosave single-player world checkpoints locally and to cloud
+- Список файлов недоступен в событии push.
