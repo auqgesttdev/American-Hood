@@ -338,3 +338,8 @@
 
 - feat: persist stolen cars after exit and add abandoned side-mission yard
 - Список файлов недоступен в событии push.
+
+### 2026-12-04T00:20:41+03:00 — [a44b668cceec](https://github.com/auqgesttdev/American-Hood/commit/a44b668cceece34a3b71e5d9e1c0ad574faf824e)
+
+- feat: build compact abandoned outskirts street
+- Список файлов недоступен в событии push.
