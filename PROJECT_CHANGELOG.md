@@ -423,3 +423,8 @@
 
 - Restore task roadmap and document project goals
 - Список файлов недоступен в событии push.
+
+### 2026-12-04T01:39:59+03:00 — [4016a2c49132](https://github.com/auqgesttdev/American-Hood/commit/4016a2c491323b9ece56236e017dd12dbd65c548)
+
+- Record project goals, pause menu priority and future mechanics
+- Список файлов недоступен в событии push.
