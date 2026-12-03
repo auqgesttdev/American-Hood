@@ -83,3 +83,8 @@
 
 - fix: checkpoint campaign when leaving game or closing page
 - Список файлов недоступен в событии push.
+
+### 2026-12-03T21:47:52+03:00 — [7528c36f878c](https://github.com/auqgesttdev/American-Hood/commit/7528c36f878ced93e79adbc1cff8b7f7db61f3e9)
+
+- revert: keep city ambient effects within mobile performance budget
+- Список файлов недоступен в событии push.
