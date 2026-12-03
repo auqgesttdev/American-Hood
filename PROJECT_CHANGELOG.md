@@ -368,3 +368,8 @@
 
 - docs: prioritize garage and city geometry fixes
 - Список файлов недоступен в событии push.
+
+### 2026-12-04T00:35:34+03:00 — [b4ddb6fe0dc1](https://github.com/auqgesttdev/American-Hood/commit/b4ddb6fe0dc1d354109a9c4d7cebe8545e885ceb)
+
+- feat: store and retrieve stolen vehicles at home garage
+- Список файлов недоступен в событии push.
