@@ -238,3 +238,8 @@
 
 - test: fix civilian QA page scope reference
 - Список файлов недоступен в событии push.
+
+### 2026-12-03T22:51:17+03:00 — [2f4d6b1c5bfd](https://github.com/auqgesttdev/American-Hood/commit/2f4d6b1c5bfd32b39f3acaf6d09224206753a621)
+
+- fix: safely fill sparse single-player city blocks
+- Список файлов недоступен в событии push.
