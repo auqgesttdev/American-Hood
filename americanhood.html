@@ -2667,7 +2667,7 @@
       buildings.push({ x:bx, y:by, w:bw, h:bh,
         color: ['#b84a3a','#a87a3a','#77715f','#8c8f76'][Math.floor(rand()*4)],
         roof: ['#7a2a1a','#6a4a1a','#55584b','#4f5d4c'][Math.floor(rand()*4)], searchedUntil:0,
-        buildingType:['house','duplex','store','apartment','warehouse','motel','office'][Math.floor(rand()*7)],floorCount:1+Math.floor(rand()*3),interiorStyle:Math.floor(rand()*10),interiorSeed:Math.floor(rand()*9999),searchSpots:[{x:bx+bw*.2,y:by+bh*.24,kind:'шкаф',searched:false},{x:bx+bw*.76,y:by+bh*.68,kind:'тумбочка',searched:false}]:[] });
+        buildingType:['house','duplex','store','apartment','warehouse','motel','office'][Math.floor(rand()*7)],floorCount:1+Math.floor(rand()*3),interiorStyle:Math.floor(rand()*10),interiorSeed:Math.floor(rand()*9999),searchSpots:[{x:bx+bw*.2,y:by+bh*.24,kind:'шкаф',searched:false},{x:bx+bw*.76,y:by+bh*.68,kind:'тумбочка',searched:false}] });
     }
     // Дополнительная квартальная застройка: здания стоят рядами внутри кварталов.
     if(!isCoopMode){
