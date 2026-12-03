@@ -131,6 +131,14 @@ jobs:
           code=$(curl -sS -u ci-viewer:ci-only-test-password-0123456789 -H 'Content-Type: application/json' -d '{}' -o /tmp/ah-vision-disabled.json -w '%{http_code}' http://127.0.0.1:10000/api/agent/vision/run)
           test "$code" = "410"
           grep -q 'Платный визуальный API отключён' /tmp/ah-vision-disabled.json
+          curl -fsS -u ci-viewer:ci-only-test-password-0123456789 -X POST -H 'Content-Type: application/json' -d '{}' http://127.0.0.1:10000/api/browser/restart | tee /tmp/ah-restart.json
+          jq -e '.ok == true and .ready == true' /tmp/ah-restart.json >/dev/null
+          for i in $(seq 1 30); do
+            curl -fsS -u ci-viewer:ci-only-test-password-0123456789 http://127.0.0.1:10000/api/status | tee /tmp/ah-restarted-status.json
+            if jq -e '.ready == true and .recovering == false' /tmp/ah-restarted-status.json >/dev/null; then break; fi
+            sleep 2
+          done
+          jq -e '.ready == true and .recovering == false' /tmp/ah-restarted-status.json >/dev/null
       - name: Verify deployed Render service matches this commit
         run: |
           expected_build=$(sha256sum americanhood.html | awk '{print substr($1,1,12)}')
