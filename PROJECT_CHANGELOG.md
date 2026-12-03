@@ -328,3 +328,8 @@
 
 - fix: preserve account vehicle ownership outside story mode
 - Список файлов недоступен в событии push.
+
+### 2026-12-04T00:07:19+03:00 — [307fd1d5be24](https://github.com/auqgesttdev/American-Hood/commit/307fd1d5be2464c7473d9c6f5f5c3cedac8fdd6e)
+
+- fix: hide account vehicle purchase note in story mode
+- Список файлов недоступен в событии push.
