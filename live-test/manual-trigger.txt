@@ -1,5 +1,2 @@
-American Hood Live Test trigger file.
-
-Manual test request: run #2.
-Changing this file on main starts the Live Test Service workflow through the existing push path filter.
-Do not use this file for game configuration.
+Manual live-test trigger
+Requested at: 2026-12-03T20:51:54.049Z
