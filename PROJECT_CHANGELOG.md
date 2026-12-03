@@ -488,3 +488,8 @@
 
 - docs: record verified map audit findings
 - Список файлов недоступен в событии push.
+
+### 2026-12-04T02:07:45+03:00 — [b9f75ee1ee0c](https://github.com/auqgesttdev/American-Hood/commit/b9f75ee1ee0ca05ea4e689c63fa01be512f5d48a)
+
+- Add eastern county road to single-player map
+- Список файлов недоступен в событии push.
