@@ -4640,6 +4640,57 @@ function updateRareStreetEvents(dt){if(isCoopMode||currentScreen!=='game'||playe
         ctx.fillStyle='#242c2e';ctx.fillRect(rx+rw*.42,ry+rh-10,rw*.16,9);ctx.fillStyle='#d1b37b';ctx.fillRect(rx+rw*.45,ry+rh-8,rw*.1,7);
         if(b.isFacility||b.isMissionWarehouse){ctx.fillStyle='#172327';ctx.fillRect(rx+rw*.16,ry+rh*.38,rw*.68,rh*.17);ctx.fillStyle='#f0dcae';ctx.font='bold 9px Arial';ctx.textAlign='center';ctx.fillText(b.isMissionWarehouse?'BLUE CREW':b.isFacility==='hospital'?'HOSPITAL':'POLICE',rx+rw*.5,ry+rh*.49);}
       }
+        // Архитектурные варианты крыш: разные силуэты кварталов вместо одинаковых плоских прямоугольников.
+        var roofVariant=Math.abs(Number(b.interiorSeed)||0)%7;
+        var roofInset=Math.max(7,Math.min(15,Math.min(rw,rh)*.07));
+        if(type==='apartment'||type==='office'){
+          // Многоэтажные здания получают выраженный центральный световой двор и секции крыши.
+          ctx.fillStyle='#252e33';ctx.fillRect(rx+rw*.2,ry+rh*.2,rw*.6,rh*.6);
+          ctx.fillStyle=roofVariant%2?'#65777b':'#87918d';
+          for(var rf=0;rf<3;rf++){var rfx=rx+rw*(.25+rf*.19);ctx.fillRect(rfx,ry+rh*.24,rw*.12,rh*.52);}
+          ctx.strokeStyle='rgba(220,230,224,.55)';ctx.lineWidth=2;
+          for(var rline=0;rline<4;rline++){var rly=ry+rh*(.28+rline*.14);ctx.beginPath();ctx.moveTo(rx+rw*.22,rly);ctx.lineTo(rx+rw*.78,rly);ctx.stroke();}
+          ctx.fillStyle='#313b40';ctx.fillRect(rx+rw*.38,ry+rh*.08,rw*.24,rh*.13);
+          ctx.fillStyle='#9ca9a5';ctx.fillRect(rx+rw*.41,ry+rh*.1,rw*.18,rh*.025);
+        }else if(type==='warehouse'){
+          // Промышленные ангары: длинные световые фонари и крупные вентиляционные секции.
+          ctx.fillStyle='#30393b';ctx.fillRect(rx+rw*.12,ry+rh*.12,rw*.76,rh*.76);
+          ctx.fillStyle='#75817d';for(var skyl=0;skyl<4;skyl++)ctx.fillRect(rx+rw*(.18+skyl*.17),ry+rh*.18,rw*.09,rh*.58);
+          ctx.strokeStyle='rgba(215,224,214,.42)';ctx.lineWidth=2;
+          for(var rib=1;rib<8;rib++){var ribx=rx+rw* rib/8;ctx.beginPath();ctx.moveTo(ribx,ry+rh*.14);ctx.lineTo(ribx,ry+rh*.86);ctx.stroke();}
+        }else{
+          // Жилые и коммерческие крыши получают разные реальные объекты и материалы.
+          if(roofVariant===0||roofVariant===4){
+            ctx.fillStyle='#30383a';ctx.fillRect(rx+rw*.17,ry+rh*.2,rw*.66,rh*.58);
+            ctx.fillStyle='#77847e';ctx.fillRect(rx+rw*.2,ry+rh*.23,rw*.6,rh*.08);
+            ctx.fillStyle='#3d4949';ctx.fillRect(rx+rw*.2,ry+rh*.39,rw*.6,rh*.32);
+            ctx.strokeStyle='rgba(220,220,200,.38)';ctx.lineWidth=2;ctx.strokeRect(rx+rw*.2,ry+rh*.39,rw*.6,rh*.32);
+          }else if(roofVariant===1||roofVariant===5){
+            // Солнечные панели.
+            for(var solar=0;solar<3;solar++){var sx=rx+rw*(.17+solar*.23);ctx.fillStyle='#172c3c';ctx.fillRect(sx,ry+rh*.22,rw*.17,rh*.42);ctx.strokeStyle='#7898a5';ctx.lineWidth=1.5;ctx.strokeRect(sx,ry+rh*.22,rw*.17,rh*.42);ctx.strokeStyle='rgba(170,210,220,.45)';ctx.beginPath();ctx.moveTo(sx+rw*.085,ry+rh*.22);ctx.lineTo(sx+rw*.085,ry+rh*.64);ctx.moveTo(sx,ry+rh*.43);ctx.lineTo(sx+rw*.17,ry+rh*.43);ctx.stroke();}
+          }else if(roofVariant===2){
+            // Небольшой внутренний двор с зелёной зоной.
+            ctx.fillStyle='#303b35';ctx.fillRect(rx+rw*.15,ry+rh*.17,rw*.7,rh*.66);
+            ctx.fillStyle='#54744c';ctx.fillRect(rx+rw*.27,ry+rh*.28,rw*.46,rh*.43);
+            for(var plant=0;plant<5;plant++){ctx.fillStyle=plant%2?'#83a46a':'#a0b77a';ctx.beginPath();ctx.arc(rx+rw*(.32+(plant%3)*.17),ry+rh*(.36+Math.floor(plant/3)*.25),Math.max(3,rw*.018),0,Math.PI*2);ctx.fill();}
+          }else if(roofVariant===3){
+            // Водяной бак и трубы — характерная деталь старых городских крыш.
+            ctx.fillStyle='#343d40';ctx.fillRect(rx+rw*.2,ry+rh*.2,rw*.6,rh*.58);
+            ctx.fillStyle='#879394';ctx.beginPath();ctx.ellipse(rx+rw*.5,ry+rh*.38,rw*.17,rh*.11,0,0,Math.PI*2);ctx.fill();ctx.fillRect(rx+rw*.33,ry+rh*.38,rw*.34,rh*.25);ctx.beginPath();ctx.ellipse(rx+rw*.5,ry+rh*.63,rw*.17,rh*.11,0,0,Math.PI*2);ctx.fill();
+            ctx.strokeStyle='#b1b8ad';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(rx+rw*.2,ry+rh*.7);ctx.lineTo(rx+rw*.2,ry+rh*.83);ctx.lineTo(rx+rw*.78,ry+rh*.83);ctx.stroke();
+          }else{
+            // Мансардная крыша с коньком и двумя слуховыми окнами.
+            ctx.fillStyle='#354044';ctx.fillRect(rx+rw*.12,ry+rh*.18,rw*.76,rh*.64);
+            ctx.fillStyle='#59676a';ctx.beginPath();ctx.moveTo(rx+rw*.12,ry+rh*.32);ctx.lineTo(rx+rw*.5,ry+rh*.12);ctx.lineTo(rx+rw*.88,ry+rh*.32);ctx.closePath();ctx.fill();
+            ctx.strokeStyle='rgba(225,220,205,.5)';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(rx+rw*.5,ry+rh*.14);ctx.lineTo(rx+rw*.5,ry+rh*.78);ctx.stroke();
+            ctx.fillStyle='#9bb5b5';ctx.fillRect(rx+rw*.25,ry+rh*.39,rw*.16,rh*.17);ctx.fillRect(rx+rw*.59,ry+rh*.39,rw*.16,rh*.17);
+          }
+        }
+        // Наружный парапет, лестничные площадки и вентиляционные люки дают крышам объём.
+        ctx.strokeStyle='rgba(220,225,215,.52)';ctx.lineWidth=2;ctx.strokeRect(rx+roofInset,ry+roofInset,rw-roofInset*2,rh-roofInset*2);
+        ctx.fillStyle='#222b2e';ctx.fillRect(rx+rw*.06,ry+rh*.76,rw*.17,rh*.12);
+        ctx.fillStyle='#9aa49c';ctx.fillRect(rx+rw*.08,ry+rh*.78,rw*.13,rh*.025);
+        if(roofVariant%3===0){ctx.fillStyle='#4b5553';ctx.fillRect(rx+rw*.73,ry+rh*.08,rw*.13,rh*.18);ctx.fillStyle='#a2aaa0';ctx.fillRect(rx+rw*.75,ry+rh*.1,rw*.09,3);}
     }
     // Сюжетные персонажи поверх зданий: цель задания не должна скрываться под крышей.
     campaignNamedCast();
