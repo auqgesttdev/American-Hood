@@ -761,7 +761,7 @@ async function runStructuredQa() {
     const cityAudit = { buildings:Number(population.buildings)||0, trees:Number(population.trees)||0, bushes:Number(population.bushes)||0, streetProps:Number(snap.city?.streetProps)||0, litter:Number(snap.city?.litter)||0, parkedCars:Number(snap.city?.parkedCars)||0, vendingMachines:Number(snap.city?.vendingMachines)||0, forestVendingMachines:Number(snap.city?.forestVendingMachines)||0, world:snap.world||null };
     const cityValid = Number.isFinite(population.buildings) && cityAudit.buildings>0 && Number.isFinite(cityAudit.world?.width) && Number.isFinite(cityAudit.world?.height);
     add('city-content','Наполнение и границы города',cityValid?'pass':'warning','Здания: '+cityAudit.buildings+'; деревья: '+cityAudit.trees+'; кусты: '+cityAudit.bushes+'; уличные объекты: '+cityAudit.streetProps+'; мусор: '+cityAudit.litter+'; припаркованные машины: '+cityAudit.parkedCars,cityAudit);
-    add('forest-vending-placement','Автоматы не размещаются в лесу',cityAudit.forestVendingMachines===0?'pass':'fail','Всего автоматов: '+cityAudit.vendingMachines+'; в лесу: '+cityAudit.forestVendingMachines,cityAudit);
+    add('forest-vending-placement','Автоматы не размещаются в лесу',cityAudit.vendingMachines>0&&cityAudit.forestVendingMachines===0?'pass':'fail','Всего автоматов: '+cityAudit.vendingMachines+'; в лесу: '+cityAudit.forestVendingMachines,cityAudit);
     await page.evaluate(() => window.__AH_TEST_ACTION__('audit-city-geometry', {}));
     const geometryAudit = await page.evaluate(() => window.__AH_LAST_CITY_GEOMETRY_QA__ || null);
     const geometryValid = !!geometryAudit && geometryAudit.overlaps===0 && geometryAudit.roadIntersections===0 && geometryAudit.forestIntersections===0;
