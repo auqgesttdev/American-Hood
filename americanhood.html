@@ -4691,6 +4691,49 @@ function updateRareStreetEvents(dt){if(isCoopMode||currentScreen!=='game'||playe
         ctx.fillStyle='#222b2e';ctx.fillRect(rx+rw*.06,ry+rh*.76,rw*.17,rh*.12);
         ctx.fillStyle='#9aa49c';ctx.fillRect(rx+rw*.08,ry+rh*.78,rw*.13,rh*.025);
         if(roofVariant%3===0){ctx.fillStyle='#4b5553';ctx.fillRect(rx+rw*.73,ry+rh*.08,rw*.13,rh*.18);ctx.fillStyle='#a2aaa0';ctx.fillRect(rx+rw*.75,ry+rh*.1,rw*.09,3);}
+        // Фасадные элементы и входы: читаемые архитектурные силуэты при виде сверху.
+        var wallTone=b.color||'#77766a',trimTone=roofVariant%2?'#c3b79a':'#a7b3ae';
+        ctx.fillStyle='rgba(12,16,18,.48)';ctx.fillRect(rx+2,ry+rh-5,rw-4,7);
+        ctx.fillStyle=trimTone;ctx.fillRect(rx+4,ry+4,rw-8,3);
+        ctx.fillStyle='rgba(230,235,222,.26)';ctx.fillRect(rx+4,ry+4,3,rh-8);
+        ctx.fillStyle='rgba(12,16,18,.5)';
+        for(var corner=0;corner<4;corner++){var cpx=corner%2?rx+rw-7:rx+4,cpy=corner>1?ry+rh-7:ry+4;ctx.fillRect(cpx,cpy,3,3);}
+        if(type==='house'||type==='duplex'){
+          // Частный дом: крыльцо, дорожка, гаражные ворота и окна по периметру.
+          ctx.fillStyle='#4b4035';ctx.fillRect(rx+rw*.39,ry+rh*.82,rw*.22,rh*.15);
+          ctx.fillStyle='#b8a17b';ctx.fillRect(rx+rw*.42,ry+rh*.84,rw*.16,rh*.11);
+          ctx.fillStyle='#6b6253';ctx.fillRect(rx+rw*.43,ry+rh*.94,rw*.14,Math.max(4,rh*.035));
+          ctx.fillStyle='#777b76';ctx.fillRect(rx+rw*.08,ry+rh*.84,rw*.22,rh*.1);
+          ctx.strokeStyle='#c5c6b8';ctx.lineWidth=2;ctx.strokeRect(rx+rw*.08,ry+rh*.84,rw*.22,rh*.1);
+          for(var hw=0;hw<2;hw++){var hwx=rx+rw*(.13+hw*.62);ctx.fillStyle='#263c47';ctx.fillRect(hwx,ry+rh*.08,rw*.15,rh*.1);ctx.fillStyle='#9dc4ca';ctx.fillRect(hwx+2,ry+rh*.09,rw*.15-4,rh*.07);ctx.strokeStyle='#e2d5b8';ctx.lineWidth=1.5;ctx.strokeRect(hwx,ry+rh*.08,rw*.15,rh*.1);}
+          if(type==='duplex'){ctx.strokeStyle='rgba(35,29,25,.75)';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(rx+rw*.5,ry+rh*.12);ctx.lineTo(rx+rw*.5,ry+rh*.8);ctx.stroke();}
+        }else if(type==='store'){
+          // Магазин: длинная витрина, цветной козырёк и широкая двойная дверь.
+          ctx.fillStyle='#27363b';ctx.fillRect(rx+rw*.12,ry+rh*.72,rw*.76,rh*.12);
+          ctx.fillStyle='#9fc9cc';ctx.fillRect(rx+rw*.15,ry+rh*.74,rw*.7,rh*.08);
+          ctx.strokeStyle='#e5d6b7';ctx.lineWidth=2;ctx.strokeRect(rx+rw*.12,ry+rh*.72,rw*.76,rh*.12);
+          ctx.fillStyle='#d5a45f';ctx.fillRect(rx+rw*.1,ry+rh*.64,rw*.8,rh*.06);
+          for(var awn=0;awn<6;awn++){ctx.fillStyle=awn%2?'#b74e42':'#f0dfbd';ctx.fillRect(rx+rw*(.11+awn*.13),ry+rh*.64,rw*.11,rh*.06);}
+          ctx.fillStyle='#382f28';ctx.fillRect(rx+rw*.42,ry+rh*.84,rw*.16,rh*.12);
+          ctx.fillStyle='#b6d2d0';ctx.fillRect(rx+rw*.44,ry+rh*.85,rw*.12,rh*.08);
+        }else if(type==='motel'){
+          // Мотель: отдельные номера, двери и парковочные места вдоль фасада.
+          ctx.fillStyle='#35383a';ctx.fillRect(rx+rw*.08,ry+rh*.73,rw*.84,rh*.12);
+          for(var room=0;room<3;room++){var roomX=rx+rw*(.14+room*.25);ctx.fillStyle='#273c45';ctx.fillRect(roomX,ry+rh*.76,rw*.16,rh*.07);ctx.fillStyle='#9ec4c6';ctx.fillRect(roomX+2,ry+rh*.77,rw*.16-4,rh*.045);ctx.fillStyle='#6e5945';ctx.fillRect(roomX+rw*.045,ry+rh*.86,rw*.07,rh*.1);}
+          ctx.strokeStyle='rgba(230,230,215,.55)';ctx.lineWidth=2;for(var park=0;park<3;park++){var parkX=rx+rw*(.18+park*.25);ctx.beginPath();ctx.moveTo(parkX,ry+rh*.96);ctx.lineTo(parkX+rw*.15,ry+rh*.96);ctx.stroke();}
+        }else if(type==='apartment'||type==='office'){
+          // Многоэтажка: повторяющиеся окна, балконные выступы и главный подъезд.
+          var floors=Math.max(2,Math.min(5,Number(b.floorCount)||3));
+          for(var floor=0;floor<floors;floor++){var fy=ry+rh*(.16+floor*.12);ctx.fillStyle=floor%2?'#293940':'#34474d';ctx.fillRect(rx+rw*.08,fy,rw*.12,rh*.075);ctx.fillRect(rx+rw*.8,fy,rw*.12,rh*.075);ctx.fillStyle=floor%2?'#9dbfc0':'#b8c9c4';ctx.fillRect(rx+rw*.095,fy+2,rw*.09,rh*.045);ctx.fillRect(rx+rw*.815,fy+2,rw*.09,rh*.045);}
+          ctx.fillStyle='#27343a';ctx.fillRect(rx+rw*.38,ry+rh*.78,rw*.24,rh*.17);
+          ctx.fillStyle='#b6c8c3';ctx.fillRect(rx+rw*.41,ry+rh*.8,rw*.18,rh*.1);
+          ctx.fillStyle='#7d8580';ctx.fillRect(rx+rw*.3,ry+rh*.94,rw*.4,Math.max(4,rh*.035));
+        }else if(type==='warehouse'){
+          // Склад: погрузочная рампа и широкие роллетные ворота.
+          ctx.fillStyle='#252d30';ctx.fillRect(rx+rw*.12,ry+rh*.76,rw*.76,rh*.17);
+          for(var dock=0;dock<3;dock++){var dockX=rx+rw*(.17+dock*.25);ctx.fillStyle='#667477';ctx.fillRect(dockX,ry+rh*.78,rw*.17,rh*.12);ctx.strokeStyle='#b5c0b8';ctx.lineWidth=2;ctx.strokeRect(dockX,ry+rh*.78,rw*.17,rh*.12);ctx.strokeStyle='rgba(20,25,27,.7)';for(var slat=1;slat<4;slat++){var sy=ry+rh*(.78+slat*.027);ctx.beginPath();ctx.moveTo(dockX+2,sy);ctx.lineTo(dockX+rw*.17-2,sy);ctx.stroke();}}
+          ctx.fillStyle='#b18b5d';ctx.fillRect(rx+rw*.42,ry+rh*.94,rw*.16,Math.max(4,rh*.035));
+        }
     }
     // Сюжетные персонажи поверх зданий: цель задания не должна скрываться под крышей.
     campaignNamedCast();
