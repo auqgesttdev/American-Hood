@@ -430,12 +430,15 @@ async function runGameplayScenarioTests(add, agentState) {
     await act('clear-fixtures', {});
     await act('prepare-civilian', {});
     const prepared = await page.evaluate(() => window.__AH_LAST_CIVILIAN_QA__ || null);
-    await page.keyboard.down('Space'); await page.waitForTimeout(180); await page.keyboard.up('Space');
-    await page.waitForTimeout(250);
+    for (let hit = 0; hit < 3; hit++) {
+      await page.keyboard.down('Space'); await page.waitForTimeout(280); await page.keyboard.up('Space');
+      await page.waitForTimeout(320);
+    }
     const state = await snap();
     const civilian = await page.evaluate(() => { const c=window.__AH_QA_CIVILIAN_TARGET__; return c?{hp:c.hp,panic:c.panic,dead:c.dead}:null; });
-    return { ok: state.wanted.level >= 1 && !!civilian && civilian.hp < 75,
-      detail: 'Розыск после удара: ' + state.wanted.level + '; HP гражданского: ' + (civilian?.hp ?? 'не найден'),
+    const civilianKilled = !!civilian && (civilian.dead === true || Number(civilian.hp) <= 0);
+    return { ok: state.wanted.level >= 1 && civilianKilled,
+      detail: 'Гражданский убит: ' + civilianKilled + '; розыск за убийство: ' + state.wanted.level + '; HP: ' + (civilian?.hp ?? 'не найден'),
       prepared, civilian, wanted: state.wanted };
   });
   await result('gang-aggro', 'Агрессия банды после нападения', async () => {
