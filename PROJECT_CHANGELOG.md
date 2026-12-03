@@ -128,3 +128,8 @@
 
 - Update campaign objectives for furniture searches
 - Список файлов недоступен в событии push.
+
+### 2026-12-03T22:02:39+03:00 — [0c9d8c6cc4e9](https://github.com/auqgesttdev/American-Hood/commit/0c9d8c6cc4e95392fcb6b836e095390159dfb39a)
+
+- Keep betrayal clue mission as a clue search
+- Список файлов недоступен в событии push.
