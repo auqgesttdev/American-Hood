@@ -248,3 +248,8 @@
 
 - test: stabilize civilian assault QA fixture
 - Список файлов недоступен в событии push.
+
+### 2026-12-03T23:04:36+03:00 — [48fcf2390842](https://github.com/auqgesttdev/American-Hood/commit/48fcf23908420167afaf1b78a75a8bb51a176a85)
+
+- test: align QA workflow with furniture search system
+- Список файлов недоступен в событии push.
