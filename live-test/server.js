@@ -358,6 +358,7 @@ async function runGameplayScenarioTests(add, agentState) {
     await act('clear-fixtures', {});
     await act('teleport', { x: 7300, y: 7300, dir: 0 });
     await act('spawn-enemy', { x: 7338, y: 7300, hp: 100 });
+    await page.keyboard.press('1');
     await page.keyboard.down('Space'); await page.waitForTimeout(180); await page.keyboard.up('Space');
     await page.waitForTimeout(220);
     const state = await snap();
@@ -412,7 +413,6 @@ async function runGameplayScenarioTests(add, agentState) {
     await act('clear-fixtures', {});
     await act('prepare-civilian', {});
     const prepared = await page.evaluate(() => window.__AH_LAST_CIVILIAN_QA__ || null);
-    await page.keyboard.press('1');
     await page.keyboard.down('Space'); await page.waitForTimeout(180); await page.keyboard.up('Space');
     await page.waitForTimeout(250);
     const state = await snap();
@@ -425,7 +425,6 @@ async function runGameplayScenarioTests(add, agentState) {
     await act('clear-fixtures', {});
     await act('prepare-gang', {});
     const prepared = await page.evaluate(() => window.__AH_LAST_GANG_QA__ || null);
-    await page.keyboard.press('1');
     await page.keyboard.down('Space'); await page.waitForTimeout(180); await page.keyboard.up('Space');
     await page.waitForTimeout(220);
     const state = await snap();
