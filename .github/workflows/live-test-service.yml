@@ -120,7 +120,7 @@ jobs:
           jq -e '.coverage.campaign.discovered == 30 and .coverage.campaign.executed == 30' /tmp/ah-qa-report.json >/dev/null
           jq -e '[.checks[] | select(.id | startswith("campaign-mission-")) | select(.status == "pass")] | length == 30' /tmp/ah-qa-report.json >/dev/null
           jq -e '.summary.failed == 0 and .summary.total >= 50' /tmp/ah-qa-report.json >/dev/null
-          grep -q '"partial-coverage"' /tmp/ah-qa-report.json
+          grep -q '"verdict":"passed"' /tmp/ah-qa-report.json
           jq -e '.reportDelivery.configured == false and (.reportDelivery.message | contains("GITHUB_REPORT_TOKEN"))' /tmp/ah-qa-status.json >/dev/null || { echo "QA report delivery status is missing or unexpected:"; cat /tmp/ah-qa-status.json; exit 1; }
           curl -fsS -u ci-viewer:ci-only-test-password-0123456789 http://127.0.0.1:10000/api/agent/vision/status | tee /tmp/ah-vision-status.json
           grep -q '"freeMode":true' /tmp/ah-vision-status.json
