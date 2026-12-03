@@ -148,3 +148,8 @@
 
 - Add police melee damage and kill-based wanted level; show NPC health
 - Список файлов недоступен в событии push.
+
+### 2026-12-03T22:12:46+03:00 — [14085a685d81](https://github.com/auqgesttdev/American-Hood/commit/14085a685d8117fc19ad051bd890ddf9fdf88e03)
+
+- Make wanted level increase on kills, add police HP and shooting combat
+- Список файлов недоступен в событии push.
