@@ -3017,7 +3017,7 @@ function updateCityLife(dt){
     if(a.age>a.ttl)cityLifeActors.splice(i,1);
   }
   if(cityLifeClock>0)return;
-  cityLifeClock=19+Math.random()*18;
+  cityLifeClock=14+Math.random()*12;
   if(player.x>8000&&player.y<2500){cityLifeActors=[];return;}
   var r=Math.random(),x=Math.max(300,Math.min(WORLD_W-300,player.x+(Math.random()-.5)*850)),y=Math.max(300,Math.min(WORLD_H-300,player.y+(Math.random()-.5)*850)),t='district';
   if(r<.16)t='visitor';else if(r<.31)t='taxi';else if(r<.46)t='police';else if(r<.61)t='argument';else if(r<.76)t='incident';else if(r<.90)t='vendor';
@@ -3030,7 +3030,7 @@ function updateCityLife(dt){
     else{a.y=road+lane;a.x=Math.max(180,Math.min(WORLD_W-180,x-dir*390));a.tx=Math.max(180,Math.min(WORLD_W-180,a.x+dir*820));a.ty=a.y;}
     a.modelId=t==='police'?2:pickCarModel();a.ttl=18;
   }
-  if(cityLifeActors.length>=7)cityLifeActors.shift();
+  if(cityLifeActors.length>=9)cityLifeActors.shift();
   cityLifeActors.push(a);
   var m={visitor:'Посетитель направляется в заведение',taxi:'Такси проезжает по району',police:'Полицейский патруль проезжает улицу',argument:'Двое горожан спорят на тротуаре',incident:'Небольшая авария замедлила движение',vendor:'На тротуаре появился уличный торговец',district:'В районе проходит небольшое событие'};
   toast(m[t]);
