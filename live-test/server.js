@@ -175,7 +175,8 @@ function expectedCampaignObjectiveType(mission) {
   const description = String(mission?.description || '').toLowerCase();
   if (/(купи|приобрети).*(пистолет)|пистолет.*(купи|приобрети)/.test(description)) return 'pistol';
   if (/(купи|пополни).*(брон|патрон)|(брон|патрон).*(купи|пополни)/.test(description)) return 'gear';
-  if (/тайник|тайника|тайников|обыщи|обыск/.test(description)) return 'loot';
+  if (/обыщи мебель|обыскать мебель|обыск мебели/.test(description)) return 'search';
+  if (/тайник|тайника|тайников/.test(description)) return 'loot';
   if (/победи|устрани|уничтожи/.test(description)) return 'kills';
   if (mission?.declaredType) return String(mission.declaredType);
   return 'location';
@@ -430,15 +431,29 @@ async function runGameplayScenarioTests(add, agentState) {
     await act('clear-fixtures', {});
     await act('prepare-civilian', {});
     const prepared = await page.evaluate(() => window.__AH_LAST_CIVILIAN_QA__ || null);
-    for (let hit = 0; hit < 3; hit++) {
-      await page.keyboard.down('Space'); await page.waitForTimeout(280); await page.keyboard.up('Space');
-      await page.waitForTimeout(320);
+    let hitsAttempted = 0;
+    let civilian = null;
+    for (let hit = 0; hit < 8; hit++) {
+      const targetReady = await page.evaluate(() => {
+        const c = window.__AH_QA_CIVILIAN_TARGET__;
+        if (!c || c.dead || Number(c.hp) <= 0) return false;
+        c.x = player.x + 30; c.y = player.y; c.speed = 0; c.moving = false; c.panic = 0;
+        player.dir = 0; player.visualDir = 0;
+        return true;
+      });
+      if (!targetReady) break;
+      await page.keyboard.down('Space'); await page.waitForTimeout(180); await page.keyboard.up('Space');
+      await page.waitForTimeout(420);
+      hitsAttempted++;
+      civilian = await page.evaluate(() => { const c=window.__AH_QA_CIVILIAN_TARGET__; return c?{hp:c.hp,panic:c.panic,dead:c.dead}:null; });
+      if (civilian && (civilian.dead === true || Number(civilian.hp) <= 0)) break;
     }
+    await page.waitForTimeout(180);
     const state = await snap();
-    const civilian = await page.evaluate(() => { const c=window.__AH_QA_CIVILIAN_TARGET__; return c?{hp:c.hp,panic:c.panic,dead:c.dead}:null; });
+    civilian = await page.evaluate(() => { const c=window.__AH_QA_CIVILIAN_TARGET__; return c?{hp:c.hp,panic:c.panic,dead:c.dead}:null; });
     const civilianKilled = !!civilian && (civilian.dead === true || Number(civilian.hp) <= 0);
     return { ok: state.wanted.level >= 1 && civilianKilled,
-      detail: 'Гражданский убит: ' + civilianKilled + '; розыск за убийство: ' + state.wanted.level + '; HP: ' + (civilian?.hp ?? 'не найден'),
+      detail: 'Гражданский убит: ' + civilianKilled + '; попыток удара: ' + hitsAttempted + '; розыск за убийство: ' + state.wanted.level + '; HP: ' + (civilian?.hp ?? 'не найден'),
       prepared, civilian, wanted: state.wanted };
   });
   await result('gang-aggro', 'Агрессия банды после нападения', async () => {
