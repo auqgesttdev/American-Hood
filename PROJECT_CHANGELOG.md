@@ -158,3 +158,8 @@
 
 - Refresh HUD pill visuals with modern dark glass styling
 - Список файлов недоступен в событии push.
+
+### 2026-12-03T22:13:44+03:00 — [83bf27716daf](https://github.com/auqgesttdev/American-Hood/commit/83bf27716daf4fa931efb1f8ac870758abcffb50)
+
+- Fix police health bar render loop
+- Список файлов недоступен в событии push.
