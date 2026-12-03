@@ -2931,7 +2931,9 @@
     if(!isCoopMode){
       cityLandmarks=[{x:11650,y:11910,type:'pier',name:'MARINA PIER'},{x:12080,y:12620,type:'boat',name:'HARBOR BOAT'},{x:12280,y:12980,type:'boat',name:'FISHING BOAT'},{x:2850,y:11650,type:'ferris',name:'BOARDWALK'},{x:3500,y:11620,type:'court',name:'STREET COURT'},{x:4700,y:11600,type:'park',name:'RIVERSIDE PARK'},{x:10700,y:10900,type:'gas',name:'GAS STATION'},{x:8500,y:10900,type:'stadium',name:'CITY STADIUM'},{x:12600,y:9800,type:'carwash',name:'AUTO WASH'},{x:6500,y:11000,type:'market',name:'FLEA MARKET'},{x:2350,y:7600,type:'construction',name:'DOWNTOWN CONSTRUCTION'},{x:7450,y:5700,type:'parking',name:'MULTI-STOREY PARKING'},{x:10600,y:4800,type:'estate',name:'HILLSIDE ESTATES'},{x:13500,y:9000,type:'abandoned',name:'ABANDONED STREET'}];
     }else cityLandmarks=[];
-    // Транспорт не появляется на земле: только покупка в магазинах.
+    // Освобождаем коридор загородной дороги от случайной природной мелочи.
+     if(!isCoopMode){trees=trees.filter(function(o){return !(Math.abs(o.x-13200)<105&&o.y>2450&&o.y<8450);});bushes=bushes.filter(function(o){return !(Math.abs(o.x-13200)<105&&o.y>2450&&o.y<8450);});rocks=rocks.filter(function(o){return !(Math.abs(o.x-13200)<105&&o.y>2450&&o.y<8450);});cityLitter=cityLitter.filter(function(o){return !(Math.abs(o.x-13200)<90&&o.y>2450&&o.y<8450);});}
+     // Транспорт не появляется на земле: только покупка в магазинах.
     vehicles = [];
     playerWalls = [];
     rebuildWorldStream();
@@ -4483,7 +4485,15 @@ function updateRareStreetEvents(dt){if(isCoopMode||currentScreen!=='game'||playe
         ctx.fillStyle='rgba(250,230,177,.18)';for(var seamX=Math.max(0,Math.floor((camera.x-180)/72)*72+road%72);seamX<Math.min(WORLD_W,camera.x+W+180);seamX+=72){ctx.fillRect(seamX,road-81,1,7);ctx.fillRect(seamX,road+75,1,7);}
       }
     }
-    // Внутриквартальные проезды, тротуары и короткие переулки.
+    // Загородная объездная дорога на восточной окраине. Не добавляем её в TRAFFIC_ROADS,
+     // чтобы не менять логику городского трафика и светофоров.
+     if(!isCoopMode&&camera.x<13300&&camera.x+W>13100&&camera.y<8500&&camera.y+H>2450){
+       ctx.fillStyle='#8a8069';ctx.fillRect(13148,2500,104,5900);ctx.fillStyle='#5e625c';ctx.fillRect(13162,2500,76,5900);ctx.fillStyle='#34383a';ctx.fillRect(13170,2500,60,5900);
+       ctx.fillStyle='rgba(232,226,205,.82)';ctx.fillRect(13172,2500,3,5900);ctx.fillRect(13225,2500,3,5900);ctx.fillStyle='rgba(239,205,105,.88)';for(var countyDash=2540;countyDash<8390;countyDash+=92)ctx.fillRect(13198,countyDash,4,48);
+       ctx.fillStyle='#8a8069';[3900,6100,8200].forEach(function(y){ctx.fillRect(13148,y-54,104,108);});ctx.fillStyle='#34383a';[3900,6100,8200].forEach(function(y){ctx.fillRect(13170,y-38,60,76);});
+       if(camera.x<13350&&camera.x+W>13000&&camera.y<3150&&camera.y+H>2700){ctx.fillStyle='#31533f';ctx.fillRect(13060,2780,118,42);ctx.strokeStyle='#d5c79d';ctx.lineWidth=2;ctx.strokeRect(13060,2780,118,42);ctx.fillStyle='#f0e5c4';ctx.font='bold 14px Arial';ctx.textAlign='center';ctx.fillText('COUNTY RD 12',13119,2807);}
+     }
+     // Внутриквартальные проезды, тротуары и короткие переулки.
     if(!isCoopMode){
       for(var ri=0;ri<TRAFFIC_ROADS.length-1;ri++){
         var roadA=TRAFFIC_ROADS[ri]+720,roadB=TRAFFIC_ROADS[ri]+1460;
@@ -5123,7 +5133,8 @@ function updateRareStreetEvents(dt){if(isCoopMode||currentScreen!=='game'||playe
     if(!full){mctx.save();mctx.translate(mw/2-player.x*sx,mh/2-player.y*sy);}
     mctx.strokeStyle='rgba(180,220,170,.10)';mctx.lineWidth=1;
     for(var rmi=0;rmi<TRAFFIC_ROADS.length;rmi++){var rr=TRAFFIC_ROADS[rmi];var roadW=full?Math.max(4,11*sx):6;mctx.fillStyle=full?'#b9b4a5':'#aaa58f';mctx.fillRect(rr*sx-roadW/2-1,0,roadW+2,mh);mctx.fillRect(0,rr*sy-roadW/2-1,mw,roadW+2);mctx.fillStyle=full?'#45494a':'#555b59';mctx.fillRect(rr*sx-roadW/2,0,Math.max(2,roadW-2),mh);mctx.fillRect(0,rr*sy-roadW/2,mw,Math.max(2,roadW-2));}
-    var mapDistricts=[{name:'WEST SIDE',x:0,y:0,w:4600,h:7000,color:'#4b78a8'},{name:'DOWNTOWN',x:4600,y:0,w:4600,h:7000,color:'#bd9952'},{name:'EAST VEGAS',x:9200,y:0,w:4800,h:7000,color:'#a45b59'},{name:'SOUTH SIDE',x:0,y:7000,w:7000,h:7000,color:'#8b5a88'},{name:'SOUTH INDUSTRIAL',x:7000,y:7000,w:7000,h:7000,color:'#668a75'}];
+    if(!isCoopMode){mctx.fillStyle='#77756f';mctx.fillRect(13170*sx,2500*sy,60*sx,5900*sy);mctx.fillStyle='#e6d39a';mctx.fillRect(13198*sx-1,2500*sy,2,5900*sy);}
+     var mapDistricts=[{name:'WEST SIDE',x:0,y:0,w:4600,h:7000,color:'#4b78a8'},{name:'DOWNTOWN',x:4600,y:0,w:4600,h:7000,color:'#bd9952'},{name:'EAST VEGAS',x:9200,y:0,w:4800,h:7000,color:'#a45b59'},{name:'SOUTH SIDE',x:0,y:7000,w:7000,h:7000,color:'#8b5a88'},{name:'SOUTH INDUSTRIAL',x:7000,y:7000,w:7000,h:7000,color:'#668a75'}];
     mctx.save();for(var mdi=0;mdi<mapDistricts.length;mdi++){var md=mapDistricts[mdi],mx0=md.x*sx,my0=md.y*sy,mw0=md.w*sx,mh0=md.h*sy;mctx.fillStyle=md.color+(full?'18':'10');mctx.fillRect(mx0,my0,mw0,mh0);mctx.strokeStyle=md.color+(full?'cc':'88');mctx.lineWidth=full?2:1;mctx.strokeRect(mx0,my0,mw0,mh0);if(full||mw>=45){mctx.fillStyle=full?'#fff':'#e8e4d7';mctx.font=full?'bold 18px Arial':'bold 7px Arial';mctx.textAlign='center';mctx.textBaseline='middle';mctx.shadowColor='#000';mctx.shadowBlur=full?5:2;mctx.fillText(md.name,mx0+mw0/2,my0+mh0/2);}}mctx.restore();
     if(!isCoopMode){var forestX=8300*sx,forestY=0,forestW=(WORLD_W-8300)*sx,forestH=2300*sy;mctx.fillStyle='#557d4b44';mctx.fillRect(forestX,forestY,forestW,forestH);mctx.strokeStyle='#9ac77b';mctx.lineWidth=full?2:1;mctx.strokeRect(forestX,forestY,forestW,forestH);mctx.fillStyle='#e6f0d2';mctx.font=full?'bold 14px Arial':'bold 7px Arial';mctx.textAlign='center';mctx.fillText('OLD FOREST',forestX+forestW/2,forestY+forestH/2);}
     if(!isCoopMode&&yetiStory.stage>=1&&yetiStory.stage<=4){var yPins=[];if(yetiStory.stage===1||yetiStory.stage===3)yPins.push({x:yetiHunter.x,y:yetiHunter.y,label:'M'});else if(yetiStory.stage===2){for(var ypi=0;ypi<yetiClueSpots.length;ypi++)if(!yetiStory.clues[ypi])yPins.push({x:yetiClueSpots[ypi].x,y:yetiClueSpots[ypi].y,label:'!'});}else yPins.push({x:yetiCave.x,y:yetiCave.y,label:'Y'});for(var ypj=0;ypj<yPins.length;ypj++){var ypin=yPins[ypj],ypx=ypin.x*sx,ypy=ypin.y*sy;mctx.fillStyle='#f1e5b7';mctx.strokeStyle='#352b20';mctx.lineWidth=full?3:1.5;mctx.beginPath();mctx.arc(ypx,ypy,full?9:4,0,Math.PI*2);mctx.fill();mctx.stroke();mctx.fillStyle='#302a20';mctx.font=full?'bold 11px Arial':'bold 6px Arial';mctx.textAlign='center';mctx.textBaseline='middle';mctx.fillText(ypin.label,ypx,ypy);}}
