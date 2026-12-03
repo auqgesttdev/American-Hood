@@ -138,3 +138,8 @@
 
 - Remove obsolete house crate network handlers
 - Список файлов недоступен в событии push.
+
+### 2026-12-03T22:03:27+03:00 — [e50cf0d7a5ec](https://github.com/auqgesttdev/American-Hood/commit/e50cf0d7a5ecd8bc65a098b8be3b3a380cfefd28)
+
+- Fix furniture search spot generation syntax
+- Список файлов недоступен в событии push.
