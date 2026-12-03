@@ -4323,11 +4323,15 @@ function updateRareStreetEvents(dt){if(isCoopMode||currentScreen!=='game'||playe
 
   // ============ HUD ПИЛЮЛИ ============
   function drawPill(x, y, w, h, text, color) {
-    ctx.fillStyle = 'rgba(0,0,0,0.68)';roundRect(x,y,w,h,7);ctx.fill();
-    ctx.strokeStyle='rgba(255,255,255,0.16)';ctx.lineWidth=1;roundRect(x,y,w,h,7);ctx.stroke();
-    ctx.fillStyle=color||'#fff';ctx.font=W<380?'bold 9px sans-serif':W<480?'bold 9.5px sans-serif':'bold 10px sans-serif';
-    ctx.textAlign='left';ctx.textBaseline='middle';ctx.save();ctx.beginPath();ctx.rect(x+5,y+1,w-10,h-2);ctx.clip();
-    ctx.fillText(text,x+7,y+h/2+1,Math.max(10,w-14));ctx.restore();ctx.textBaseline='alphabetic';
+    var accent=color||'#dce7ed',radius=Math.min(10,h/2),grad=ctx.createLinearGradient(x,y,x,y+h);
+    grad.addColorStop(0,'rgba(24,31,39,.94)');grad.addColorStop(1,'rgba(7,11,16,.91)');
+    ctx.save();ctx.shadowColor='rgba(0,0,0,.42)';ctx.shadowBlur=7;ctx.shadowOffsetY=2;
+    ctx.fillStyle=grad;roundRect(x,y,w,h,radius);ctx.fill();ctx.shadowBlur=0;ctx.shadowOffsetY=0;
+    ctx.strokeStyle='rgba(222,235,245,.24)';ctx.lineWidth=1;roundRect(x+.5,y+.5,w-1,h-1,radius);ctx.stroke();
+    ctx.fillStyle=accent;roundRect(x+2,y+3,3,h-6,2);ctx.fill();
+    ctx.fillStyle=accent;ctx.font=W<380?'bold 9px sans-serif':W<480?'bold 9.5px sans-serif':'bold 10px sans-serif';
+    ctx.textAlign='left';ctx.textBaseline='middle';ctx.beginPath();ctx.rect(x+8,y+1,w-12,h-2);ctx.clip();
+    ctx.fillText(text,x+9,y+h/2+1,Math.max(10,w-17));ctx.restore();ctx.textBaseline='alphabetic';
   }
   function applyLocalDamage(amount){if(inventory&&inventory.mounted)return 0;var hit=Math.max(0,Number(amount)||0),absorbed=Math.min(player.armor||0,hit);player.armor=Math.max(0,(player.armor||0)-absorbed);var hpDamage=hit-absorbed;if(hpDamage>0)player.hp=Math.max(0,player.hp-hpDamage);if(absorbed>0)addFloatText(player.x,player.y-28,'🛡️ -'+Math.round(absorbed),'#7dd3fc');return hpDamage;}
   function drawHUD() {
