@@ -358,7 +358,6 @@ async function runGameplayScenarioTests(add, agentState) {
     await act('clear-fixtures', {});
     await act('teleport', { x: 7300, y: 7300, dir: 0 });
     await act('spawn-enemy', { x: 7338, y: 7300, hp: 100 });
-    await page.keyboard.press('1');
     await page.keyboard.down('Space'); await page.waitForTimeout(180); await page.keyboard.up('Space');
     await page.waitForTimeout(220);
     const state = await snap();
