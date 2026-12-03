@@ -5192,7 +5192,7 @@ function updateRareStreetEvents(dt){if(isCoopMode||currentScreen!=='game'||playe
         trafficDiagnostics: { tick: trafficQaTick, lastUpdateAt: trafficQaLastAt, totalCars: trafficCars.length },
         weather: currentWeather,
         dayHour: Math.round(dayPhase * 240) / 10,
-        yeti: { stage: yetiStory ? yetiStory.stage : null, mode: yetiCreature ? yetiCreature.mode : null },
+        yeti: { stage: yetiStory ? yetiStory.stage : null, mode: yetiCreature ? yetiCreature.mode : null, clues: yetiStory && Array.isArray(yetiStory.clues) ? yetiStory.clues.slice(0,3) : [] },
         saveDirty: !!saveDirty,
         input: { w: !!keys.w, a: !!keys.a, s: !!keys.s, d: !!keys.d, chatFocused: document.activeElement === chatInput, weaponWheelOpen: !!(document.getElementById('weaponWheelOverlay') && document.getElementById('weaponWheelOverlay').classList.contains('active')) },
         fps: diagnosticsFps || 0,
