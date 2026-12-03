@@ -3583,6 +3583,8 @@ function updateCivilianTalkButton(){
       particles.push({ x:x, y:y, vx:Math.cos(a)*s, vy:Math.sin(a)*s,
         life:life, maxLife:life, color:color, size:2+Math.random()*3 });
     }
+    // Ограничиваем число короткоживущих эффектов, чтобы перестрелки не просаживали FPS.
+    if (particles.length > 420) particles.splice(0, particles.length - 420);
   }
   function awardEnemyExperience(isBoss) {
     if (isCoopMode) {
