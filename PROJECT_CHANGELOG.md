@@ -168,3 +168,8 @@
 
 - Show health bars for all civilians
 - Список файлов недоступен в событии push.
+
+### 2026-12-03T22:21:06+03:00 — [e292ff99c001](https://github.com/auqgesttdev/American-Hood/commit/e292ff99c0013ed434c49d4c37ca12d320eabcaa)
+
+- Add visible police units and health bars to HUD
+- Список файлов недоступен в событии push.
