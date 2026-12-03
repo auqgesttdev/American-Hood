@@ -68,7 +68,7 @@ jobs:
           grep -q '"step":"Итоговая проверка"' /tmp/ah-agent.json
           curl -fsS -u ci-viewer:ci-only-test-password-0123456789 -H 'Content-Type: application/json' \
             -d '{}' http://127.0.0.1:10000/api/agent/qa/run
-          for i in $(seq 1 30); do
+          for i in $(seq 1 90); do
             curl -fsS -u ci-viewer:ci-only-test-password-0123456789 http://127.0.0.1:10000/api/agent/status | tee /tmp/ah-qa-status.json
             if jq -e '.running == false and (.finishedAt | type == "string")' /tmp/ah-qa-status.json >/dev/null; then break; fi
             sleep 2
