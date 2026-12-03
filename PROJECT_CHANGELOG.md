@@ -468,3 +468,8 @@
 
 - Record successful city landmark QA
 - Список файлов недоступен в событии push.
+
+### 2026-12-04T01:58:39+03:00 — [ab4341a010ea](https://github.com/auqgesttdev/American-Hood/commit/ab4341a010eadc64e2a04f1a3ec8e8d78f7c8642)
+
+- docs: define regional open-world structure
+- Список файлов недоступен в событии push.
