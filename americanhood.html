@@ -5375,14 +5375,14 @@ function updateRareStreetEvents(dt){if(isCoopMode||currentScreen!=='game'||playe
         qaCivilian.hp=75;qaCivilian.dead=false;qaCivilian.panic=0;qaCivilian.speed=0;qaCivilian.moving=false;inventory.mounted=null;inventory.mountedModelId=0;inventory.selected=0;player.hasRifle=false;refreshInventoryUI();
         player.x=qaCivilian.x-30;player.y=qaCivilian.y;player.dir=0;player.visualDir=0;
         camera.x=Math.max(0,Math.min(WORLD_W-W,player.x-W/2));camera.y=Math.max(0,Math.min(WORLD_H-H,player.y-H/2));
-        window.__AH_LAST_CIVILIAN_QA__={name:String(qaCivilian.nickname||qaCivilian.name||'Гражданский'),hpBefore:qaCivilian.hp,x:qaCivilian.x,y:qaCivilian.y};
+        window.__AH_QA_CIVILIAN_TARGET__=qaCivilian;window.__AH_LAST_CIVILIAN_QA__={name:String(qaCivilian.nickname||qaCivilian.name||'Гражданский'),hpBefore:qaCivilian.hp,x:qaCivilian.x,y:qaCivilian.y};
       } else if (action === 'prepare-gang') {
         var qaGang=gangNPCs.filter(function(g){return Number(g.hp||100)>0&&Math.hypot(g.x-SPAWN_X,g.y-SPAWN_Y)>SPAWN_SAFE_RADIUS+350;})[0];
         if(!qaGang)throw new Error('No gang NPC outside the spawn safe zone');
         qaGang.hp=100;qaGang.aggro=false;qaGang.respawnAt=0;inventory.mounted=null;inventory.mountedModelId=0;inventory.selected=0;player.hasRifle=false;refreshInventoryUI();
         player.x=qaGang.x-32;player.y=qaGang.y;player.dir=0;player.visualDir=0;
         camera.x=Math.max(0,Math.min(WORLD_W-W,player.x-W/2));camera.y=Math.max(0,Math.min(WORLD_H-H,player.y-H/2));
-        window.__AH_LAST_GANG_QA__={name:String(qaGang.nickname||qaGang.name||'Боец банды'),hpBefore:qaGang.hp,x:qaGang.x,y:qaGang.y};
+        window.__AH_QA_GANG_TARGET__=qaGang;window.__AH_LAST_GANG_QA__={name:String(qaGang.nickname||qaGang.name||'Боец банды'),hpBefore:qaGang.hp,x:qaGang.x,y:qaGang.y};
       } else if (action === 'force-arrest') {
         wantedLevel=1;wantedHeat=Date.now();playerOpenedFire=true;policeUnits.length=0;
         policeUnits.push({x:player.x+8,y:player.y+8,r:12,attack:0});arrestProgress=9.9;arrestCooldown=0;
