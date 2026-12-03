@@ -498,3 +498,8 @@
 
 - Add controls guide shortcut to pause menu
 - Список файлов недоступен в событии push.
+
+### 2026-12-04T02:13:18+03:00 — [6fcc6116c980](https://github.com/auqgesttdev/American-Hood/commit/6fcc6116c9808e99fd7b77d98063d43aa5915385)
+
+- Fix outdated in-game control slot instructions
+- Список файлов недоступен в событии push.
