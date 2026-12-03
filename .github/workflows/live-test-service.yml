@@ -99,6 +99,9 @@ jobs:
           grep -q '"combat-melee"' /tmp/ah-qa-report.json
           grep -q '"vehicle-theft-driving-garage"' /tmp/ah-qa-report.json
           grep -q '"police-pursuit"' /tmp/ah-qa-report.json
+          grep -q '"civilian-assault-response"' /tmp/ah-qa-report.json
+          grep -q '"gang-aggro"' /tmp/ah-qa-report.json
+          grep -q '"police-arrest"' /tmp/ah-qa-report.json
           grep -q '"weather-switch"' /tmp/ah-qa-report.json
           grep -q '"player-damage"' /tmp/ah-qa-report.json
           grep -q '"campaign-mission-30"' /tmp/ah-qa-report.json
