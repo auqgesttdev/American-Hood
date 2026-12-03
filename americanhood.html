@@ -485,7 +485,17 @@
 #settingsScreen select{min-height:40px}
 @media(max-height:650px){#pauseScreen .pause-card{padding:20px 18px}#pauseScreen .pause-heading{font-size:29px;margin-top:8px}#pauseScreen .pause-caption{margin-bottom:12px}#pauseScreen .btn{padding:12px;margin:8px 0}}
 </style>
-</head>
+<style id="pause-settings-sections">
+#settingsScreen .settings-list{display:flex;flex-direction:column;width:100%;max-width:500px;gap:9px;padding-bottom:20px}
+#settingsScreen .settings-section-title{margin:13px 3px 1px;color:#d7c58b;font-size:10px;font-weight:900;letter-spacing:2px}
+#settingsScreen .settings-label{display:flex;flex:1;min-width:0;flex-direction:column;gap:4px;padding-right:10px}
+#settingsScreen .settings-label b{font-size:14px;color:#f1f3e9}
+#settingsScreen .settings-label small{font-size:11px;line-height:1.3;color:#aab8a7;font-weight:500}
+#settingsScreen .settings-list>div:not(.settings-section-title){display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:62px;padding:11px 14px;border:1px solid #ffffff12;border-radius:13px;background:linear-gradient(110deg,rgba(37,57,42,.94),rgba(17,29,22,.94));box-shadow:0 3px 12px #0003}
+#settingsScreen .settings-list .toggle{flex:0 0 44px}
+#settingsScreen .settings-list select{flex:0 0 135px;max-width:135px!important}
+@media(max-height:650px){#settingsScreen .settings-section-title{margin-top:7px}#settingsScreen .settings-label small{font-size:10px}#settingsScreen .settings-list>div:not(.settings-section-title){min-height:54px;padding:8px 11px}}
+</style></head>
 <body>
 <div id="gameContainer">
   <canvas id="game"></canvas>
@@ -749,33 +759,33 @@
       <button class="btn btn-small btn-back" id="settingsBack">← Назад</button>
     </div>
     <div class="title">⚙️ Настройки</div>
-    <div style="display:flex; flex-direction:column; width:100%; max-width:420px; gap:8px;">
+    <div class="settings-list">\n      <div class="settings-section-title">ЗВУК</div>
       <div style="display:flex; justify-content:space-between; align-items:center;
         background:rgba(0,0,0,0.4); padding:12px 16px; border-radius:10px;">
-        <span>🔊 Звуки</span><div class="toggle" id="toggleSound"></div>
-      </div>
-      <div style="display:flex; justify-content:space-between; align-items:center;
-        background:rgba(0,0,0,0.4); padding:12px 16px; border-radius:10px;">
-        <span>🎵 Музыка</span><div class="toggle" id="toggleMusic"></div>
+        <div class="settings-label"><b>🔊 Звуковые эффекты</b><small>Звуки действий, ударов и событий</small></div><div class="toggle" id="toggleSound"></div>
       </div>
       <div style="display:flex; justify-content:space-between; align-items:center;
         background:rgba(0,0,0,0.4); padding:12px 16px; border-radius:10px;">
-        <span>📍 Координаты</span><div class="toggle" id="toggleCoords"></div>
+        <div class="settings-label"><b>🎵 Фоновая музыка</b><small>Музыкальное сопровождение игры</small></div><div class="toggle" id="toggleMusic"></div>
+      </div>
+      <div style="display:flex; justify-content:space-between; align-items:center;
+        background:rgba(0,0,0,0.4); padding:12px 16px; border-radius:10px;">
+        <div class="settings-label"><b>📍 Координаты игрока</b><small>Показывать техническую информацию на экране</small></div><div class="toggle" id="toggleCoords"></div>
       </div>
       <div style="display:flex; justify-content:space-between; align-items:center;background:rgba(0,0,0,0.4);padding:12px 16px;border-radius:10px;">
-        <span>🔔 Уведомления</span><div class="toggle on" id="toggleNotifications"></div>
+        <div class="settings-label"><b>🔔 Уведомления</b><small>Сообщения о событиях в игре</small></div><div class="toggle on" id="toggleNotifications"></div>
       </div>
       <div style="display:flex; justify-content:space-between; align-items:center;background:rgba(0,0,0,0.4);padding:12px 16px;border-radius:10px;">
-        <span>💬 Скрыть чат</span><div class="toggle" id="toggleHideChat"></div>
+        <div class="settings-label"><b>💬 Игровой чат</b><small>Скрыть чат и освободить место на экране</small></div><div class="toggle" id="toggleHideChat"></div>
       </div>
       <div style="display:flex; justify-content:space-between; align-items:center;background:rgba(0,0,0,0.4);padding:12px 16px;border-radius:10px;">
-        <span>🌑 Тени объектов</span><div class="toggle on" id="toggleObjectShadows"></div>
+        <div class="settings-label"><b>🌑 Тени объектов</b><small>Отключение может немного повысить FPS</small></div><div class="toggle on" id="toggleObjectShadows"></div>
       </div>
       <div style="display:flex; justify-content:space-between; align-items:center;background:rgba(0,0,0,0.4);padding:12px 16px;border-radius:10px;">
-        <span>🩸 Эффекты крови</span><div class="toggle on" id="toggleBloodEffects"></div>
+        <div class="settings-label"><b>🩸 Эффекты крови</b><small>Отображение визуальных эффектов попаданий</small></div><div class="toggle on" id="toggleBloodEffects"></div>
       </div>
       <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;background:rgba(0,0,0,0.4);padding:12px 16px;border-radius:10px;">
-        <span>🚗 Уровень трафика</span><select id="trafficLevelSelect" style="max-width:155px;padding:9px;border-radius:8px;background:#24372a;color:#fff;border:1px solid #8da77e;font-weight:bold"><option value="off">Выключен</option><option value="low">Маленький</option><option value="medium">Средний</option><option value="high">Большой</option></select>
+        <div class="settings-label"><b>🚗 Уровень трафика</b><small>Количество машин на дорогах</small></div><select id="trafficLevelSelect" style="max-width:155px;padding:9px;border-radius:8px;background:#24372a;color:#fff;border:1px solid #8da77e;font-weight:bold"><option value="off">Выключен</option><option value="low">Маленький</option><option value="medium">Средний</option><option value="high">Большой</option></select>
       </div>
     </div>
   </div>
