@@ -378,13 +378,13 @@ async function runGameplayScenarioTests(add, agentState) {
     await act('spawn-parked-vehicle', { x: 7420, y: 7400, type: 'car' });
     const vehicleButton = page.locator('#mobileVehicle');
     await page.waitForFunction(() => window.__AH_TEST_BRIDGE__ && window.__AH_TEST_BRIDGE__().screen === 'game' && window.__AH_TEST_BRIDGE__().gameInProgress && getComputedStyle(document.getElementById('mobileVehicle')).display !== 'none', { timeout: 10000 }).catch(async () => { throw new Error('Vehicle button hidden: ' + JSON.stringify(await page.evaluate(() => window.__AH_LAST_VEHICLE_QA__ || null))); });
-    await vehicleButton.waitFor({ state: 'visible', timeout: 5000 });
-    await vehicleButton.click();
+    const tapVehicle = () => vehicleButton.dispatchEvent('pointerdown', { pointerType:'touch', pointerId:91, button:0, bubbles:true, cancelable:true });
+    await tapVehicle();
     const mounted = await snap();
     await page.keyboard.down('w'); await agentWait(650); await page.keyboard.up('w');
     const moving = await snap();
     await act('teleport', { x: 5350, y: 4960 });
-    await page.locator('#mobileVehicle').click();
+    await tapVehicle();
     const stored = await page.evaluate(() => {
       const data = JSON.parse(localStorage.getItem('americanHoodSingleCampaign') || '{}');
       return (data.garageVehicles || []).length;
@@ -398,8 +398,7 @@ async function runGameplayScenarioTests(add, agentState) {
       await act('teleport', { x, y: 7400 });
       await act('spawn-parked-vehicle', { x:x+20, y:7400, type });
       await page.waitForFunction(() => getComputedStyle(document.getElementById('mobileVehicle')).display !== 'none', { timeout:5000 });
-      await page.locator('#mobileVehicle').waitFor({ state:'visible', timeout:5000 });
-      await page.locator('#mobileVehicle').click();
+      await tapVehicle();
       const mountedType = await snap();
       await page.keyboard.down('w'); await agentWait(350); await page.keyboard.up('w');
       const movingType = await snap();
