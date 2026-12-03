@@ -373,3 +373,8 @@
 
 - feat: store and retrieve stolen vehicles at home garage
 - Список файлов недоступен в событии push.
+
+### 2026-12-04T00:36:41+03:00 — [5d351184bf2f](https://github.com/auqgesttdev/American-Hood/commit/5d351184bf2f96ab770ab86fe2905f81224abb95)
+
+- fix: move abandoned street buildings clear of minor roads
+- Список файлов недоступен в событии push.
