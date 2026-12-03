@@ -284,7 +284,7 @@ async function runYetiStoryScenario(add, agentState) {
     await clickChoice();
     const ok = clues.stage === 3 && clues.clues.every(Boolean) &&
       firstEnding.stage === 7 && secondEnding.stage === 8 &&
-      secondEnding.coins === firstEnding.coins && secondEnding.mode !== 'hidden' && secondEnding.x > 8200 && secondEnding.y < 2350;
+      secondEnding.coins === firstEnding.coins && secondEnding.mode === 'hidden' && secondEnding.x > 8200 && secondEnding.x < 14000 && secondEnding.y > 0 && secondEnding.y < 2350;
     add('yeti-side-story', 'Секретная история Йети: улики и две концовки', ok ? 'pass' : 'fail',
       'Улики: ' + clues.clues.filter(Boolean).length + '/3; первая концовка: ' + firstEnding.stage +
       '; альтернативная концовка: ' + secondEnding.stage + '; Йети после убийства Марка: ' + secondEnding.mode + ' ('+secondEnding.x+','+secondEnding.y+'); награда первой ветки сохранена: ' +
