@@ -393,3 +393,8 @@
 
 - Refresh in-game pause and settings UI
 - Список файлов недоступен в событии push.
+
+### 2026-12-04T00:56:39+03:00 — [77228ad571db](https://github.com/auqgesttdev/American-Hood/commit/77228ad571dbca8453a75d9e3980230197550c27)
+
+- Organize in-game settings into clear sections
+- Список файлов недоступен в событии push.
