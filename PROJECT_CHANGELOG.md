@@ -1,0 +1,15 @@
+# American Hood — журнал изменений
+
+Этот журнал автоматически пополняется GitHub Actions после push в `main`. Записи отражают commit-сообщения и изменённые пути, а не являются автоматическим техническим анализом кода. Смысловые итоги этапов дополнительно фиксируются вручную в `PROJECT_CONTEXT.md` и `NEXT_TASK.md`.
+
+## Базовая точка на момент создания журнала
+
+- Последний обнаруженный commit: [9c831b261e2dc06cb7929e9aa051419bbc6f3b5a](https://github.com/auqgesttdev/American-Hood/commit/9c831b261e2dc06cb7929e9aa051419bbc6f3b5a)
+- Сообщение: Set clear longer kill targets and keep escaped Yeti hidden until next night
+- Основной файл игры: `americanhood.html`
+- Отдельный Live Tester: `live-test/`
+- Отчёты Live Tester: `qa-reports/`
+
+## Автоматические записи
+
+Новые коммиты будут добавляться ниже workflow-файлом `.github/workflows/project-memory.yml`.
