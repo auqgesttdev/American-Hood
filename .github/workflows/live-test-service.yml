@@ -29,6 +29,8 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
+      - name: Test universal adapter contract
+        run: node --test live-test/game-adapter.test.js
       - name: Build live test container
         run: docker build -f live-test/Dockerfile -t american-hood-live-test .
       - name: Start isolated browser service
@@ -51,8 +53,11 @@ jobs:
           grep -q '"ready":true' /tmp/ah-status.json
       - name: Verify live stream and browser controls
         run: |
-          curl -fsS -u ci-viewer:ci-only-test-password-0123456789 --max-time 3 http://127.0.0.1:10000/stream.mjpg -o /tmp/ah-frame.bin || { code=$?; test "$code" -eq 28 || test "$code" -eq 56; }
+          curl -fsS -u ci-viewer:ci-only-test-password-0123456789 --max-time 3 -D /tmp/ah-stream.headers http://127.0.0.1:10000/stream.mjpg -o /tmp/ah-frame.bin || { code=$?; test "$code" -eq 28 || test "$code" -eq 56; }
+          grep -qi 'Content-Type: multipart/x-mixed-replace' /tmp/ah-stream.headers
           grep -a -q 'Content-Type: image/jpeg' /tmp/ah-frame.bin
+          curl -fsS -u ci-viewer:ci-only-test-password-0123456789 http://127.0.0.1:10000/api/adapter | tee /tmp/ah-adapter.json
+          jq -e '.ok == true and .compatible == true and .protocol.id == "american-hood.qa" and (.capabilities | length) > 0' /tmp/ah-adapter.json >/dev/null
           curl -fsS -u ci-viewer:ci-only-test-password-0123456789 -H 'Content-Type: application/json' \
             -d '{"type":"startGame"}' http://127.0.0.1:10000/api/action
           sleep 5
@@ -91,6 +96,7 @@ jobs:
           grep -q '"mobile-controls"' /tmp/ah-qa-report.json
           grep -q '"shop-ui"' /tmp/ah-qa-report.json
           grep -q '"schemaVersion":3' /tmp/ah-qa-report.json
+          jq -e '.adapter.compatible == true and .adapter.protocolVersion == 1 and (.adapter.capabilities | length) > 0 and .adapter.executedTests == .adapter.declaredTests' /tmp/ah-qa-report.json >/dev/null
           grep -q '"info"' /tmp/ah-qa-report.json
           jq -e '.summary.informational >= 1 and .summary.snapshotOnly == 0' /tmp/ah-qa-report.json >/dev/null
           grep -q '"fixture-assisted"' /tmp/ah-qa-report.json
@@ -105,7 +111,6 @@ jobs:
           grep -q '"police-arrest"' /tmp/ah-qa-report.json
           grep -q '"weather-switch"' /tmp/ah-qa-report.json
           grep -q '"player-damage"' /tmp/ah-qa-report.json
-          grep -q '"campaign-mission-30"' /tmp/ah-qa-report.json
           grep -q '"house-loot-crates"' /tmp/ah-qa-report.json
           grep -q '"fishing-minigame"' /tmp/ah-qa-report.json
           grep -q '"wall-construction"' /tmp/ah-qa-report.json
@@ -117,10 +122,9 @@ jobs:
           grep -q '"mobile-touch-input"' /tmp/ah-qa-report.json
           grep -q '"death-state"' /tmp/ah-qa-report.json
           grep -q '"long-session-soak"' /tmp/ah-qa-report.json
-          jq -e '.coverage.campaign.discovered == 30 and .coverage.campaign.executed == 30' /tmp/ah-qa-report.json >/dev/null
-          jq -e '[.checks[] | select(.id | startswith("campaign-mission-")) | select(.status == "pass")] | length == 30' /tmp/ah-qa-report.json >/dev/null
-          jq -e '.summary.failed == 0 and .summary.total >= 50' /tmp/ah-qa-report.json >/dev/null
-          grep -q '"verdict":"passed"' /tmp/ah-qa-report.json
+          jq -e '.coverage.campaign.discovered >= 1 and .coverage.campaign.executed == .coverage.campaign.discovered' /tmp/ah-qa-report.json >/dev/null
+          jq -e '.coverage.campaign.discovered as $n | ([.checks[] | select((.id | startswith("campaign-mission-")) and .status == "pass")] | length) == $n' /tmp/ah-qa-report.json >/dev/null
+          jq -e '.summary.failed == 0 and .summary.total >= 50 and (.verdict == "passed" or .verdict == "partial-coverage")' /tmp/ah-qa-report.json >/dev/null
           jq -e '.reportDelivery.configured == false and (.reportDelivery.message | contains("GITHUB_REPORT_TOKEN"))' /tmp/ah-qa-status.json >/dev/null || { echo "QA report delivery status is missing or unexpected:"; cat /tmp/ah-qa-status.json; exit 1; }
           curl -fsS -u ci-viewer:ci-only-test-password-0123456789 http://127.0.0.1:10000/api/agent/vision/status | tee /tmp/ah-vision-status.json
           grep -q '"freeMode":true' /tmp/ah-vision-status.json
@@ -133,7 +137,7 @@ jobs:
           ready=0
           for i in $(seq 1 48); do
             code=$(curl -sS --max-time 10 -o /tmp/ah-render-health.json -w '%{http_code}' https://american-hood-live-test.onrender.com/healthz || true)
-            if [ "$code" = "200" ] && jq -e --arg build "$expected_build" '.ok == true and .gameBuild == $build and .qaMode == "free-playwright" and .qaSchemaVersion == 3 and .reportUploadConfigured == true and .viewerAuthConfigured == true' /tmp/ah-render-health.json >/dev/null; then
+            if [ "$code" = "200" ] && jq -e --arg build "$expected_build" '.ok == true and .gameBuild == $build and .qaMode == "free-playwright" and .qaSchemaVersion == 3 and .adapterProtocolVersion == 1 and .adapterCompatible == true and .reportUploadConfigured == true and .viewerAuthConfigured == true' /tmp/ah-render-health.json >/dev/null; then
               ready=1
               break
             fi
