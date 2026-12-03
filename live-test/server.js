@@ -196,7 +196,7 @@ async function runCampaignObjectiveTests(add, agentState) {
           const result = await page.evaluate(() => window.__AH_LAST_CAMPAIGN_QA__ || null);
           const afterMission = await readGameSnapshot();
           const extractionValid = index !== 11 || (result?.extractionTarget?.x === 6500 && result?.extractionTarget?.y === 3000 && result?.extractionTarget?.radius >= 260);
-          const pauseValid = index === 29 || (afterMission.campaign?.missionAccepted === false && (afterMission.visibleUi || []).some(label => label.includes('Начать следующее задание')));
+          const pauseValid = index === 29 || (afterMission.campaign?.missionAccepted === false && afterMission.missionOfferVisible === true);
           const ok = !!result && result.completed === true && extractionValid && pauseValid;
           add('campaign-mission-' + (index + 1), 'Сюжетная миссия ' + (index + 1) + ': ' + mission.name,
             ok ? 'pass' : 'fail',
