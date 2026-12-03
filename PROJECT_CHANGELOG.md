@@ -23,3 +23,8 @@
 
 - docs: define project sync trigger protocol
 - Список файлов недоступен в событии push.
+
+### 2026-12-03T19:58:15+03:00 — [903fba2ba24c](https://github.com/auqgesttdev/American-Hood/commit/903fba2ba24cc23cccee7f3c023a86de45acc57a)
+
+- docs: add sync command to handoff instructions
+- Список файлов недоступен в событии push.
