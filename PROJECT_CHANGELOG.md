@@ -303,3 +303,8 @@
 
 - fix: require leaving crime area before high wanted decay
 - Список файлов недоступен в событии push.
+
+### 2026-12-04T00:00:38+03:00 — [36e71e5fc569](https://github.com/auqgesttdev/American-Hood/commit/36e71e5fc569ffe8b5de4cccedfc9e4998a00910)
+
+- fix: restore owned vehicles from local save
+- Список файлов недоступен в событии push.
