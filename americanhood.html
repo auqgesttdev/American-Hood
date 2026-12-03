@@ -4744,7 +4744,6 @@ function updateRareStreetEvents(dt){if(isCoopMode||currentScreen!=='game'||playe
       var pu=policeUnits[pui];
       if(!pu||!inView(pu.x,pu.y,55))continue;
       var policeLook={body:'#b98262',outline:'#17202a',accent:'#397fc1',pants:'#182638',hairColor:'#211c1a',hairStyle:'short',eyeColor:'#fff',hat:'cap',accessory:'none'};
-      drawHumanSprite(pu.x,pu.y+HUMAN_FOOT_OFFSET,Math.atan2(player.y-pu.y,player.x-pu.x),policeLook,1.12,false,null,false,0);
       var policeMaxHp=Math.max(1,Number(pu.maxHp)||100);
       var policeHp=Math.max(0,Math.min(1,(Number(pu.hp)||0)/policeMaxHp));
       ctx.fillStyle='#080d13';ctx.fillRect(pu.x-17,pu.y-39,34,5);
