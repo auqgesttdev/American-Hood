@@ -434,12 +434,16 @@ async function runGameplayScenarioTests(add, agentState) {
     let hitsAttempted = 0;
     let civilian = null;
     for (let hit = 0; hit < 8; hit++) {
-      const targetReady = await page.evaluate(() => {
+      // Keep the fixture in melee range and restore the player between strikes:
+      // nearby hostile NPCs can otherwise kill the test player before the civilian is defeated.
+      await act('grant', { hp: 100, armor: 0 });
+      const targetReady = await page.evaluate((position) => {
         const c = window.__AH_QA_CIVILIAN_TARGET__;
         if (!c || c.dead || Number(c.hp) <= 0) return false;
+        c.x = position.x; c.y = position.y;
         c.speed = 0; c.moving = false; c.panic = 0;
         return true;
-      });
+      }, { x: prepared.x, y: prepared.y });
       if (!targetReady) break;
       await page.keyboard.down('Space'); await page.waitForTimeout(180); await page.keyboard.up('Space');
       await page.waitForTimeout(420);
