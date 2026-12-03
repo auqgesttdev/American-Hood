@@ -480,13 +480,13 @@ async function runGameplayScenarioTests(add, agentState) {
   });
 
 
-  await result('house-loot-crates', 'Поиск и открытие ящика с добычей', async () => {
+  await result('house-loot-crates', 'Поиск домашних тайников без выпадения древесины', async () => {
     await act('loot-crate', {});
     const result = await page.evaluate(() => window.__AH_LAST_LOOT_QA__ || null);
     const state = await snap();
-    return { ok: !!result && result.looted,
-      detail: 'Ящик открыт: ' + !!result?.looted + '; индекс здания: ' + result?.buildingIndex +
-        '; найдено лута, баланс: ' + state.save.coins + '; счётчик добычи: ' + result?.lootCount,
+    return { ok: !!result && result.looted && Number(result.woodDelta)===0,
+      detail: 'Тайник открыт: ' + !!result?.looted + '; древесина из тайника: ' + Number(result?.woodDelta||0) + '; индекс здания: ' + result?.buildingIndex +
+        '; баланс: ' + state.save.coins + '; счётчик добычи: ' + result?.lootCount,
       loot: result, inventory: state.inventory, save: state.save };
   });
   await result('fishing-minigame', 'Рыбалка: запуск, мини-игра и завершение улова', async () => {
@@ -758,9 +758,10 @@ async function runStructuredQa() {
     const npcDataValid = ['civilians','gangs','enemies','trafficPolice'].every(k => Number.isFinite(population[k]));
     add('npc-population','Население города и NPC',npcDataValid?'info':'warning','Горожане: '+npcAudit.civilians+'; банды: '+npcAudit.gangs+'; противники: '+npcAudit.enemies+'; полиция: '+npcAudit.trafficPolice+'. Поведение NPC требует отдельных сценариев.',npcAudit);
     agentState.stepIndex = 7;
-    const cityAudit = { buildings:Number(population.buildings)||0, trees:Number(population.trees)||0, bushes:Number(population.bushes)||0, streetProps:Number(snap.city?.streetProps)||0, litter:Number(snap.city?.litter)||0, parkedCars:Number(snap.city?.parkedCars)||0, world:snap.world||null };
+    const cityAudit = { buildings:Number(population.buildings)||0, trees:Number(population.trees)||0, bushes:Number(population.bushes)||0, streetProps:Number(snap.city?.streetProps)||0, litter:Number(snap.city?.litter)||0, parkedCars:Number(snap.city?.parkedCars)||0, vendingMachines:Number(snap.city?.vendingMachines)||0, forestVendingMachines:Number(snap.city?.forestVendingMachines)||0, world:snap.world||null };
     const cityValid = Number.isFinite(population.buildings) && cityAudit.buildings>0 && Number.isFinite(cityAudit.world?.width) && Number.isFinite(cityAudit.world?.height);
     add('city-content','Наполнение и границы города',cityValid?'pass':'warning','Здания: '+cityAudit.buildings+'; деревья: '+cityAudit.trees+'; кусты: '+cityAudit.bushes+'; уличные объекты: '+cityAudit.streetProps+'; мусор: '+cityAudit.litter+'; припаркованные машины: '+cityAudit.parkedCars,cityAudit);
+    add('forest-vending-placement','Автоматы не размещаются в лесу',cityAudit.forestVendingMachines===0?'pass':'fail','Всего автоматов: '+cityAudit.vendingMachines+'; в лесу: '+cityAudit.forestVendingMachines,cityAudit);
     await page.evaluate(() => window.__AH_TEST_ACTION__('audit-city-geometry', {}));
     const geometryAudit = await page.evaluate(() => window.__AH_LAST_CITY_GEOMETRY_QA__ || null);
     const geometryValid = !!geometryAudit && geometryAudit.overlaps===0 && geometryAudit.roadIntersections===0 && geometryAudit.forestIntersections===0;
