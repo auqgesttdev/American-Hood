@@ -92,7 +92,7 @@ jobs:
           grep -q '"shop-ui"' /tmp/ah-qa-report.json
           grep -q '"schemaVersion":3' /tmp/ah-qa-report.json
           grep -q '"snapshot-only"' /tmp/ah-qa-report.json
-grep -q '"fixture-assisted"' /tmp/ah-qa-report.json
+          grep -q '"fixture-assisted"' /tmp/ah-qa-report.json
           grep -q '"shop-purchases"' /tmp/ah-qa-report.json
           grep -q '"armor-purchase"' /tmp/ah-qa-report.json
           grep -q '"combat-fire-damage"' /tmp/ah-qa-report.json
