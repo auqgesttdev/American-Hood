@@ -5371,14 +5371,14 @@ function updateRareStreetEvents(dt){if(isCoopMode||currentScreen!=='game'||playe
       } else if (action === 'prepare-civilian') {
         var qaCivilian=civilianNPCs.filter(function(c){return !c.dead&&Number(c.hp||75)>0&&Math.hypot(c.x-SPAWN_X,c.y-SPAWN_Y)>SPAWN_SAFE_RADIUS+350;}).sort(function(a,b){return Math.hypot(a.x-SPAWN_X,a.y-SPAWN_Y)-Math.hypot(b.x-SPAWN_X,b.y-SPAWN_Y);})[0];
         if(!qaCivilian)throw new Error('No civilian outside the spawn safe zone');
-        qaCivilian.hp=75;qaCivilian.dead=false;qaCivilian.panic=0;qaCivilian.speed=0;qaCivilian.moving=false;
+        qaCivilian.hp=75;qaCivilian.dead=false;qaCivilian.panic=0;qaCivilian.speed=0;qaCivilian.moving=false;inventory.mounted=null;inventory.mountedModelId=0;
         player.x=qaCivilian.x-30;player.y=qaCivilian.y;player.dir=0;player.visualDir=0;
         camera.x=Math.max(0,Math.min(WORLD_W-W,player.x-W/2));camera.y=Math.max(0,Math.min(WORLD_H-H,player.y-H/2));
         window.__AH_LAST_CIVILIAN_QA__={name:String(qaCivilian.nickname||qaCivilian.name||'Гражданский'),hpBefore:qaCivilian.hp,x:qaCivilian.x,y:qaCivilian.y};
       } else if (action === 'prepare-gang') {
         var qaGang=gangNPCs.filter(function(g){return Number(g.hp||100)>0&&Math.hypot(g.x-SPAWN_X,g.y-SPAWN_Y)>SPAWN_SAFE_RADIUS+350;})[0];
         if(!qaGang)throw new Error('No gang NPC outside the spawn safe zone');
-        qaGang.hp=100;qaGang.aggro=false;qaGang.respawnAt=0;
+        qaGang.hp=100;qaGang.aggro=false;qaGang.respawnAt=0;inventory.mounted=null;inventory.mountedModelId=0;
         player.x=qaGang.x-32;player.y=qaGang.y;player.dir=0;player.visualDir=0;
         camera.x=Math.max(0,Math.min(WORLD_W-W,player.x-W/2));camera.y=Math.max(0,Math.min(WORLD_H-H,player.y-H/2));
         window.__AH_LAST_GANG_QA__={name:String(qaGang.nickname||qaGang.name||'Боец банды'),hpBefore:qaGang.hp,x:qaGang.x,y:qaGang.y};
