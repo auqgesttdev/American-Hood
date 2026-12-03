@@ -5922,16 +5922,16 @@ function updateRareStreetEvents(dt){if(isCoopMode||currentScreen!=='game'||playe
       } else if (action === 'yeti-alternate-ending') {
         yetiStory.stage=5;yetiStory.dialog=false;yetiStory.trapSceneShown=true;finishYetiChoice('hunter');player.x=9000;player.y=1500;camera.x=Math.max(0,Math.min(WORLD_W-W,player.x-W/2));camera.y=Math.max(0,Math.min(WORLD_H-H,player.y-H/2));updateYetiCreature(0.25);
       } else if (action === 'audit-city-geometry') {
-        var qaOverlapCount=0,qaRoadCount=0,qaForestCount=0;
+        var qaOverlapCount=0,qaRoadCount=0,qaForestCount=0,qaRoadBuildings=[];
         for(var qbi=0;qbi<buildings.length;qbi++){
           var qb=buildings[qbi];
           if(!isCoopMode&&qb.x+qb.w>8200&&qb.y<2350)qaForestCount++;
           var qMajor=TRAFFIC_ROADS.some(function(v){return qb.x<v+150&&qb.x+qb.w>v-150||qb.y<v+150&&qb.y+qb.h>v-150;});
           var qMinor=TRAFFIC_ROADS.some(function(v){return [v+720,v+1460].some(function(r){return qb.x<r+70&&qb.x+qb.w>r-70||qb.y<r+70&&qb.y+qb.h>r-70;});});
-          if(qMajor||qMinor)qaRoadCount++;
+          if(qMajor||qMinor){qaRoadCount++;qaRoadBuildings.push({x:qb.x,y:qb.y,w:qb.w,h:qb.h,type:qb.buildingType||'special',playerHome:!!qb.isPlayerHome,facility:qb.isFacility||null,missionWarehouse:!!qb.isMissionWarehouse,abandoned:!!qb.isAbandonedMissionSite,major:!!qMajor,minor:!!qMinor});}
           for(var qbj=qbi+1;qbj<buildings.length;qbj++){var qo=buildings[qbj];if(qb.x<qo.x+qo.w-1&&qb.x+qb.w>qo.x+1&&qb.y<qo.y+qo.h-1&&qb.y+qb.h>qo.y+1)qaOverlapCount++;}
         }
-        window.__AH_LAST_CITY_GEOMETRY_QA__={buildings:buildings.length,overlaps:qaOverlapCount,roadIntersections:qaRoadCount,forestIntersections:qaForestCount,world:{width:WORLD_W,height:WORLD_H}};
+        window.__AH_LAST_CITY_GEOMETRY_QA__={buildings:buildings.length,overlaps:qaOverlapCount,roadIntersections:qaRoadCount,roadBuildings:qaRoadBuildings,forestIntersections:qaForestCount,world:{width:WORLD_W,height:WORLD_H}};
       } else if (action === 'parked-car-theft') {
         var qaOldX=player.x,qaOldY=player.y,qaOldMounted=inventory.mounted,qaOldModel=inventory.mountedModelId;
         var qaFixtureCar={x:Math.min(WORLD_W-500,Math.max(5600,player.x+380)),y:Math.min(WORLD_H-500,Math.max(5200,player.y+380)),dir:0,type:'car',modelId:0,stolen:false,__ahQaFixture:true};
