@@ -378,3 +378,8 @@
 
 - fix: move abandoned street buildings clear of minor roads
 - Список файлов недоступен в событии push.
+
+### 2026-12-04T00:46:34+03:00 — [537d4d173b21](https://github.com/auqgesttdev/American-Hood/commit/537d4d173b21ef8c76dc247aaeaa65398321d1e4)
+
+- test: expose exact city road intersections in QA
+- Список файлов недоступен в событии push.
