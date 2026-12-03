@@ -473,3 +473,8 @@
 
 - docs: define regional open-world structure
 - Список файлов недоступен в событии push.
+
+### 2026-12-04T01:58:41+03:00 — [8110ab290efd](https://github.com/auqgesttdev/American-Hood/commit/8110ab290efd38b6cf16f9e51d432d59d5f8bbea)
+
+- docs: prioritize full regional map audit
+- Список файлов недоступен в событии push.
