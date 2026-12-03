@@ -5495,6 +5495,15 @@ function updateRareStreetEvents(dt){if(isCoopMode||currentScreen!=='game'||playe
         policeUnits.push({x:player.x+8,y:player.y+8,r:12,attack:0});arrestProgress=9.9;arrestCooldown=0;
         var qaCoinsBefore=save.coins;updateWantedPolice(0.2);
         window.__AH_LAST_ARREST_QA__={wanted:wantedLevel,coinsBefore:qaCoinsBefore,coinsAfter:save.coins,x:player.x,y:player.y,hp:player.hp,progress:arrestProgress};
+      } else if (action === 'yeti-trigger-gating') {
+        var gateOldAccepted=campaignMissionAccepted,gateOldX=player.x,gateOldY=player.y,gateOldMoving=player.isMoving;
+        yetiStory.stage=0;yetiStory.clues=[false,false,false];yetiStory.dialog=false;yetiStory.trapSceneShown=false;closeYetiDialog();setYetiStage(0);
+        campaignMissionAccepted=true;player.x=8800;player.y=1900;player.isMoving=true;updateYetiStory();var blockedByActiveMission=yetiStory.stage===0;
+        campaignMissionAccepted=false;player.x=8400;player.y=1900;updateYetiStory();var blockedAtEntrance=yetiStory.stage===0;
+        player.x=8800;player.y=1900;updateYetiStory();var triggeredDeeper=yetiStory.stage===1;
+        closeYetiDialog();yetiStory.stage=0;yetiStory.dialog=false;yetiStory.clues=[false,false,false];yetiStory.trapSceneShown=false;setYetiStage(0);updateYetiObjective();
+        campaignMissionAccepted=gateOldAccepted;player.x=gateOldX;player.y=gateOldY;player.isMoving=gateOldMoving;camera.x=Math.max(0,Math.min(WORLD_W-W,player.x-W/2));camera.y=Math.max(0,Math.min(WORLD_H-H,player.y-H/2));
+        window.__AH_LAST_YETI_GATE_QA__={blockedByActiveMission:blockedByActiveMission,blockedAtEntrance:blockedAtEntrance,triggeredDeeper:triggeredDeeper};
       } else if (action === 'yeti-reset') {
         yetiStory.stage=0;yetiStory.clues=[false,false,false];yetiStory.dialog=false;yetiStory.trapSceneShown=false;
         closeYetiDialog();setYetiStage(0);updateYetiObjective();
