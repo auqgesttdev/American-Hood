@@ -850,7 +850,8 @@
       <div class="pause-caption">Игра приостановлена</div>
       <button class="btn pause-resume" id="resumeBtn">▶ Продолжить игру</button>
       <button class="btn btn-settings pause-secondary" id="settingsBtnPause">⚙️ Настройки игры</button>
-      <button class="btn btn-back pause-exit" id="exitMenuBtn">↩ Выйти в меню</button>
+      <button class="btn pause-secondary" id="controlsBtnPause">🎮 Управление</button>
+            <button class="btn btn-back pause-exit" id="exitMenuBtn">↩ Выйти в меню</button>
     </div>
   </div>
 </div>
@@ -1363,7 +1364,8 @@
     creator: document.getElementById('creatorScreen'),
     pause: document.getElementById('pauseScreen')
   };
-  var pauseBtn = document.getElementById('pauseBtn');
+  var controlsReturnScreen = 'menu';
+   var pauseBtn = document.getElementById('pauseBtn');
   var chatBtn = document.getElementById('chatBtn');
   var adminQuickBtn = document.getElementById('adminQuickBtn');
   var adminOverlay = document.getElementById('adminOverlay');
@@ -1508,8 +1510,9 @@
     applyChatVisibility();
     markDirty();writeSave();
   };
-  document.getElementById('controlsBtn').onclick=function(){showScreen('controls');};
-  document.getElementById('controlsBack').onclick=function(){showScreen('menu');};
+  document.getElementById('controlsBtn').onclick=function(){controlsReturnScreen='menu';showScreen('controls');};
+  document.getElementById('controlsBtnPause').onclick=function(){controlsReturnScreen='pause';showScreen('controls');};
+  document.getElementById('controlsBack').onclick=function(){showScreen(controlsReturnScreen||'menu');};
 
   chatBtn.onclick = function() {
     chatOpen = !chatOpen;
