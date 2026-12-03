@@ -5380,9 +5380,11 @@ function updateRareStreetEvents(dt){if(isCoopMode||currentScreen!=='game'||playe
         campaignRescueStarted = false; campaignSceneActive = false; campaignSceneQueue = [];
         enemies = enemies.filter(function (enemy) { return !enemy.campaignSetpieceId; });
         function qaPosition(x,y){player.x=x;player.y=y;camera.x=Math.max(0,Math.min(WORLD_W-W,player.x-W/2));camera.y=Math.max(0,Math.min(WORLD_H-H,player.y-H/2));}
+        var qaExtractionTarget=null;
         function qaClearCampaignEnemies(){enemies.forEach(function(enemy){if(enemy.campaignSetpieceId)enemy.hp=0;});}
         if (setpieceIndex === 11) {
           qaPosition(7000,2650); updateCampaignSetpieces(0.016); qaClearCampaignEnemies(); updateCampaignSetpieces(0.016);
+          var qaPoint=getCampaignMissionMapPoint(currentCampaignMission());qaExtractionTarget=qaPoint?{x:qaPoint.x,y:qaPoint.y,radius:260}:null;
           qaPosition(6500,3000); updateCampaignSetpieces(0.016);
         } else if (setpieceIndex === 13) {
           qaPosition(5410,4820); campaignInteract(); campaignSceneActive=false; campaignSceneQueue=[];
@@ -5407,7 +5409,7 @@ function updateRareStreetEvents(dt){if(isCoopMode||currentScreen!=='game'||playe
           qaPosition(9750,9600);campaignInteract();campaignSceneActive=false;campaignSceneQueue=[];updateCampaignSetpieces(0.016);
         }
         window.__AH_LAST_CAMPAIGN_QA__ = { index:setpieceIndex, name:CAMPAIGN_MISSIONS[setpieceIndex]&&CAMPAIGN_MISSIONS[setpieceIndex].name,
-          completed:campaignMissionIndex===setpieceIndex+1 || (setpieceIndex===29&&campaignMissionIndex===CAMPAIGN_MISSIONS.length),
+          completed:campaignMissionIndex===setpieceIndex+1 || (setpieceIndex===29&&campaignMissionIndex===CAMPAIGN_MISSIONS.length), extractionTarget:qaExtractionTarget,
           resultingIndex:campaignMissionIndex, stage:campaignOps.stage, wave:campaignOps.wave,
           clues:campaignOps.clues, enemyCount:enemies.filter(function(enemy){return !!enemy.campaignSetpieceId;}).length,
           finale:!!campaignOps.finale, rescueStarted:!!campaignRescueStarted };
