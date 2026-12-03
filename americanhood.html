@@ -2668,6 +2668,8 @@
     // Планировка мира закреплена: отдельный постоянный seed для одиночной кампании и кооператива.
     var seed = isCoopMode ? 20261203 : 20261202;
     var rand = mulberry32(seed);
+    // Свободный коридор County Rd 12: здания не должны перекрывать проезжую часть и обочины.
+    function overlapsCountyRoad(x,y,w,h){return !isCoopMode&&x<13330&&x+w>13070&&y<8450&&y+h>2450;}
     // Плотность объектов увеличена для карты 10000x10000 без перегруза мобильных устройств.
     lakes=[];var lakeCount=campaignActive()?0:2+Math.floor(rand()*2);for(var lgi=0;lgi<lakeCount;lgi++){var lx,ly,lrx=250+rand()*170,lry=190+rand()*140,ltries=0;do{lx=500+rand()*(WORLD_W-1000);ly=500+rand()*(WORLD_H-1000);ltries++;}while(ltries<100&&(Math.hypot(lx-SPAWN_X,ly-SPAWN_Y)<900||shops.some(function(sh){return Math.hypot(lx-sh.x,ly-sh.y)<650;})||lakes.some(function(old){return Math.hypot(lx-old.x,ly-old.y)<Math.max(lrx,lry)+Math.max(old.rx,old.ry)+450;})));if(ltries<100)lakes.push({x:lx,y:ly,rx:lrx,ry:lry,seed:Math.floor(rand()*10000)});}
     if(!isCoopMode)lakes.push({x:11900,y:12850,rx:2050,ry:1320,seed:9137,coast:true});
@@ -2696,7 +2698,8 @@
       var cxCity=bx+bw/2,cyCity=by+bh/2,touchesForest=!isCoopMode&&bx+bw>8200&&by<2350;
       var touchesMajorRoad=TRAFFIC_ROADS.some(function(v){return bx<v+150&&bx+bw>v-150||by<v+150&&by+bh>v-150;});
       var touchesMinorRoad=TRAFFIC_ROADS.some(function(v){return [v+720,v+1460].some(function(r){return bx<r+70&&bx+bw>r-70||by<r+70&&by+bh>r-70;});});
-      if (touchesForest||touchesMajorRoad||touchesMinorRoad||Math.hypot(cxCity-5270,cyCity-4870)<390 || Math.hypot(cxCity-2400,cyCity-2260)<330 || Math.hypot(cxCity-9000,cyCity-8960)<360 || (!isCoopMode&&Math.hypot(cxCity-6990,cyCity-2615)<360) || Math.hypot(cxCity-WORLD_W/2,cyCity-WORLD_H/2)<250 || isInLake(cxCity,cyCity,Math.max(bw,bh)*0.75)) continue;
+      var touchesCountyRoad=overlapsCountyRoad(bx,by,bw,bh);
+      if (touchesForest||touchesMajorRoad||touchesMinorRoad||touchesCountyRoad||Math.hypot(cxCity-5270,cyCity-4870)<390 || Math.hypot(cxCity-2400,cyCity-2260)<330 || Math.hypot(cxCity-9000,cyCity-8960)<360 || (!isCoopMode&&Math.hypot(cxCity-6990,cyCity-2615)<360) || Math.hypot(cxCity-WORLD_W/2,cyCity-WORLD_H/2)<250 || isInLake(cxCity,cyCity,Math.max(bw,bh)*0.75)) continue;
       var nearStore=false;for(var si=0;si<shops.length;si++)if(Math.hypot(bx+bw/2-shops[si].x,by+bh/2-shops[si].y)<310){nearStore=true;break;}if(nearStore)continue;
       var ok = true;
       for (var i = 0; i < buildings.length; i++) {
@@ -2765,7 +2768,7 @@
                    (candidate.y<r+82&&candidate.y+candidate.h>r-82);
           });
         });
-        if(onMajorRoad||onMinorRoad||isInLake(cx,cy,Math.max(candidate.w,candidate.h)*0.75))continue;
+        if(onMajorRoad||onMinorRoad||overlapsCountyRoad(candidate.x,candidate.y,candidate.w,candidate.h)||isInLake(cx,cy,Math.max(candidate.w,candidate.h)*0.75))continue;
         var overlaps=false;
         for(var vi2=0;vi2<accepted.length;vi2++){
           var other=accepted[vi2];
@@ -2784,6 +2787,7 @@
           var fillX=650+rand()*(WORLD_W-fillW-1300),fillY=650+rand()*(WORLD_H-fillH-1300);
           var fillCX=fillX+fillW/2,fillCY=fillY+fillH/2;
           if(fillX+fillW>8200&&fillY<2350)continue;
+          if(overlapsCountyRoad(fillX,fillY,fillW,fillH))continue;
           if(Math.hypot(fillCX-SPAWN_X,fillCY-SPAWN_Y)<420||Math.hypot(fillCX-5270,fillCY-4870)<390||
              Math.hypot(fillCX-2400,fillCY-2260)<330||Math.hypot(fillCX-9000,fillCY-8960)<360||
              Math.hypot(fillCX-6990,fillCY-2615)<360||Math.hypot(fillCX-WORLD_W/2,fillCY-WORLD_H/2)<250||
