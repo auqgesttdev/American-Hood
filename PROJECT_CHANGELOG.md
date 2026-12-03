@@ -263,3 +263,8 @@
 
 - docs: set next single-player visual QA priorities
 - Список файлов недоступен в событии push.
+
+### 2026-12-03T23:09:28+03:00 — [4a4f9f4b0340](https://github.com/auqgesttdev/American-Hood/commit/4a4f9f4b034050c581fdcf530e91a30af483e87e)
+
+- docs: record verified single-player QA and next visual step
+- Список файлов недоступен в событии push.
