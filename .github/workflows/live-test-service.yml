@@ -91,7 +91,8 @@ jobs:
           grep -q '"mobile-controls"' /tmp/ah-qa-report.json
           grep -q '"shop-ui"' /tmp/ah-qa-report.json
           grep -q '"schemaVersion":3' /tmp/ah-qa-report.json
-          grep -q '"snapshot-only"' /tmp/ah-qa-report.json
+          grep -q '"info"' /tmp/ah-qa-report.json
+          jq -e '.summary.informational >= 1 and .summary.snapshotOnly == 0' /tmp/ah-qa-report.json >/dev/null
           grep -q '"fixture-assisted"' /tmp/ah-qa-report.json
           grep -q '"shop-purchases"' /tmp/ah-qa-report.json
           grep -q '"armor-purchase"' /tmp/ah-qa-report.json
