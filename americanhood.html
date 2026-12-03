@@ -830,6 +830,7 @@
   var sessionRestoreInFlight = false;
   var lastKnownServerCoins = 0;
   var singleCampaignActive = false, singleCampaignData = null, coopSaveSnapshot = null;
+  var campaignCheckpointAt=0,campaignCloudCheckpointAt=0,campaignCloudSaveInFlight=false;
 
   async function apiRequest(path, method, body) {
     var headers = { 'Content-Type': 'application/json' };
@@ -1222,6 +1223,26 @@
     camera.x=Math.max(0,Math.min(WORLD_W-W,player.x-W/2));camera.y=Math.max(0,Math.min(WORLD_H-H,player.y-H/2));
   }
   async function saveSingleCampaignAtHome(){if(!singleCampaignActive||isCoopMode)return;singleCampaignData=singleCampaignData||{version:1,progress:campaignProgressDefaults()};singleCampaignData.version=1;singleCampaignData.updatedAt=Date.now();singleCampaignData.progress=Object.assign({},singleCampaignData.progress||{}, {coins:save.coins,totalKills:save.totalKills,totalExp:save.totalExp,level:save.level,campaignAuthority:campaignAuthority,campaignHunger:campaignHunger,campaignMissionIndex:campaignMissionIndex,campaignMissionAccepted:campaignMissionAccepted,campaignMissionDone:campaignMissionDone,campaignMissionStartKills:campaignMissionStartKills,campaignMissionStartLoot:campaignMissionStartLoot,campaignOps:campaignOps,lootCount:Number(singleCampaignData.lootCount||0),garageVehicles:singleCampaignData.garageVehicles||[],unlockedSkins:save.unlockedSkins,currentSkin:save.currentSkin,character:save.character,unlockedAuras:save.unlockedAuras,currentAura:save.currentAura,yetiStoryStage:yetiStory.stage,yetiClues:yetiStory.clues.slice()});singleCampaignData.world={x:player.x,y:player.y,hp:player.hp,armor:player.armor,ammo:player.ammo,hasRifle:player.hasRifle,inventory:JSON.parse(JSON.stringify(inventory)),dir:player.dir,visualDir:player.visualDir,dayPhase:dayPhase,weather:currentWeather,yetiStoryStage:yetiStory.stage,yetiClues:yetiStory.clues.slice()};try{localStorage.setItem('americanHoodSingleCampaign',JSON.stringify(singleCampaignData));if(authToken&&authUser)await apiRequest('/api/single-campaign','PUT',{campaign:singleCampaignData});toast('✓ Сюжет сохранён в доме');}catch(e){toast('Локальная копия сохранена, облачная не обновилась',true);console.warn('Campaign save failed',e);}}
+  function captureSingleCampaignWorld(){
+    if(!singleCampaignActive||isCoopMode||currentScreen!=='game'||!singleCampaignData)return false;
+    var w=singleCampaignData.world||{};
+    singleCampaignData.world={x:player.x,y:player.y,hp:player.hp,armor:player.armor,ammo:player.ammo,hasRifle:player.hasRifle,inventory:JSON.parse(JSON.stringify(inventory)),dir:player.dir,visualDir:player.visualDir,dayPhase:dayPhase,weather:currentWeather,yetiStoryStage:yetiStory.stage,yetiClues:yetiStory.clues.slice()};
+    singleCampaignData.version=1;singleCampaignData.updatedAt=Date.now();
+    try{localStorage.setItem('americanHoodSingleCampaign',JSON.stringify(singleCampaignData));}catch(e){console.warn('Campaign checkpoint local save failed',e);}
+    return true;
+  }
+  async function syncSingleCampaignCheckpoint(){
+    if(!authToken||!authUser||campaignCloudSaveInFlight||!singleCampaignActive||!singleCampaignData)return;
+    campaignCloudSaveInFlight=true;
+    try{await apiRequest('/api/single-campaign','PUT',{campaign:singleCampaignData});campaignCloudCheckpointAt=Date.now();}
+    catch(e){console.warn('Campaign checkpoint cloud save failed',e);}
+    finally{campaignCloudSaveInFlight=false;}
+  }
+  function updateSingleCampaignCheckpoint(){
+    if(!singleCampaignActive||isCoopMode||currentScreen!=='game')return;
+    var now=Date.now();
+    if(now-campaignCheckpointAt>=15000){campaignCheckpointAt=now;if(captureSingleCampaignWorld()&&now-campaignCloudCheckpointAt>=60000)syncSingleCampaignCheckpoint();}
+  }
   function ensureHomeSaveUI(){if(document.getElementById('homeSaveBtn'))return;var st=document.createElement('style');st.textContent='#homeSaveBtn{display:none;position:absolute;left:50%;bottom:calc(95px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:90;border:2px solid #e8c879;border-radius:14px;background:linear-gradient(145deg,#594a28,#211b12);color:#fff3ce;padding:13px 22px;font-weight:900;font-size:15px;box-shadow:0 5px 18px #000b;white-space:nowrap}#homeSaveBtn.visible{display:block}';document.head.appendChild(st);var b=document.createElement('button');b.id='homeSaveBtn';b.textContent='💾 Сохранить игру';b.onclick=saveSingleCampaignAtHome;(gameContainer||document.body).appendChild(b);}
   function updateHomeSaveUI(){var b=document.getElementById('homeSaveBtn');if(!b)return;var near=singleCampaignActive&&!isCoopMode&&currentScreen==='game'&&player.hp>0&&Math.hypot(player.x-5165,player.y-4960)<235;b.classList.toggle('visible',!!near);}
 
@@ -3423,7 +3444,7 @@ function updateCivilianTalkButton(){
   function updateMobileFishingAction(){var b=document.getElementById('mobileFish');if(!b)return;var visible=player.hp>0&&!inventory.mounted&&!fishingGame&&!!nearestLakeShore(player.x,player.y);b.style.display=visible?'flex':'none';}
   function updateCampaignMobileInteract(){var b=document.getElementById('mobileInteract');if(!b)return;var target=null,label='Действие',i=campaignMissionIndex;if(campaignActive()&&campaignMissionAccepted&&!campaignSceneActive){if(i===6){target=campaignOps.stage===0?{x:7760,y:2630}:{x:5410,y:4820};label=campaignOps.stage===0?'Забрать посылку':'Передать посылку';}else if(i===13){target=campaignOps.stage===0?{x:5410,y:4820}:campaignOps.stage===1?{x:7900,y:2500}:null;label=campaignOps.stage===0?'Забрать пакет':'Передать пакет';}else if(i===24){target=campaignOps.stage===0?{x:7900,y:2500}:null;label='Поговорить';}else if(i===25){target=campaignOps.stage===0?{x:9750,y:9600}:null;label='Войти в штаб';}else if(i===29){target=campaignOps.stage===0?{x:9750,y:9600}:null;label='Поговорить';}}var near=!!target&&Math.hypot(player.x-target.x,player.y-target.y)<155;b.style.display=near?'flex':'none';b.innerHTML='✋<small>'+label+'</small>';}
   function updateNewMechanics(dt){
-    updateHomeSaveUI();updateCampaignMobileInteract();
+    updateSingleCampaignCheckpoint();updateHomeSaveUI();updateCampaignMobileInteract();
     if(inventory.interactCooldown>0)inventory.interactCooldown-=dt;
     if(inventory.actionCooldown>0)inventory.actionCooldown-=dt;
     if(inventory.smokeCooldown>0)inventory.smokeCooldown-=dt;
