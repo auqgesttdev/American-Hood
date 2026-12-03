@@ -223,3 +223,8 @@
 
 - test: align house search QA with furniture system
 - Список файлов недоступен в событии push.
+
+### 2026-12-03T22:42:52+03:00 — [0579efaac09b](https://github.com/auqgesttdev/American-Hood/commit/0579efaac09b9488700d21640e8115ee815c1988)
+
+- test: verify wanted level after civilian kill
+- Список файлов недоступен в событии push.
