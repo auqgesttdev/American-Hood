@@ -143,3 +143,8 @@
 
 - Fix furniture search spot generation syntax
 - Список файлов недоступен в событии push.
+
+### 2026-12-03T22:12:12+03:00 — [eb7888452d9e](https://github.com/auqgesttdev/American-Hood/commit/eb7888452d9e28a5250523641a53bec433a3619e)
+
+- Add police melee damage and kill-based wanted level; show NPC health
+- Список файлов недоступен в событии push.
