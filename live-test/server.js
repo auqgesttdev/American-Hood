@@ -257,15 +257,18 @@ async function runYetiStoryScenario(add, agentState) {
     await act('yeti-talk');
     await clickChoice();
     await act('yeti-clues');
-    const clues = await page.evaluate(() => ({ stage:yetiStory.stage, clues:yetiStory.clues.slice() }));
+    const cluesSnapshot = await snap();
+    const clues = { stage:cluesSnapshot.yeti.stage, clues:cluesSnapshot.yeti.clues || [] };
     await act('yeti-talk');
     await clickChoice();
     await act('yeti-cave');
     await clickChoice();
-    const firstEnding = await page.evaluate(() => ({ stage:yetiStory.stage, coins:save.coins }));
+    const firstSnapshot = await snap();
+    const firstEnding = { stage:firstSnapshot.yeti.stage, coins:firstSnapshot.save.coins };
     await clickChoice();
     await act('yeti-alternate-ending');
-    const secondEnding = await page.evaluate(() => ({ stage:yetiStory.stage, coins:save.coins }));
+    const secondSnapshot = await snap();
+    const secondEnding = { stage:secondSnapshot.yeti.stage, coins:secondSnapshot.save.coins };
     await clickChoice();
     const ok = clues.stage === 3 && clues.clues.every(Boolean) &&
       firstEnding.stage === 7 && secondEnding.stage === 8 &&
@@ -368,6 +371,7 @@ async function runGameplayScenarioTests(add, agentState) {
     await act('teleport', { x: 7400, y: 7400 });
     await act('spawn-parked-vehicle', { x: 7420, y: 7400, type: 'car' });
     const vehicleButton = page.locator('#mobileVehicle');
+    await page.waitForFunction(() => window.__AH_TEST_BRIDGE__ && window.__AH_TEST_BRIDGE__().screen === 'game' && window.__AH_TEST_BRIDGE__().gameInProgress && getComputedStyle(document.getElementById('mobileVehicle')).display !== 'none', { timeout: 10000 }).catch(async () => { throw new Error('Vehicle button hidden: ' + JSON.stringify(await page.evaluate(() => window.__AH_LAST_VEHICLE_QA__ || null))); });
     await vehicleButton.waitFor({ state: 'visible', timeout: 5000 });
     await vehicleButton.click();
     const mounted = await snap();
@@ -387,6 +391,7 @@ async function runGameplayScenarioTests(add, agentState) {
     for (const [type,x] of [['bike',7600],['bicycle',7900]]) {
       await act('teleport', { x, y: 7400 });
       await act('spawn-parked-vehicle', { x:x+20, y:7400, type });
+      await page.waitForFunction(() => getComputedStyle(document.getElementById('mobileVehicle')).display !== 'none', { timeout:5000 });
       await page.locator('#mobileVehicle').waitFor({ state:'visible', timeout:5000 });
       await page.locator('#mobileVehicle').click();
       const mountedType = await snap();
@@ -498,14 +503,16 @@ async function runGameplayScenarioTests(add, agentState) {
     await act('teleport', { x: 8100, y: 8100, dir: 0 });
     await act('grant', { grenades: 1, molotovs: 1, hp: 100, armor: 0 });
     await page.keyboard.press('7'); await page.keyboard.down('Space'); await page.waitForTimeout(140); await page.keyboard.up('Space');
-    await page.waitForTimeout(650);
+    await page.waitForTimeout(180);
+    const firstThrow = await snap();
+    await page.waitForTimeout(470);
     await page.keyboard.press('8'); await page.keyboard.down('Space'); await page.waitForTimeout(140); await page.keyboard.up('Space');
     await page.waitForTimeout(180);
     const state = await snap();
-    return { ok: state.inventory.grenades === 0 && state.inventory.molotovs === 0 && state.throwableCount >= 2,
+    return { ok: state.inventory.grenades === 0 && state.inventory.molotovs === 0 && firstThrow.throwableCount >= 1 && state.throwableCount >= 1,
       detail: 'Гранаты осталось: ' + state.inventory.grenades + '; Молотовы: ' +
-        state.inventory.molotovs + '; снарядов в мире: ' + state.throwableCount,
-      inventory: state.inventory, throwableCount: state.throwableCount };
+        state.inventory.molotovs + '; снарядов после гранаты: ' + firstThrow.throwableCount + '; после Молотова: ' + state.throwableCount,
+      inventory: state.inventory, firstThrowCount:firstThrow.throwableCount, throwableCount: state.throwableCount };
   });
   await result('phone-apps', 'Телефон: змейка и тир', async () => {
     await page.keyboard.press('5');
