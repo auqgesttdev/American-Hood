@@ -396,7 +396,7 @@ async function runGameplayScenarioTests(add, agentState) {
     const mounted = await snap();
     await page.keyboard.down('w'); await agentWait(650); await page.keyboard.up('w');
     const moving = await snap();
-    await act('teleport', { x: 5350, y: 4960 });
+    await act('teleport', { x: 5450, y: 4960 });
     await tapVehicle();
     const stored = await page.evaluate(() => {
       const data = JSON.parse(localStorage.getItem('americanHoodSingleCampaign') || '{}');
