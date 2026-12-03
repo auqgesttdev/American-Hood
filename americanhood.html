@@ -1119,6 +1119,11 @@
       if (Number.isFinite(Number(p.coins))) {
         save.coins = Math.max(0, Math.floor(Number(p.coins)));
       }
+      if (Array.isArray(p.ownedVehicles)) {
+        save.ownedVehicles = p.ownedVehicles.filter(function(v, i, a) {
+          return ['bike', 'car', 'bicycle'].indexOf(v) >= 0 && a.indexOf(v) === i;
+        });
+      }
       if (Number.isFinite(Number(p.totalKills))) {
         save.totalKills = Math.max(0, Math.floor(Number(p.totalKills)));
       }
