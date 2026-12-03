@@ -333,3 +333,8 @@
 
 - fix: hide account vehicle purchase note in story mode
 - Список файлов недоступен в событии push.
+
+### 2026-12-04T00:12:13+03:00 — [31f591f945d4](https://github.com/auqgesttdev/American-Hood/commit/31f591f945d4856a43f004a5829162e3d78b5b04)
+
+- feat: persist stolen cars after exit and add abandoned side-mission yard
+- Список файлов недоступен в событии push.
