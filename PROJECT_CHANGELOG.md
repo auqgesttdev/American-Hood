@@ -178,3 +178,8 @@
 
 - Avoid duplicate police rendering in HUD
 - Список файлов недоступен в событии push.
+
+### 2026-12-03T22:25:10+03:00 — [dd3357fb4f6c](https://github.com/auqgesttdev/American-Hood/commit/dd3357fb4f6cf14fcd4884e65e562bfcde50d3e2)
+
+- Cap transient particle effects for smoother gameplay
+- Список файлов недоступен в событии push.
