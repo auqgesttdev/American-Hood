@@ -228,3 +228,8 @@
 
 - test: verify wanted level after civilian kill
 - Список файлов недоступен в событии push.
+
+### 2026-12-03T22:47:17+03:00 — [14a6a558aceb](https://github.com/auqgesttdev/American-Hood/commit/14a6a558aceb3a773b7d666b570be78b16d020fd)
+
+- test: stabilize civilian kill and mission objective QA
+- Список файлов недоступен в событии push.
