@@ -11,7 +11,3 @@ services:
         sync: false
       - key: VIEWER_PASSWORD
         sync: false
-      - key: OPENAI_API_KEY
-        sync: false
-      - key: OPENAI_MODEL
-        value: gpt-6.2-astra
