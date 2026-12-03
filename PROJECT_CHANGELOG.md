@@ -398,3 +398,8 @@
 
 - Organize in-game settings into clear sections
 - Список файлов недоступен в событии push.
+
+### 2026-12-04T00:56:58+03:00 — [a125210daf55](https://github.com/auqgesttdev/American-Hood/commit/a125210daf552d55e5380c79558b0e189008c7d2)
+
+- Fix settings section layout markup
+- Список файлов недоступен в событии push.
