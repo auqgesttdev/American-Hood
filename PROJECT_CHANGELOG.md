@@ -503,3 +503,8 @@
 
 - Fix outdated in-game control slot instructions
 - Список файлов недоступен в событии push.
+
+### 2026-12-04T02:36:05+03:00 — [dd96649f67a8](https://github.com/auqgesttdev/American-Hood/commit/dd96649f67a85b08b6e0dbb417a4919b12b0b423)
+
+- docs: complete code-based regional map audit
+- Список файлов недоступен в событии push.
