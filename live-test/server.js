@@ -640,7 +640,7 @@ async function runGameplayScenarioTests(add, agentState) {
     await act('store-robbery', {});
     const robbery = await page.evaluate(() => window.__AH_LAST_STORE_ROBBERY_QA__ || null);
     return { ok: !!robbery && robbery.started && robbery.completed && robbery.robberies === 1 &&
-        robbery.earnings > 0 && robbery.wantedRaised && robbery.storeCooldown && robbery.witnessPanicked && robbery.abort?.started && robbery.abort?.cancelled && robbery.abort?.noReward && robbery.abort?.wantedRaised,
+        robbery.earnings > 0 && robbery.wantedRaised && robbery.storeCooldown && robbery.witnessPanicked && robbery.persistedProfile && robbery.abort?.started && robbery.abort?.cancelled && robbery.abort?.noReward && robbery.abort?.wantedRaised,
       detail: 'Начато: ' + !!robbery?.started + '; завершено: ' + !!robbery?.completed +
         '; записано ограблений: ' + (robbery?.robberies || 0) + '; доход: 
     await page.keyboard.press('4');
