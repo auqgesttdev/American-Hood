@@ -968,3 +968,8 @@
 
 - test: verify landmark collision in live QA
 - Список файлов недоступен в событии push.
+
+### 2026-12-04T17:10:03+03:00 — [d245ebc51b61](https://github.com/auqgesttdev/American-Hood/commit/d245ebc51b612f999e915f855465bb9c1da19e0f)
+
+- test: probe collision center for offset airfield hangar
+- Список файлов недоступен в событии push.
