@@ -568,3 +568,8 @@
 
 - feat: make vehicle tools permanent and modernize cash UI
 - Список файлов недоступен в событии push.
+
+### 2026-12-04T14:59:13+03:00 — [84f43e96385c](https://github.com/auqgesttdev/American-Hood/commit/84f43e96385c81750fd57eecd2938390fa57c4dc)
+
+- fix: align permanent tool status and cash labels
+- Список файлов недоступен в событии push.
