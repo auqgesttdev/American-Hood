@@ -613,3 +613,8 @@
 
 - ui: keep cash formatting consistent on death screen
 - Список файлов недоступен в событии push.
+
+### 2026-12-04T15:18:04+03:00 — [ff8201c60ebd](https://github.com/auqgesttdev/American-Hood/commit/ff8201c60ebda2539e902488327b78ec45952a0c)
+
+- feat: remember suspect clothing and getaway vehicle
+- Список файлов недоступен в событии push.
