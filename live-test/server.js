@@ -1078,6 +1078,7 @@ async function runStructuredQa() {
         campaign: { discovered: missionCatalog.length, metadataValidated: missionCatalogOk ? missionCatalog.length : missionCatalog.length - invalidMissions.length, executed: checks.filter(c => /^campaign-mission-/.test(c.id) && c.status === 'pass').length, fixtureAssisted: true, manualRequired: checks.filter(c => /^campaign-mission-/.test(c.id) && c.status === 'manual-required').map(c => c.title), objectiveTypes: Array.from(new Set(missionCatalog.map(m => m.type || 'location'))) },
         systems: [
           { id: 'advanced-wanted-system', status: 'automated-scenario', reason: 'Пять уровней розыска, идентификация, маска, поиск места преступления, блокпосты, перехват и арест' },
+          { id: 'single-player-campaign-ending', status: 'automated-scenario', reason: 'Финальная сцена, завершение 30-й миссии, фиксация прохождения и переход в свободный режим' },
           { id: 'smart-vehicle-theft', status: 'automated-scenario', reason: 'Угон, тревога, свидетели, транспортные типы, движение и сохранение в гараже' },
           { id: 'living-npc-reactions', status: 'automated-scenario', reason: 'Реакция гражданских на нападение и ограбление, паника, банды и городские события' },
           { id: 'useful-smartphone', status: 'automated-scenario', reason: 'GPS, контакты, сканер защиты транспорта, мини-игры и криминальный профиль' },
@@ -1434,6 +1435,16 @@ process.on('SIGTERM', async () => {
     return { ok: panel && text.includes('Ограбления') && text.includes('Угоны транспорта') && text.includes('Аресты'),
       detail: 'Панель профиля открыта: ' + panel + '; поля статистики: ' + text.replace(/\\n/g, ' · '),
       panel, stats: text };
+  });
+  await result('campaign-ending-sequence', 'Финал сюжетной кампании и завершение 30-й миссии', async () => {
+    await act('campaign-ending', {});
+    const ending = await page.evaluate(() => window.__AH_LAST_CAMPAIGN_ENDING_QA__ || null);
+    return { ok: !!ending && ending.started && ending.lines >= 4 && ending.completed &&
+        ending.finalMissionRecorded && ending.finaleCleared && !ending.missionAccepted &&
+        ending.missionIndex === ending.missionCount,
+      detail: 'Финальная сцена: ' + !!ending?.started + '; реплик: ' + (ending?.lines || 0) +
+        '; кампания завершена: ' + !!ending?.completed + '; миссия записана: ' + !!ending?.finalMissionRecorded,
+      ending };
   });
   await result('emote-system', 'Эмоции и блокировка движения во время анимации', async () => {
     await page.keyboard.press('4');
@@ -1859,6 +1870,7 @@ async function runStructuredQa() {
         campaign: { discovered: missionCatalog.length, metadataValidated: missionCatalogOk ? missionCatalog.length : missionCatalog.length - invalidMissions.length, executed: checks.filter(c => /^campaign-mission-/.test(c.id) && c.status === 'pass').length, fixtureAssisted: true, manualRequired: checks.filter(c => /^campaign-mission-/.test(c.id) && c.status === 'manual-required').map(c => c.title), objectiveTypes: Array.from(new Set(missionCatalog.map(m => m.type || 'location'))) },
         systems: [
           { id: 'advanced-wanted-system', status: 'automated-scenario', reason: 'Пять уровней розыска, идентификация, маска, поиск места преступления, блокпосты, перехват и арест' },
+          { id: 'single-player-campaign-ending', status: 'automated-scenario', reason: 'Финальная сцена, завершение 30-й миссии, фиксация прохождения и переход в свободный режим' },
           { id: 'smart-vehicle-theft', status: 'automated-scenario', reason: 'Угон, тревога, свидетели, транспортные типы, движение и сохранение в гараже' },
           { id: 'living-npc-reactions', status: 'automated-scenario', reason: 'Реакция гражданских на нападение и ограбление, паника, банды и городские события' },
           { id: 'useful-smartphone', status: 'automated-scenario', reason: 'GPS, контакты, сканер защиты транспорта, мини-игры и криминальный профиль' },
