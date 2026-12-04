@@ -1336,7 +1336,7 @@
   };
 
   var enemies = [], trees = [], bushes = [], chests = [], bullets = [];
-  var wantedLevel=0,wantedHeat=0,playerOpenedFire=false,policeUnits=[],policeSpawnTimer=0,arrestCooldown=0,arrestProgress=0,wantedCrimeX=0,wantedCrimeY=0,wantedLastSeenX=0,wantedLastSeenY=0,wantedLostSeconds=0,wantedHighPursuit=false,wantedEvidence=null;
+  var wantedLevel=0,wantedHeat=0,playerOpenedFire=false,policeUnits=[],policeSpawnTimer=0,arrestCooldown=0,arrestProgress=0,wantedCrimeX=0,wantedCrimeY=0,wantedLastSeenX=0,wantedLastSeenY=0,wantedLostSeconds=0,wantedHighPursuit=false,wantedEvidence=null,wantedSearchNotified=false;
   // Не допускаем повторной выдачи награды за одну и ту же смерть NPC при повторных coop-снимках.
   var enemyDeathLocks = Object.create(null);
   var grasses = [], flowers = [], rocks = [], buildings = [];
@@ -3849,7 +3849,7 @@ function updateCivilianTalkButton(){
   function captureWantedEvidence(){wantedEvidence={clothes:(!isCoopMode&&campaignMaskOn)?'':getWantedClothingSignature(),vehicle:getWantedVehicleSignature(),at:Date.now()};}
   function wantedEvidenceMatches(){if(!wantedEvidence)return true;var clothesMatch=!wantedEvidence.clothes||wantedEvidence.clothes===getWantedClothingSignature();var currentVehicle=getWantedVehicleSignature();var vehicleMatch=!wantedEvidence.vehicle||!currentVehicle||wantedEvidence.vehicle===currentVehicle;return clothesMatch&&vehicleMatch;}
   function updateWantedEvidenceOnSight(){if(!wantedEvidence)captureWantedEvidence();if(!isCoopMode&&!campaignMaskOn)wantedEvidence.clothes=getWantedClothingSignature();var vehicle=getWantedVehicleSignature();if(vehicle)wantedEvidence.vehicle=vehicle;}
-  function raiseWanted(amount,openedFire){var before=wantedLevel;wantedLevel=Math.max(0,Math.min(5,wantedLevel+Math.max(1,Math.floor(amount||1))));wantedHeat=Date.now();if(before===0&&wantedLevel>0){wantedCrimeX=player.x;wantedCrimeY=player.y;wantedLastSeenX=player.x;wantedLastSeenY=player.y;wantedLostSeconds=0;wantedHighPursuit=false;captureWantedEvidence();}if(wantedLevel>=3)wantedHighPursuit=true;if(!isCoopMode&&campaignMaskOn)campaignMaskCrimeActive=true;if(openedFire)playerOpenedFire=true;if(wantedLevel!==before)toast('🚨 Розыск: '+wantedLevel+' / 5 звёзд',true);}
+  function raiseWanted(amount,openedFire){var before=wantedLevel;wantedLevel=Math.max(0,Math.min(5,wantedLevel+Math.max(1,Math.floor(amount||1))));wantedHeat=Date.now();if(before===0&&wantedLevel>0){wantedCrimeX=player.x;wantedCrimeY=player.y;wantedLastSeenX=player.x;wantedLastSeenY=player.y;wantedLostSeconds=0;wantedHighPursuit=false;wantedSearchNotified=false;captureWantedEvidence();}if(wantedLevel>=3)wantedHighPursuit=true;if(!isCoopMode&&campaignMaskOn)campaignMaskCrimeActive=true;if(openedFire)playerOpenedFire=true;if(wantedLevel!==before)toast('🚨 Розыск: '+wantedLevel+' / 5 звёзд',true);}
   function updateArrestCountdownHud(progress){
     var el=document.getElementById('arrestCountdownHud');
     if(!el){
@@ -3879,12 +3879,27 @@ function updateCivilianTalkButton(){
       if(!isCoopMode&&campaignMaskOn)recognitionRange=Math.min(recognitionRange,380);
       var seesPlayer=d<recognitionRange;
       if(seesPlayer){policeHasSight=true;wantedLastSeenX=player.x;wantedLastSeenY=player.y;updateWantedEvidenceOnSight();}
-      var tx=seesPlayer?player.x:wantedLastSeenX,ty=seesPlayer?player.y:wantedLastSeenY,tdx=tx-c.x,tdy=ty-c.y,td=Math.hypot(tdx,tdy)||1;
+      if(seesPlayer){c.searching=false;wantedSearchNotified=false;}
+      var tx=seesPlayer?player.x:wantedLastSeenX,ty=seesPlayer?player.y:wantedLastSeenY;
+      if(!seesPlayer){
+        var lastSeenDistance=Math.hypot(c.x-wantedLastSeenX,c.y-wantedLastSeenY);
+        if(!c.searching&&lastSeenDistance<38&&now-wantedHeat>2500){c.searching=true;c.searchUntil=now+12000;c.searchStep=0;c.searchTimer=0;c.searchTargetX=wantedCrimeX;c.searchTargetY=wantedCrimeY;if(!wantedSearchNotified){wantedSearchNotified=true;toast('🚔 Полиция прочёсывает место преступления',true);}}
+        if(c.searching){
+          if(now>=c.searchUntil){policeUnits.splice(i,1);continue;}
+          c.searchTimer=(c.searchTimer||0)-dt;
+          if(c.searchTimer<=0||Math.hypot(c.x-(c.searchTargetX||wantedCrimeX),c.y-(c.searchTargetY||wantedCrimeY))<30){
+            c.searchStep=(c.searchStep||0)+1;var searchAngle=(c.searchStep*2.399963229728653+i*.71)%(Math.PI*2),searchRadius=90+(c.searchStep%4)*70;
+            c.searchTargetX=Math.max(30,Math.min(WORLD_W-30,wantedCrimeX+Math.cos(searchAngle)*searchRadius));c.searchTargetY=Math.max(30,Math.min(WORLD_H-30,wantedCrimeY+Math.sin(searchAngle)*searchRadius));c.searchTimer=2.2+Math.random()*1.5;
+          }
+          tx=c.searchTargetX;ty=c.searchTargetY;
+        }
+      }
+      var tdx=tx-c.x,tdy=ty-c.y,td=Math.hypot(tdx,tdy)||1;
       var speed=(92+wantedLevel*17)*(seesPlayer?1:.72);
       if(td>23){var nx=c.x+tdx/td*speed*dt,ny=c.y+tdy/td*speed*dt;if(!collidesWithBuilding(nx,c.y,c.r))c.x=nx;if(!collidesWithBuilding(c.x,ny,c.r))c.y=ny;}
       if(d<closest)closest=d;
       if(wantedLevel===5&&playerOpenedFire&&seesPlayer&&d<125){c.attack-=dt;if(c.attack<=0){applyLocalDamage(8);player.damageFlash=.18;lastDamageCause='полиция';c.attack=.85;}}
-      if(!seesPlayer&&Math.hypot(c.x-wantedLastSeenX,c.y-wantedLastSeenY)<32&&now-wantedHeat>18000)policeUnits.splice(i,1);
+      if(!seesPlayer&&!c.searching&&Math.hypot(c.x-wantedLastSeenX,c.y-wantedLastSeenY)<32&&now-wantedHeat>18000)policeUnits.splice(i,1);
     }
     if(policeHasSight){wantedLostSeconds=0;wantedHeat=now;}
     else wantedLostSeconds+=dt;
@@ -5778,7 +5793,7 @@ var gpsApp=document.createElement('button');gpsApp.type='button';gpsApp.classNam
         nearby: {civilians:nearby(civilianNPCs,8),gangs:nearby(gangNPCs,6),enemies:nearby(enemies,8),traffic:nearby(trafficCars,8)},
         visibleUi: Array.from(document.querySelectorAll('button')).filter(function(b){var r=b.getBoundingClientRect(),s=getComputedStyle(b);return r.width>0&&r.height>0&&s.display!=='none'&&s.visibility!=='hidden';}).slice(0,24).map(function(b){return String(b.innerText||b.getAttribute('aria-label')||'').trim().replace(/\s+/g,' ').slice(0,70);}).filter(Boolean),
         city: { buildings:count(buildings),streetProps: count(cityStreetProps), litter: count(cityLitter), parkedCars: count(cityParkedCars),vendingMachines:count(vendingMachines),forestVendingMachines:vendingMachines.filter(function(v){return v.x>8200&&v.y<2350;}).length },
-        wanted: { level: wantedLevel, arrestProgress: Math.round(arrestProgress * 10) / 10, evidence: wantedEvidence?{clothesKnown:!!wantedEvidence.clothes,vehicleKnown:!!wantedEvidence.vehicle,identityMatches:wantedEvidenceMatches()}:null },
+        wanted: { level: wantedLevel, arrestProgress: Math.round(arrestProgress * 10) / 10, evidence: wantedEvidence?{clothesKnown:!!wantedEvidence.clothes,vehicleKnown:!!wantedEvidence.vehicle,identityMatches:wantedEvidenceMatches()}:null,searchingUnits:policeUnits.filter(function(c){return !!c.searching;}).length },
         coop: !!isCoopMode,
         player: {
           x: Math.round(player.x), y: Math.round(player.y),
@@ -6003,6 +6018,11 @@ var gpsApp=document.createElement('button');gpsApp.type='button';gpsApp.classNam
         campaignMaskOn=false;inventory.mounted=null;inventory.mountedModelId=0;inventory.carPaint=null;save.character=Object.assign({},CHARACTER_DEFAULTS,{shirt:'#a43d3d',pants:'#35465b'});captureWantedEvidence();var clothesInitiallyMatch=wantedEvidenceMatches();save.character=Object.assign({},save.character,{shirt:'#245c9a'});var changedClothesDetected=!wantedEvidenceMatches();save.character=Object.assign({},save.character,{shirt:'#a43d3d'});var clothesRestoredMatch=wantedEvidenceMatches();inventory.mounted='car';inventory.mountedModelId=7;inventory.carPaint='#24292e';wantedEvidence.vehicle=getWantedVehicleSignature();var vehicleInitiallyMatch=wantedEvidenceMatches();inventory.mountedModelId=8;var changedVehicleDetected=!wantedEvidenceMatches();
         save.character=qaOldCharacter;inventory.mounted=qaOldMounted;inventory.mountedModelId=qaOldModel;inventory.carPaint=qaOldPaint;wantedEvidence=qaOldEvidence;campaignMaskOn=qaOldMask;
         window.__AH_LAST_WANTED_IDENTITY_QA__={clothesInitiallyMatch:clothesInitiallyMatch,changedClothesDetected:changedClothesDetected,clothesRestoredMatch:clothesRestoredMatch,vehicleInitiallyMatch:vehicleInitiallyMatch,changedVehicleDetected:changedVehicleDetected};
+      } else if (action === 'wanted-search') {
+        var qaOldWanted={level:wantedLevel,heat:wantedHeat,crimeX:wantedCrimeX,crimeY:wantedCrimeY,lastX:wantedLastSeenX,lastY:wantedLastSeenY,lost:wantedLostSeconds,evidence:wantedEvidence,notified:wantedSearchNotified,police:policeUnits,spawn:policeSpawnTimer,progress:arrestProgress,opened:playerOpenedFire};
+        wantedLevel=1;wantedHeat=Date.now()-4000;wantedCrimeX=player.x-1200;wantedCrimeY=player.y-1200;wantedLastSeenX=player.x-850;wantedLastSeenY=player.y-850;wantedLostSeconds=4;wantedEvidence=null;wantedSearchNotified=false;policeUnits=[{x:wantedLastSeenX,y:wantedLastSeenY,r:12,attack:0,hp:100,maxHp:100}];policeSpawnTimer=20;arrestProgress=0;playerOpenedFire=false;updateWantedPolice(0.016);
+        window.__AH_LAST_WANTED_SEARCH_QA__={searching:policeUnits.some(function(c){return !!c.searching;}),searchingUnits:policeUnits.filter(function(c){return !!c.searching;}).length,crimeScene:{x:wantedCrimeX,y:wantedCrimeY}};
+        wantedLevel=qaOldWanted.level;wantedHeat=qaOldWanted.heat;wantedCrimeX=qaOldWanted.crimeX;wantedCrimeY=qaOldWanted.crimeY;wantedLastSeenX=qaOldWanted.lastX;wantedLastSeenY=qaOldWanted.lastY;wantedLostSeconds=qaOldWanted.lost;wantedEvidence=qaOldWanted.evidence;wantedSearchNotified=qaOldWanted.notified;policeUnits=qaOldWanted.police;policeSpawnTimer=qaOldWanted.spawn;arrestProgress=qaOldWanted.progress;playerOpenedFire=qaOldWanted.opened;updateArrestCountdownHud(arrestProgress);
       } else if (action === 'force-arrest') {
         wantedLevel=1;wantedHeat=Date.now();playerOpenedFire=true;policeUnits.length=0;
         policeUnits.push({x:player.x+8,y:player.y+8,r:12,attack:0});arrestProgress=9.9;arrestCooldown=0;
