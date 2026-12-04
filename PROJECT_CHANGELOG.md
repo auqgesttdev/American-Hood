@@ -708,3 +708,8 @@
 
 - test: cover advanced wanted and arrest systems
 - Список файлов недоступен в событии push.
+
+### 2026-12-04T15:53:27+03:00 — [2ba1bc5e8cc6](https://github.com/auqgesttdev/American-Hood/commit/2ba1bc5e8cc6601602b2ea4b3427081509e6f488)
+
+- test: expose arrest destination to browser QA
+- Список файлов недоступен в событии push.
