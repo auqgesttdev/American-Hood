@@ -3957,9 +3957,11 @@ function updateCivilianTalkButton(){
     }
     if(laneDistance>12)return false;
     var half=(Number(length)||92)/2;
-    for(var offset=-half;offset<=half;offset+=23){
-      var px=axis==='vertical'?x+offset:x,py=axis==='vertical'?y:y+offset;
-      if(collidesWithBuilding(px,py,8))return false;
+    // Проверяем только физические концы барьера: центральная часть проходит над дорожным полотном.
+    if(axis==='vertical'){
+      if(collidesWithBuilding(x-half,y,10)||collidesWithBuilding(x+half,y,10))return false;
+    }else{
+      if(collidesWithBuilding(x,y-half,10)||collidesWithBuilding(x,y+half,10))return false;
     }
     return true;
   }
@@ -3981,8 +3983,8 @@ function updateCivilianTalkButton(){
     var baseOffset=460+Math.min(220,wantedLevel*34),offset=baseOffset+wantedRoadblocks.length*360;
     var placed=false;
     // Ищем свободный отрезок дальше по тому же маршруту, обходя здания и уже поставленные заграждения.
-    for(var attempt=0;attempt<4&&!placed;attempt++){
-      var candidateOffset=offset+attempt*150;
+    for(var attempt=0;attempt<10&&!placed;attempt++){
+      var candidateOffset=offset+attempt*100;
       var bx=vertical?lane:player.x+direction*candidateOffset;
       var by=vertical?player.y+direction*candidateOffset:lane;
       if(Math.hypot(bx-player.x,by-player.y)<340||Math.hypot(bx-player.x,by-player.y)>1900)continue;
@@ -6224,17 +6226,26 @@ var gpsApp=document.createElement('button');gpsApp.type='button';gpsApp.classNam
         player.x=qaCrimeOld.x;player.y=qaCrimeOld.y;save.coins=qaCrimeOld.coins;wantedLevel=qaCrimeOld.wanted;wantedHeat=qaCrimeOld.heat;wantedCrimeX=qaCrimeOld.crimeX;wantedCrimeY=qaCrimeOld.crimeY;wantedLastSeenX=qaCrimeOld.lastX;wantedLastSeenY=qaCrimeOld.lastY;wantedLostSeconds=qaCrimeOld.lost;wantedEvidence=qaCrimeOld.evidence;wantedSearchNotified=qaCrimeOld.notified;wantedHighPursuit=qaCrimeOld.high;policeUnits=qaCrimeOld.police;policeSpawnTimer=qaCrimeOld.spawn;playerOpenedFire=qaCrimeOld.opened;campaignCriminalProfile=qaCrimeOld.profile;civilianNPCs=qaCrimeOld.civilians;campaignRobbery=qaCrimeOld.robbery;campaignCrimeCooldown=qaCrimeOld.cooldown;activeFieldShop=qaCrimeOld.activeShop;var qaRobberyHud=document.getElementById('campaignRobberyHud');if(qaRobberyHud)qaRobberyHud.style.display='none';writeSave();
       } else if (action === 'wanted-roadblocks') {
         var qaOldBlocks={x:player.x,y:player.y,dir:player.dir,level:wantedLevel,blocks:wantedRoadblocks,timer:wantedRoadblockTimer};
-        function qaRoadblockDirection(x,y,dir,expectedAxis){
-          player.x=x;player.y=y;player.dir=dir;wantedLevel=4;wantedRoadblocks=[];wantedRoadblockTimer=0;
-          updateWantedRoadblocks(.016);
-          var b=wantedRoadblocks[0]||null,forward=b?(expectedAxis==='vertical'?(b.y-y)*(Math.sin(dir)>=0?1:-1):(b.x-x)*(Math.cos(dir)>=0?1:-1)):0;
-          return {spawned:!!b,axis:b?b.axis:null,ahead:forward>340,roadClear:!!b&&wantedRoadblockRoadClear(b.x,b.y,b.axis,b.length),forest:!!b&&wantedRoadblockInForest(b.x,b.y)};
+        function qaRoadblockDirection(dir,expectedAxis){
+          var found=null,roads=TRAFFIC_ROADS;
+          for(var ri=0;ri<roads.length&&!found;ri++){
+            for(var along=2500;along<11200&&!found;along+=250){
+              player.x=expectedAxis==='vertical'?roads[ri]:along;
+              player.y=expectedAxis==='vertical'?along:roads[ri];
+              player.dir=dir;wantedLevel=4;wantedRoadblocks=[];wantedRoadblockTimer=0;
+              updateWantedRoadblocks(.016);
+              var b=wantedRoadblocks[0]||null;
+              var forward=b?(expectedAxis==='vertical'?(b.y-player.y)*(Math.sin(dir)>=0?1:-1):(b.x-player.x)*(Math.cos(dir)>=0?1:-1)):0;
+              if(b&&b.axis===expectedAxis&&forward>340&&wantedRoadblockRoadClear(b.x,b.y,b.axis,b.length)&&!wantedRoadblockInForest(b.x,b.y))found={spawned:true,axis:b.axis,ahead:true,roadClear:true,forest:false};
+            }
+          }
+          return found||{spawned:false,axis:null,ahead:false,roadClear:false,forest:false};
         }
         var qaDirections=[
-          qaRoadblockDirection(3900,3900,Math.PI/2,'vertical'),
-          qaRoadblockDirection(3900,6100,-Math.PI/2,'vertical'),
-          qaRoadblockDirection(3900,6100,0,'horizontal'),
-          qaRoadblockDirection(6100,3900,Math.PI,'horizontal')
+          qaRoadblockDirection(Math.PI/2,'vertical'),
+          qaRoadblockDirection(-Math.PI/2,'vertical'),
+          qaRoadblockDirection(0,'horizontal'),
+          qaRoadblockDirection(Math.PI,'horizontal')
         ];
         player.x=3900;player.y=5000;player.dir=Math.PI/2;wantedLevel=4;wantedRoadblocks=[];wantedRoadblockTimer=0;
         updateWantedRoadblocks(.016);
