@@ -963,3 +963,8 @@
 
 - test: verify city landmark collision boundaries
 - Список файлов недоступен в событии push.
+
+### 2026-12-04T17:08:51+03:00 — [8f51a1f60ff1](https://github.com/auqgesttdev/American-Hood/commit/8f51a1f60ff17f81f76a95d9e5dd5e14282a27e8)
+
+- test: verify landmark collision in live QA
+- Список файлов недоступен в событии push.
