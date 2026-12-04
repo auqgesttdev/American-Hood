@@ -176,9 +176,13 @@ const artifactsDir = path.join(process.cwd(), 'test-results');
       window.__AH_TEST_ACTION__('wanted-roadblocks', {});
       return window.__AH_LAST_WANTED_ROADBLOCK_QA__ || null;
     });
-    if (!roadblocks || !roadblocks.spawned || roadblocks.count < 1 || roadblocks.axis !== 'vertical' ||
-        !roadblocks.ahead || !roadblocks.collision || !roadblocks.sideGap || !roadblocks.trafficStops || !roadblocks.trafficOffLanePasses || !roadblocks.clearedOnWantedEnd) {
-      throw new Error('Police roadblock placement / collision regression: ' + JSON.stringify(roadblocks));
+    if (!roadblocks || !roadblocks.spawned || roadblocks.count !== 1 || roadblocks.axis !== 'vertical' ||
+        !roadblocks.ahead || !roadblocks.collision || !roadblocks.sideGap || !roadblocks.trafficStops ||
+        !roadblocks.trafficOffLanePasses || !roadblocks.clearedOnWantedEnd || !roadblocks.roadClear ||
+        !roadblocks.cooldownRespected || roadblocks.fiveStarCount !== 3 || !roadblocks.fiveStarSpaced ||
+        !roadblocks.forestRejected || !Array.isArray(roadblocks.directions) ||
+        roadblocks.directions.length !== 4 || roadblocks.directions.some(d => !d.spawned || !d.ahead || !d.roadClear || d.forest)) {
+      throw new Error('Police roadblock route / placement / escalation regression: ' + JSON.stringify(roadblocks));
     }
 
     const storeRobbery = await page.evaluate(() => {
