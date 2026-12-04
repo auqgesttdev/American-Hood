@@ -738,3 +738,8 @@
 
 - test: verify combined clothing and vehicle evasion
 - Список файлов недоступен в событии push.
+
+### 2026-12-04T16:08:24+03:00 — [6819c2726ba7](https://github.com/auqgesttdev/American-Hood/commit/6819c2726ba71fb5b8f090aaad2ed4f75f8e72ce)
+
+- fix: protect hospital and police station safe zones
+- Список файлов недоступен в событии push.
