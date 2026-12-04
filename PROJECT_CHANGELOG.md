@@ -718,3 +718,8 @@
 
 - test: compare arrest transfer with live station coordinates
 - Список файлов недоступен в событии push.
+
+### 2026-12-04T15:55:13+03:00 — [37389bb166f1](https://github.com/auqgesttdev/American-Hood/commit/37389bb166f1b0284afd5c1cc08e5c74e5960048)
+
+- test: verify police cannot arrest through buildings
+- Список файлов недоступен в событии push.
