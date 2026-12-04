@@ -983,3 +983,8 @@
 
 - fix: restore live tester server to last known-good version
 - Список файлов недоступен в событии push.
+
+### 2026-12-04T17:22:50+03:00 — [b67dc3da83ad](https://github.com/auqgesttdev/American-Hood/commit/b67dc3da83ada36492cdd2f42507e4bc39b608fd)
+
+- test: add five-system and campaign QA scenarios
+- Список файлов недоступен в событии push.
