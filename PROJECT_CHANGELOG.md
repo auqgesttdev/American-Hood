@@ -918,3 +918,8 @@
 
 - feat: finalize campaign ending and record final mission completion
 - Список файлов недоступен в событии push.
+
+### 2026-12-04T17:01:01+03:00 — [e60b32f78436](https://github.com/auqgesttdev/American-Hood/commit/e60b32f784366952426e857c3d8170d1fe9bf297)
+
+- test: verify final single-player story ending sequence
+- Список файлов недоступен в событии push.
