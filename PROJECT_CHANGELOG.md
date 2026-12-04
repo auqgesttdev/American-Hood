@@ -948,3 +948,8 @@
 
 - test: assert old survival systems stay disabled in solo
 - Список файлов недоступен в событии push.
+
+### 2026-12-04T17:07:21+03:00 — [0ddccd8a3e47](https://github.com/auqgesttdev/American-Hood/commit/0ddccd8a3e474c1f343ed17513eb7afc5f0815db)
+
+- test: verify no chests, wood or walls in single-player
+- Список файлов недоступен в событии push.
