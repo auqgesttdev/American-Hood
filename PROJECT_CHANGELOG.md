@@ -608,3 +608,8 @@
 
 - ui: refine GTA-style cash display and hide build controls in campaign
 - Список файлов недоступен в событии push.
+
+### 2026-12-04T15:13:16+03:00 — [1a76ead80b06](https://github.com/auqgesttdev/American-Hood/commit/1a76ead80b06900487ca0b8bef7dae53d985be25)
+
+- ui: keep cash formatting consistent on death screen
+- Список файлов недоступен в событии push.
