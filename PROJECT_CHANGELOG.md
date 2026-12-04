@@ -988,3 +988,8 @@
 
 - test: add five-system and campaign QA scenarios
 - Список файлов недоступен в событии push.
+
+### 2026-12-04T17:28:29+03:00 — [1cd83f941e48](https://github.com/auqgesttdev/American-Hood/commit/1cd83f941e48060064ac0c3ba35d868b878316f7)
+
+- fix: validate police roadblocks on clear city routes
+- Список файлов недоступен в событии push.
