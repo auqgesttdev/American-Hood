@@ -858,3 +858,8 @@
 
 - test: exercise hospital respawn outside protected facility zones
 - Список файлов недоступен в событии push.
+
+### 2026-12-04T16:54:37+03:00 — [b1660b6a7fd3](https://github.com/auqgesttdev/American-Hood/commit/b1660b6a7fd3853aed730f0a885b73e605588644)
+
+- test: verify robbery witnesses panic and report crime
+- Список файлов недоступен в событии push.
