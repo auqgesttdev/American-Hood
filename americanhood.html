@@ -4501,6 +4501,7 @@ function updateRareStreetEvents(dt){if(isCoopMode||currentScreen!=='game'||playe
        if(camera.x<13350&&camera.x+W>13000&&camera.y<3150&&camera.y+H>2700){ctx.fillStyle='#31533f';ctx.fillRect(13060,2780,118,42);ctx.strokeStyle='#d5c79d';ctx.lineWidth=2;ctx.strokeRect(13060,2780,118,42);ctx.fillStyle='#f0e5c4';ctx.font='bold 14px Arial';ctx.textAlign='center';ctx.fillText('COUNTY RD 12',13119,2807);}
      }
        // Новая сельская ветка: от County Rd 12 к небольшой ферме на юго-западе.
+       if(!isCoopMode&&camera.x<13350&&camera.x+W>12000&&camera.y<9200&&camera.y+H>8200){
        ctx.save();ctx.lineCap='round';ctx.lineJoin='round';ctx.strokeStyle='#8a8069';ctx.lineWidth=104;ctx.beginPath();ctx.moveTo(13200,8390);ctx.bezierCurveTo(13120,8600,12890,8780,12630,8870);ctx.bezierCurveTo(12450,8935,12300,8990,12160,9040);ctx.stroke();ctx.strokeStyle='#5e625c';ctx.lineWidth=76;ctx.stroke();ctx.strokeStyle='#34383a';ctx.lineWidth=60;ctx.stroke();ctx.strokeStyle='rgba(232,226,205,.72)';ctx.lineWidth=3;ctx.setLineDash([26,30]);ctx.beginPath();ctx.moveTo(13200,8390);ctx.bezierCurveTo(13120,8600,12890,8780,12630,8870);ctx.bezierCurveTo(12450,8935,12300,8990,12160,9040);ctx.stroke();ctx.setLineDash([]);ctx.restore();
      }
      // Внутриквартальные проезды, тротуары и короткие переулки.
