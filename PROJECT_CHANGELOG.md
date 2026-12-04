@@ -793,3 +793,8 @@
 
 - test: verify traffic yields to police roadblocks
 - Список файлов недоступен в событии push.
+
+### 2026-12-04T16:32:31+03:00 — [86c2872caa5f](https://github.com/auqgesttdev/American-Hood/commit/86c2872caa5f95d3f987984494c8658a9e47356f)
+
+- fix: evaluate traffic roadblock behavior before cleanup
+- Список файлов недоступен в событии push.
