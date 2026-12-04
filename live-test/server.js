@@ -512,6 +512,24 @@ async function runGameplayScenarioTests(add, agentState) {
       '; режим усиленного преследования: ' + !!scaling?.highPursuit +
       '; патрули: ' + (scaling?.units ?? 'н/д') + '/' + (scaling?.targetCount ?? 'н/д'), scaling };
   });
+  await result('police-roadblocks', 'Блокпосты полиции на дорогах при четырёх и пяти звёздах', async () => {
+    await act('wanted-roadblocks', {});
+    const blocks = await page.evaluate(() => window.__AH_LAST_WANTED_ROADBLOCK_QA__ || null);
+    return { ok: !!blocks && blocks.spawned && blocks.count >= 1 && blocks.ahead && blocks.collision &&
+        blocks.sideGap && blocks.trafficStops && blocks.trafficOffLanePasses && blocks.clearedOnWantedEnd,
+      detail: 'Появился: ' + !!blocks?.spawned + '; впереди: ' + !!blocks?.ahead +
+        '; центр перекрыт: ' + !!blocks?.collision + '; объезд открыт: ' + !!blocks?.sideGap +
+        '; трафик остановлен: ' + !!blocks?.trafficStops + '; удаление после розыска: ' + !!blocks?.clearedOnWantedEnd,
+      blocks };
+  });
+  await result('police-vehicle-intercept', 'Перехват движущегося автомобиля полицией', async () => {
+    await act('wanted-vehicle-intercept', {});
+    const intercept = await page.evaluate(() => window.__AH_LAST_WANTED_VEHICLE_INTERCEPT_QA__ || null);
+    return { ok: !!intercept && intercept.active && intercept.targetAhead && intercept.accelerated,
+      detail: 'Перехват активен: ' + !!intercept?.active + '; цель впереди: ' + !!intercept?.targetAhead +
+        '; ускорение патруля: ' + !!intercept?.accelerated,
+      intercept };
+  });
   await result('police-line-of-sight', 'Полиция теряет визуальный контакт за зданиями', async () => {
     await act('wanted-line-of-sight', {});
     const sight = await page.evaluate(() => window.__AH_LAST_WANTED_SIGHT_QA__ || null);
@@ -1054,6 +1072,10 @@ async function runStructuredQa() {
       coverage: {
         campaign: { discovered: missionCatalog.length, metadataValidated: missionCatalogOk ? missionCatalog.length : missionCatalog.length - invalidMissions.length, executed: checks.filter(c => /^campaign-mission-/.test(c.id) && c.status === 'pass').length, fixtureAssisted: true, manualRequired: checks.filter(c => /^campaign-mission-/.test(c.id) && c.status === 'manual-required').map(c => c.title), objectiveTypes: Array.from(new Set(missionCatalog.map(m => m.type || 'location'))) },
         systems: [
+          { id: 'advanced-wanted-system', status: 'automated-scenario', reason: 'Пять уровней розыска, идентификация, маска, поиск места преступления, блокпосты, перехват и арест' },
+          { id: 'smart-vehicle-theft', status: 'automated-scenario', reason: 'Угон, тревога, свидетели, транспортные типы, движение и сохранение в гараже' },
+          { id: 'living-npc-reactions', status: 'automated-scenario', reason: 'Реакция гражданских на нападение и ограбление, паника, банды и городские события' },
+          { id: 'useful-smartphone', status: 'automated-scenario', reason: 'GPS, контакты, сканер защиты транспорта, мини-игры и криминальный профиль' },
           { id: 'movement', status: 'automated-smoke-test' },
           { id: 'traffic-motion', status: 'automated-smoke-test' },
           { id: 'canvas-rendering', status: 'automated-check' },
@@ -1831,6 +1853,10 @@ async function runStructuredQa() {
       coverage: {
         campaign: { discovered: missionCatalog.length, metadataValidated: missionCatalogOk ? missionCatalog.length : missionCatalog.length - invalidMissions.length, executed: checks.filter(c => /^campaign-mission-/.test(c.id) && c.status === 'pass').length, fixtureAssisted: true, manualRequired: checks.filter(c => /^campaign-mission-/.test(c.id) && c.status === 'manual-required').map(c => c.title), objectiveTypes: Array.from(new Set(missionCatalog.map(m => m.type || 'location'))) },
         systems: [
+          { id: 'advanced-wanted-system', status: 'automated-scenario', reason: 'Пять уровней розыска, идентификация, маска, поиск места преступления, блокпосты, перехват и арест' },
+          { id: 'smart-vehicle-theft', status: 'automated-scenario', reason: 'Угон, тревога, свидетели, транспортные типы, движение и сохранение в гараже' },
+          { id: 'living-npc-reactions', status: 'automated-scenario', reason: 'Реакция гражданских на нападение и ограбление, паника, банды и городские события' },
+          { id: 'useful-smartphone', status: 'automated-scenario', reason: 'GPS, контакты, сканер защиты транспорта, мини-игры и криминальный профиль' },
           { id: 'movement', status: 'automated-smoke-test' },
           { id: 'traffic-motion', status: 'automated-smoke-test' },
           { id: 'canvas-rendering', status: 'automated-check' },
