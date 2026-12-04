@@ -773,3 +773,8 @@
 
 - test: verify roadblock cleanup and expose pursuit diagnostics
 - Список файлов недоступен в событии push.
+
+### 2026-12-04T16:25:28+03:00 — [e49e11ea0bc5](https://github.com/auqgesttdev/American-Hood/commit/e49e11ea0bc5d90f3c2f50f52c49b925e02bb557)
+
+- test: verify roadblocks clear when wanted level ends
+- Список файлов недоступен в событии push.
