@@ -563,3 +563,8 @@
 
 - feat: move vehicle security scan into phone app
 - Список файлов недоступен в событии push.
+
+### 2026-12-04T14:58:54+03:00 — [e491e272d15e](https://github.com/auqgesttdev/American-Hood/commit/e491e272d15e8f7adccd29c2499c923d23b390da)
+
+- feat: make vehicle tools permanent and modernize cash UI
+- Список файлов недоступен в событии push.
