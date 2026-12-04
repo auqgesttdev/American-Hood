@@ -668,3 +668,8 @@
 
 - test: cover police line of sight and mask escape timing
 - Список файлов недоступен в событии push.
+
+### 2026-12-04T15:35:34+03:00 — [092c3b816c64](https://github.com/auqgesttdev/American-Hood/commit/092c3b816c649de3f1af0b4cd2b8b016124fcc6e)
+
+- fix: block police line of sight through building interiors
+- Список файлов недоступен в событии push.
