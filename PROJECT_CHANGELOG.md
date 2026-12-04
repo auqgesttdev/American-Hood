@@ -768,3 +768,8 @@
 
 - test: cover police roadblock spawning and collision
 - Список файлов недоступен в событии push.
+
+### 2026-12-04T16:25:05+03:00 — [7acde5890cf5](https://github.com/auqgesttdev/American-Hood/commit/7acde5890cf599e3ca402f8f8d81d5b93666529e)
+
+- test: verify roadblock cleanup and expose pursuit diagnostics
+- Список файлов недоступен в событии push.
