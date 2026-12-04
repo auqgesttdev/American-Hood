@@ -588,3 +588,8 @@
 
 - test: route isolated game API to local mock server
 - Список файлов недоступен в событии push.
+
+### 2026-12-04T15:02:23+03:00 — [d2b1e0105537](https://github.com/auqgesttdev/American-Hood/commit/d2b1e0105537a81612790fdab0c9031c619b65cb)
+
+- test: enable isolated game bridge in browser smoke
+- Список файлов недоступен в событии push.
