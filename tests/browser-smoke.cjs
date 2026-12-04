@@ -114,6 +114,15 @@ const artifactsDir = path.join(process.cwd(), 'test-results');
     await page.screenshot({ path: path.join(artifactsDir, 'american-hood-game.png'), fullPage: false });
     if (!canvasState.painted) throw new Error('Game canvas looks blank: ' + JSON.stringify(canvasState));
 
+    const cityMap = await page.evaluate(() => {
+      window.__AH_TEST_ACTION__('city-map', {});
+      return window.__AH_LAST_CITY_MAP_QA__ || null;
+    });
+    if (!cityMap || cityMap.count < 25 || cityMap.fixedCount !== 10 || !cityMap.unique ||
+        !cityMap.inBounds || !cityMap.buildingClearance || !cityMap.roadClearance) {
+      throw new Error('Fixed city landmark / map coverage regression: ' + JSON.stringify(cityMap));
+    }
+
     const diagnosticsButton = page.locator('#ahDiagnosticsButton');
     await diagnosticsButton.waitFor({ state: 'visible', timeout: 10000 });
     await diagnosticsButton.click();
