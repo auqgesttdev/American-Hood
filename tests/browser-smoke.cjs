@@ -163,6 +163,15 @@ const artifactsDir = path.join(process.cwd(), 'test-results');
       throw new Error('Wanted escalation / dispatch scaling regression: ' + JSON.stringify(wantedScaling));
     }
 
+    const roadblocks = await page.evaluate(() => {
+      window.__AH_TEST_ACTION__('wanted-roadblocks', {});
+      return window.__AH_LAST_WANTED_ROADBLOCK_QA__ || null;
+    });
+    if (!roadblocks || !roadblocks.spawned || roadblocks.count < 1 || roadblocks.axis !== 'vertical' ||
+        !roadblocks.ahead || !roadblocks.collision || !roadblocks.sideGap) {
+      throw new Error('Police roadblock placement / collision regression: ' + JSON.stringify(roadblocks));
+    }
+
     const vehicleIntercept = await page.evaluate(() => {
       window.__AH_TEST_ACTION__('wanted-vehicle-intercept', {});
       return window.__AH_LAST_WANTED_VEHICLE_INTERCEPT_QA__ || null;
