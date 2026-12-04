@@ -538,3 +538,8 @@
 
 - docs: prioritize GTA-inspired single-player systems
 - Список файлов недоступен в событии push.
+
+### 2026-12-04T03:29:14+03:00 — [3f0b0e1e0284](https://github.com/auqgesttdev/American-Hood/commit/3f0b0e1e02846928bfc0a4c08a14d506d0c04da5)
+
+- feat: let campaign mask reduce police recognition range
+- Список файлов недоступен в событии push.
