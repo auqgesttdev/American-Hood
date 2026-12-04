@@ -735,6 +735,8 @@ async function runGameplayScenarioTests(add, agentState) {
       detail: 'Здоровье: ' + before.player.hp + ' → ' + after.player.hp, before: before.player, after: after.player };
   });
   await result('death-state', 'Смерть и возрождение в больнице', async () => {
+    await act('teleport', { x: 7400, y: 7400 });
+    await act('grant', { hp: 100, armor: 0 });
     await act('damage', { amount: 500 });
     await page.waitForTimeout(350);
     const state = await snap();
