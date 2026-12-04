@@ -658,3 +658,8 @@
 
 - Implement advanced wanted system improvements
 - Список файлов недоступен в событии push.
+
+### 2026-12-04T15:31:52+03:00 — [fddcebfa21cb](https://github.com/auqgesttdev/American-Hood/commit/fddcebfa21cb986cf00c5ab1171221e619c25374)
+
+- test: cover police line of sight and mask escape rules
+- Список файлов недоступен в событии push.
