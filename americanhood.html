@@ -3916,14 +3916,14 @@ function updateCivilianTalkButton(){
       var tdx=tx-c.x,tdy=ty-c.y,td=Math.hypot(tdx,tdy)||1;
       var speed=(92+wantedLevel*17)*(seesPlayer?1:.72);
       if(td>23){var nx=c.x+tdx/td*speed*dt,ny=c.y+tdy/td*speed*dt;if(!collidesWithBuilding(nx,c.y,c.r))c.x=nx;if(!collidesWithBuilding(c.x,ny,c.r))c.y=ny;}
-      if(d<closest)closest=d;
+      if(seesPlayer&&d<closest)closest=d;
       if(wantedLevel===5&&playerOpenedFire&&seesPlayer&&d<125){c.attack-=dt;if(c.attack<=0){applyLocalDamage(8);player.damageFlash=.18;lastDamageCause='полиция';c.attack=.85;}}
       if(!seesPlayer&&!c.searching&&Math.hypot(c.x-wantedLastSeenX,c.y-wantedLastSeenY)<32&&now-wantedHeat>18000)policeUnits.splice(i,1);
     }
     if(policeHasSight){wantedLostSeconds=0;wantedHeat=now;}
     else wantedLostSeconds+=dt;
     if(wantedLostSeconds>22&&policeUnits.length===0&&wantedLevel<=2&&!wantedHighPursuit){wantedLevel=0;wantedHeat=0;playerOpenedFire=false;wantedHighPursuit=false;wantedEvidence=null;wantedSearchNotified=false;wantedLostSeconds=0;arrestProgress=0;updateArrestCountdownHud(0);toast('🚔 Ты скрылся от полиции — розыск снят');return;}
-    if(wantedLostSeconds>35&&policeUnits.length===0&&wantedLevel>2&&Math.hypot(player.x-wantedCrimeX,player.y-wantedCrimeY)>1400){wantedLevel=2;playerOpenedFire=false;toast('🚔 Ты покинул район преступления · розыск снижен до 2 звёзд');}
+    if(wantedLostSeconds>35&&policeUnits.length===0&&wantedLevel>2&&Math.hypot(player.x-wantedCrimeX,player.y-wantedCrimeY)>1400){wantedLevel=2;playerOpenedFire=false;wantedHighPursuit=false;toast('🚔 Ты покинул район преступления · розыск снижен до 2 звёзд');}
     if(closest<62){arrestProgress=Math.min(10,arrestProgress+dt);updateArrestCountdownHud(arrestProgress);if(arrestProgress>=10&&arrestCooldown<=0){arrestCooldown=1.5;arrestPlayerAtStation();return;}}
     else{arrestProgress=Math.max(0,arrestProgress-dt*2);updateArrestCountdownHud(arrestProgress);}
     arrestCooldown=Math.max(0,arrestCooldown-dt);
