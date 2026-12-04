@@ -573,3 +573,8 @@
 
 - fix: align permanent tool status and cash labels
 - Список файлов недоступен в событии push.
+
+### 2026-12-04T15:01:17+03:00 — [143b68e61c87](https://github.com/auqgesttdev/American-Hood/commit/143b68e61c870125b089a8bba7508fa4b2f78dc6)
+
+- test: allow CORS in browser smoke API mock
+- Список файлов недоступен в событии push.
