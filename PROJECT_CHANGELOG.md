@@ -723,3 +723,8 @@
 
 - test: verify police cannot arrest through buildings
 - Список файлов недоступен в событии push.
+
+### 2026-12-04T15:55:16+03:00 — [4eceab42d4fd](https://github.com/auqgesttdev/American-Hood/commit/4eceab42d4fd7c250c7368d1a5398cf5da5ce69a)
+
+- test: assert arrest requires direct line of sight
+- Список файлов недоступен в событии push.
