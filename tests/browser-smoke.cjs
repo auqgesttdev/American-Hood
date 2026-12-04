@@ -256,6 +256,16 @@ const artifactsDir = path.join(process.cwd(), 'test-results');
       throw new Error('Single-player hospital respawn regression: ' + JSON.stringify(respawnState));
     }
 
+    const campaignEnding = await page.evaluate(() => {
+      window.__AH_TEST_ACTION__('campaign-ending', {});
+      return window.__AH_LAST_CAMPAIGN_ENDING_QA__ || null;
+    });
+    if (!campaignEnding || !campaignEnding.started || campaignEnding.lines < 4 || !campaignEnding.completed ||
+        !campaignEnding.finalMissionRecorded || !campaignEnding.finaleCleared || campaignEnding.missionAccepted ||
+        campaignEnding.missionIndex !== campaignEnding.missionCount) {
+      throw new Error('Single-player final story ending regression: ' + JSON.stringify(campaignEnding));
+    }
+
     if (runtimeErrors.length) throw new Error('Uncaught browser errors:\n' + runtimeErrors.join('\n\n'));
     if (failedRequests.length) throw new Error('Failed local requests:\n' + failedRequests.join('\n'));
 
