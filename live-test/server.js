@@ -490,6 +490,19 @@ async function runGameplayScenarioTests(add, agentState) {
         '; расстояние до игрока: ' + Math.round(d1) + ' → ' + Math.round(d2),
       firstDistance:d1,secondDistance:d2,first:first.police,second:second.police };
   });
+  await result('police-evidence-and-crime-scene-search', 'Память полиции об одежде, машине и поиск на месте преступления', async () => {
+    await act('wanted-identity', {});
+    const identity = await page.evaluate(() => window.__AH_LAST_WANTED_IDENTITY_QA__ || null);
+    await act('wanted-search', {});
+    const search = await page.evaluate(() => window.__AH_LAST_WANTED_SEARCH_QA__ || null);
+    const identityOk = !!identity && identity.clothesInitiallyMatch && identity.changedClothesDetected &&
+      identity.clothesRestoredMatch && identity.vehicleInitiallyMatch && identity.changedVehicleDetected;
+    const searchOk = !!search && search.searching && Number(search.searchingUnits) > 0;
+    return { ok: identityOk && searchOk,
+      detail: 'Одежда запоминается и распознаётся после смены: ' + identityOk +
+        '; полиция начинает прочёсывать место преступления: ' + searchOk,
+      identity, search };
+  });
   await result('police-arrest', 'Задержание и штраф в полицейском участке', async () => {
     await act('grant', { coins:500, hp:100, armor:0 });
     await act('force-arrest', {});
