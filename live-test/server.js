@@ -634,7 +634,7 @@ async function runGameplayScenarioTests(add, agentState) {
   await result('city-map-landmarks', 'Карта города: фиксированные районы и ориентиры', async () => {
     await act('city-map', {});
     const map = await page.evaluate(() => window.__AH_LAST_CITY_MAP_QA__ || null);
-    return { ok: !!map && map.count >= 25 && map.fixedCount === 10 && map.unique && map.inBounds && map.buildingClearance && map.roadClearance,
+    return { ok: !!map && map.count >= 25 && map.fixedCount === 10 && map.unique && map.inBounds && map.buildingClearance && map.roadClearance && map.legacySurvivalDisabled,
       detail: 'Ориентиров: ' + (map?.count || 0) + '; новых фиксированных объектов: ' + (map?.fixedCount || 0) +
         '; границы: ' + !!map?.inBounds + '; свободные площадки: ' + !!map?.buildingClearance + '; дороги: ' + !!map?.roadClearance,
       map };
