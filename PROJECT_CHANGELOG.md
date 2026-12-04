@@ -848,3 +848,8 @@
 
 - test: cover criminal phone app and single-player hospital respawn
 - Список файлов недоступен в событии push.
+
+### 2026-12-04T16:52:52+03:00 — [e575ea329473](https://github.com/auqgesttdev/American-Hood/commit/e575ea329473024a6f3dac6a6bd338d885bb6ce7)
+
+- test: cover roadblocks and police vehicle interception in live QA
+- Список файлов недоступен в событии push.
