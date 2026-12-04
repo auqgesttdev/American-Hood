@@ -828,3 +828,8 @@
 
 - test: assert expanded fixed city landmark layout
 - Список файлов недоступен в событии push.
+
+### 2026-12-04T16:46:14+03:00 — [9d9e3ff2c7b6](https://github.com/auqgesttdev/American-Hood/commit/9d9e3ff2c7b68d4b5749787e851fc1fe3af59254)
+
+- fix: place city landmarks between campaign road corridors
+- Список файлов недоступен в событии push.
