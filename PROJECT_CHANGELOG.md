@@ -903,3 +903,8 @@
 
 - test: assert criminal profile save persistence
 - Список файлов недоступен в событии push.
+
+### 2026-12-04T16:58:40+03:00 — [725855469c52](https://github.com/auqgesttdev/American-Hood/commit/725855469c52e7ba07f350cac1e88d4339ce5ae7)
+
+- test: assert criminal profile save persistence in live QA
+- Список файлов недоступен в событии push.
