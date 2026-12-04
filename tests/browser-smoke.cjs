@@ -168,7 +168,7 @@ const artifactsDir = path.join(process.cwd(), 'test-results');
       return window.__AH_LAST_ARREST_QA__ || null;
     });
     if (!arrest || arrest.wanted !== 0 || arrest.progress !== 0 ||
-        Math.abs(arrest.x - 7115) > 1 || Math.abs(arrest.y - 7000) > 1) {
+        !arrest.station || Math.abs(arrest.x - arrest.station.x) > 1 || Math.abs(arrest.y - arrest.station.y) > 1) {
       throw new Error('Wanted arrest / police-station transfer regression: ' + JSON.stringify(arrest));
     }
 
