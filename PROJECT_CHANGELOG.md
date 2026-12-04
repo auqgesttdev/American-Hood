@@ -898,3 +898,8 @@
 
 - test: read post-respawn health through QA bridge
 - Список файлов недоступен в событии push.
+
+### 2026-12-04T16:58:38+03:00 — [d3d7599a70e8](https://github.com/auqgesttdev/American-Hood/commit/d3d7599a70e89753cf3d7b7b10317bb85a0152da)
+
+- test: assert criminal profile save persistence
+- Список файлов недоступен в событии push.
