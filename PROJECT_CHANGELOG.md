@@ -808,3 +808,8 @@
 
 - fix: use elapsed timer for robbery cooldown
 - Список файлов недоступен в событии push.
+
+### 2026-12-04T16:38:14+03:00 — [683ec1fe7cdd](https://github.com/auqgesttdev/American-Hood/commit/683ec1fe7cddcfd88aaa31c35d84cd617637e799)
+
+- test: cover store robbery and criminal profile
+- Список файлов недоступен в событии push.
