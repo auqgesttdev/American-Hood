@@ -512,6 +512,19 @@ async function runGameplayScenarioTests(add, agentState) {
       '; режим усиленного преследования: ' + !!scaling?.highPursuit +
       '; патрули: ' + (scaling?.units ?? 'н/д') + '/' + (scaling?.targetCount ?? 'н/д'), scaling };
   });
+  await result('police-line-of-sight', 'Полиция теряет визуальный контакт за зданиями', async () => {
+    await act('wanted-line-of-sight', {});
+    const sight = await page.evaluate(() => window.__AH_LAST_WANTED_SIGHT_QA__ || null);
+    return { ok:!!sight && sight.blocked === true,
+      detail:'Преграда перекрывает прямую видимость полиции: '+!!sight?.blocked, sight };
+  });
+  await result('police-mask-evasion', 'Маскировка требует времени вне поля зрения полиции', async () => {
+    await act('wanted-mask-evasion', {});
+    const mask = await page.evaluate(() => window.__AH_LAST_WANTED_MASK_QA__ || null);
+    return { ok:!!mask && mask.earlyMaskPreserved === true && mask.delayedMaskClear === true,
+      detail:'Раннее снятие маски не сбрасывает розыск: '+!!mask?.earlyMaskPreserved+
+        '; после 12 секунд вне поля зрения розыск снимается: '+!!mask?.delayedMaskClear, mask };
+  });
   await result('police-arrest', 'Задержание и штраф в полицейском участке', async () => {
     await act('grant', { coins:500, hp:100, armor:0 });
     await act('force-arrest', {});
