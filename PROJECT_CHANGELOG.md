@@ -938,3 +938,8 @@
 
 - test: trigger campaign finale through real interaction handler
 - Список файлов недоступен в событии push.
+
+### 2026-12-04T17:05:54+03:00 — [ad07be361cf7](https://github.com/auqgesttdev/American-Hood/commit/ad07be361cf7d9e2d0b4f23c9264124614ff2ce8)
+
+- fix: preserve final mission record in fallback finale completion
+- Список файлов недоступен в событии push.
