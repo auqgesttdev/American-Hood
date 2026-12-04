@@ -503,6 +503,15 @@ async function runGameplayScenarioTests(add, agentState) {
         '; полиция начинает прочёсывать место преступления: ' + searchOk,
       identity, search };
   });
+  await result('police-five-star-escalation', 'Эскалация полиции до пяти звёзд', async () => {
+    await act('wanted-level-scaling', {});
+    const scaling = await page.evaluate(() => window.__AH_LAST_WANTED_SCALING_QA__ || null);
+    const ok = !!scaling && scaling.level === 5 && scaling.highPursuit === true &&
+      scaling.targetCount === 12 && scaling.units === scaling.targetCount;
+    return { ok, detail: 'Уровень: ' + (scaling?.level ?? 'н/д') +
+      '; режим усиленного преследования: ' + !!scaling?.highPursuit +
+      '; патрули: ' + (scaling?.units ?? 'н/д') + '/' + (scaling?.targetCount ?? 'н/д'), scaling };
+  });
   await result('police-arrest', 'Задержание и штраф в полицейском участке', async () => {
     await act('grant', { coins:500, hp:100, armor:0 });
     await act('force-arrest', {});
