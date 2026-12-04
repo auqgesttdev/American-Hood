@@ -3869,7 +3869,7 @@ function updateCivilianTalkButton(){
     }
     for(var i=policeUnits.length-1;i>=0;i--){
       var c=policeUnits[i],dx=player.x-c.x,dy=player.y-c.y,d=Math.hypot(dx,dy)||1;
-      var seesPlayer=d<620;
+      var seesPlayer=d<((!isCoopMode&&campaignMaskOn)?380:620);
       if(seesPlayer){policeHasSight=true;wantedLastSeenX=player.x;wantedLastSeenY=player.y;}
       var tx=seesPlayer?player.x:wantedLastSeenX,ty=seesPlayer?player.y:wantedLastSeenY,tdx=tx-c.x,tdy=ty-c.y,td=Math.hypot(tdx,tdy)||1;
       var speed=(92+wantedLevel*17)*(seesPlayer?1:.72);
