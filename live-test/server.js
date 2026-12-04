@@ -649,6 +649,7 @@ async function runGameplayScenarioTests(add, agentState) {
         robbery.abort?.noReward && robbery.abort?.wantedRaised,
       detail: 'Успешное ограбление: ' + !!robbery?.completed + '; доход: ' + (robbery?.earnings || 0) + '; розыск: ' + !!robbery?.wantedRaised, robbery };
   });
+  await result('emote-system', 'Эмоции: блокировка движения и завершение по таймеру', async () => {
     await page.keyboard.press('4');
     await page.locator('#mobileEmotes').dispatchEvent('pointerdown');
     await page.locator('[data-emote="1"]').dispatchEvent('pointerdown');
