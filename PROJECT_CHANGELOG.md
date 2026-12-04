@@ -548,3 +548,8 @@
 
 - feat: add alarms to stolen parked vehicles
 - Список файлов недоступен в событии push.
+
+### 2026-12-04T14:50:08+03:00 — [021c8f0931e7](https://github.com/auqgesttdev/American-Hood/commit/021c8f0931e7993bc39dc9cd423685640213cf80)
+
+- feat: add vehicle security scanner and theft tools
+- Список файлов недоступен в событии push.
