@@ -758,3 +758,8 @@
 
 - fix: steer pursuing police toward predicted vehicle position
 - Список файлов недоступен в событии push.
+
+### 2026-12-04T16:24:18+03:00 — [be9c2158ecdb](https://github.com/auqgesttdev/American-Hood/commit/be9c2158ecdb5d7156c925b1ecb2347eb28fd115)
+
+- feat: add high-wanted police roadblocks
+- Список файлов недоступен в событии push.
