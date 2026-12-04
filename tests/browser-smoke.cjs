@@ -190,6 +190,16 @@ const artifactsDir = path.join(process.cwd(), 'test-results');
       throw new Error('Store robbery / criminal profile regression: ' + JSON.stringify(storeRobbery));
     }
 
+    await page.keyboard.press('5');
+    await page.locator('#phoneHome .phone-app').filter({ hasText: 'Криминал' }).click();
+    const criminalProfileVisible = await page.locator('#phoneProfileArea').isVisible();
+    const criminalProfileText = await page.locator('#phoneProfileStats').innerText();
+    await page.locator('#phoneClose').click();
+    if (!criminalProfileVisible || !criminalProfileText.includes('Ограбления') ||
+        !criminalProfileText.includes('Угоны транспорта') || !criminalProfileText.includes('Аресты')) {
+      throw new Error('Criminal profile phone app regression: ' + JSON.stringify({criminalProfileVisible,criminalProfileText}));
+    }
+
     const vehicleIntercept = await page.evaluate(() => {
       window.__AH_TEST_ACTION__('wanted-vehicle-intercept', {});
       return window.__AH_LAST_WANTED_VEHICLE_INTERCEPT_QA__ || null;
@@ -221,6 +231,29 @@ const artifactsDir = path.join(process.cwd(), 'test-results');
     if (!arrest || arrest.wanted !== 0 || arrest.progress !== 0 ||
         !arrest.station || Math.abs(arrest.x - arrest.station.x) > 1 || Math.abs(arrest.y - arrest.station.y) > 1) {
       throw new Error('Wanted arrest / police-station transfer regression: ' + JSON.stringify(arrest));
+    }
+
+    await page.evaluate(() => window.__AH_TEST_ACTION__('damage', { amount: 500 }));
+    await page.waitForTimeout(320);
+    const deathUi = await page.evaluate(() => ({
+      hp: window.player && window.player.hp,
+      visible: !!document.getElementById('campaignDeathOverlay') &&
+        getComputedStyle(document.getElementById('campaignDeathOverlay')).display !== 'none',
+      button: !!document.getElementById('campaignDeathRespawnBtn') &&
+        getComputedStyle(document.getElementById('campaignDeathRespawnBtn')).display !== 'none'
+    }));
+    if (deathUi.hp !== 0 || !deathUi.visible || !deathUi.button) {
+      throw new Error('Single-player death screen regression: ' + JSON.stringify(deathUi));
+    }
+    await page.locator('#campaignDeathRespawnBtn').click();
+    await page.waitForTimeout(220);
+    const respawnState = await page.evaluate(() => ({
+      hp: window.player && window.player.hp,
+      visible: !!document.getElementById('campaignDeathOverlay') &&
+        getComputedStyle(document.getElementById('campaignDeathOverlay')).display !== 'none'
+    }));
+    if (!(respawnState.hp > 0) || respawnState.visible) {
+      throw new Error('Single-player hospital respawn regression: ' + JSON.stringify(respawnState));
     }
 
     if (runtimeErrors.length) throw new Error('Uncaught browser errors:\n' + runtimeErrors.join('\n\n'));
