@@ -913,3 +913,8 @@
 
 - test: verify vehicle theft updates saved criminal profile
 - Список файлов недоступен в событии push.
+
+### 2026-12-04T17:00:34+03:00 — [222c56e870cc](https://github.com/auqgesttdev/American-Hood/commit/222c56e870ccc4f782a5af490cbd8aa9b0f70373)
+
+- feat: finalize campaign ending and record final mission completion
+- Список файлов недоступен в событии push.
