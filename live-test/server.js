@@ -389,11 +389,14 @@ async function runGameplayScenarioTests(add, agentState) {
     await act('grant', { hp: 100, armor: 0 });
     await act('teleport', { x: 7400, y: 7400 });
     await act('spawn-parked-vehicle', { x: 7420, y: 7400, type: 'car' });
+    const theftCountBefore = await page.evaluate(() => Number(JSON.parse(localStorage.getItem('americanHoodSingleCampaign') || '{}').progress?.criminalProfile?.vehicleThefts || 0));
     const vehicleButton = page.locator('#mobileVehicle');
     await page.waitForFunction(() => window.__AH_TEST_BRIDGE__ && window.__AH_TEST_BRIDGE__().screen === 'game' && window.__AH_TEST_BRIDGE__().gameInProgress && getComputedStyle(document.getElementById('mobileVehicle')).display !== 'none', { timeout: 10000 }).catch(async () => { throw new Error('Vehicle button hidden: ' + JSON.stringify(await page.evaluate(() => window.__AH_LAST_VEHICLE_QA__ || null))); });
     const tapVehicle = () => vehicleButton.dispatchEvent('pointerdown', { pointerType:'touch', pointerId:91, button:0, bubbles:true, cancelable:true });
     await tapVehicle();
     const mounted = await snap();
+    const theftCountAfter = await page.evaluate(() => Number(JSON.parse(localStorage.getItem('americanHoodSingleCampaign') || '{}').progress?.criminalProfile?.vehicleThefts || 0));
+    const theftProfileDelta = theftCountAfter - theftCountBefore;
     await page.keyboard.down('w'); await agentWait(650); await page.keyboard.up('w');
     const moving = await snap();
     await act('teleport', { x: 5450, y: 4960 });
@@ -423,12 +426,12 @@ async function runGameplayScenarioTests(add, agentState) {
     }
     const allTypesOk = otherTypes.length===2 && otherTypes.every(v=>v.mounted===v.type&&v.distance>1);
     return { ok: mounted.inventory.mounted === 'car' && stored > 0 && retrieved.inventory.mounted === 'car' &&
-        carDistance>1 && allTypesOk,
-      detail: 'Автомобиль: движение ' + Math.round(carDistance) + '; гараж: ' + stored +
+        carDistance>1 && allTypesOk && theftProfileDelta===1,
+      detail: 'Угоны в профиле: +' + theftProfileDelta + '; автомобиль: движение ' + Math.round(carDistance) + '; гараж: ' + stored +
         '; до нажатия: ' + JSON.stringify(beforeStore) + '; после: ' + JSON.stringify(afterStore) +
         '; мотоцикл: ' + otherTypes[0]?.mounted + ' (' + Math.round(otherTypes[0]?.distance||0) + ') ; велосипед: ' +
         otherTypes[1]?.mounted + ' (' + Math.round(otherTypes[1]?.distance||0) + ')',
-      mounted: mounted.inventory, moving: moving.player, garageCount: stored, garageBefore:beforeStore, garageAfter:afterStore, retrieved: retrieved.inventory, otherTypes };
+      mounted: mounted.inventory, moving: moving.player, garageCount: stored, garageBefore:beforeStore, garageAfter:afterStore, retrieved: retrieved.inventory, otherTypes, theftProfileDelta, theftCountBefore, theftCountAfter };
   });
   await result('civilian-assault-response', 'Реакция гражданского на нападение и розыск', async () => {
     await act('clear-fixtures', {});
