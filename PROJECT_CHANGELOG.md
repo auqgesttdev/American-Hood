@@ -928,3 +928,8 @@
 
 - test: validate campaign ending and 30th mission completion in live QA
 - Список файлов недоступен в событии push.
+
+### 2026-12-04T17:03:14+03:00 — [e263cfdc6ef8](https://github.com/auqgesttdev/American-Hood/commit/e263cfdc6ef879c058d963df9dd750c01ef7a140)
+
+- test: isolate final campaign ending fixture from current game mode
+- Список файлов недоступен в событии push.
