@@ -172,6 +172,15 @@ const artifactsDir = path.join(process.cwd(), 'test-results');
       throw new Error('Police roadblock placement / collision regression: ' + JSON.stringify(roadblocks));
     }
 
+    const storeRobbery = await page.evaluate(() => {
+      window.__AH_TEST_ACTION__('store-robbery', {});
+      return window.__AH_LAST_STORE_ROBBERY_QA__ || null;
+    });
+    if (!storeRobbery || !storeRobbery.started || !storeRobbery.completed || storeRobbery.robberies !== 1 ||
+        storeRobbery.earnings <= 0 || !storeRobbery.wantedRaised || !storeRobbery.storeCooldown) {
+      throw new Error('Store robbery / criminal profile regression: ' + JSON.stringify(storeRobbery));
+    }
+
     const vehicleIntercept = await page.evaluate(() => {
       window.__AH_TEST_ACTION__('wanted-vehicle-intercept', {});
       return window.__AH_LAST_WANTED_VEHICLE_INTERCEPT_QA__ || null;
