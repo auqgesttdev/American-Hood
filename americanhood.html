@@ -858,7 +858,7 @@
 (function(){
   window.addEventListener('error',function(e){try{var box=document.getElementById('runtimeErrorPanel');if(!box){box=document.createElement('div');box.id='runtimeErrorPanel';box.style.cssText='position:fixed;left:8px;right:8px;bottom:8px;z-index:99999;background:#651f1f;color:#fff;padding:12px;border:2px solid #ff8c8c;border-radius:10px;font:12px/1.4 monospace;white-space:pre-wrap;max-height:35vh;overflow:auto';document.body.appendChild(box);}box.textContent='ОШИБКА ИГРЫ: '+(e.message||'неизвестная ошибка')+'\nСтрока: '+(e.lineno||'?');}catch(_){}});
   window.addEventListener('unhandledrejection',function(e){try{var box=document.getElementById('runtimeErrorPanel');if(!box){box=document.createElement('div');box.id='runtimeErrorPanel';box.style.cssText='position:fixed;left:8px;right:8px;bottom:8px;z-index:99999;background:#651f1f;color:#fff;padding:12px;border:2px solid #ff8c8c;border-radius:10px;font:12px/1.4 monospace;white-space:pre-wrap;max-height:35vh;overflow:auto';document.body.appendChild(box);}box.textContent='ОШИБКА ЗАПРОСА: '+String(e.reason||'неизвестная ошибка');}catch(_){}});
-  var SERVER_URL = 'https://forest-robbery.onrender.com';
+  var SERVER_URL = window.__AH_LIVE_TEST_ENABLED__ === true ? window.location.origin : 'https://forest-robbery.onrender.com';
   var authToken = localStorage.getItem('forestRobberToken') || '';
   var authUser = null;
   var authMode = 'login';
