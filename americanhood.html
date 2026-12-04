@@ -3930,6 +3930,7 @@ function updateCivilianTalkButton(){
       var intercepting=seesPlayer&&wantedLevel>=3&&!!inventory.mounted;
       if(intercepting){var lead=Math.min(300,110+wantedLevel*24+(inventory.mounted==='car'?100:inventory.mounted==='bike'?55:25));tx=player.x+Math.cos(player.dir||0)*lead;ty=player.y+Math.sin(player.dir||0)*lead;c.intercepting=true;c.interceptTargetX=tx;c.interceptTargetY=ty;}
       else{c.intercepting=false;c.interceptTargetX=null;c.interceptTargetY=null;}
+      tdx=tx-c.x;tdy=ty-c.y;td=Math.hypot(tdx,tdy)||1;
       var speed=(92+wantedLevel*17)*(seesPlayer?1:.72)*(intercepting?1.18:1);
       if(td>23){var nx=c.x+tdx/td*speed*dt,ny=c.y+tdy/td*speed*dt;if(!collidesWithBuilding(nx,c.y,c.r))c.x=nx;if(!collidesWithBuilding(c.x,ny,c.r))c.y=ny;}
       if(seesPlayer&&d<closest)closest=d;
