@@ -798,3 +798,8 @@
 
 - fix: evaluate traffic roadblock behavior before cleanup
 - Список файлов недоступен в событии push.
+
+### 2026-12-04T16:37:45+03:00 — [c77b2773a00b](https://github.com/auqgesttdev/American-Hood/commit/c77b2773a00b1a6caa81548eb65d7fcef48c8cfe)
+
+- feat: add persistent criminal profile and timed store robberies
+- Список файлов недоступен в событии push.
