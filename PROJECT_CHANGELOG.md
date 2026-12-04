@@ -623,3 +623,8 @@
 
 - feat: add police crime-scene search to wanted system
 - Список файлов недоступен в событии push.
+
+### 2026-12-04T15:21:39+03:00 — [d0be53a997bd](https://github.com/auqgesttdev/American-Hood/commit/d0be53a997bdc68110acdea2ccad9199b973259d)
+
+- test: cover wanted identity memory and crime-scene search
+- Список файлов недоступен в событии push.
