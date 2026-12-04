@@ -953,3 +953,8 @@
 
 - test: verify no chests, wood or walls in single-player
 - Список файлов недоступен в событии push.
+
+### 2026-12-04T17:08:33+03:00 — [5f971aecd59e](https://github.com/auqgesttdev/American-Hood/commit/5f971aecd59e17ce97bb39866252bf44d06a86cc)
+
+- feat: add solid collision for fixed city landmarks
+- Список файлов недоступен в событии push.
