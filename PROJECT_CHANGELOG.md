@@ -578,3 +578,8 @@
 
 - test: allow CORS in browser smoke API mock
 - Список файлов недоступен в событии push.
+
+### 2026-12-04T15:01:21+03:00 — [2fc33d4caccb](https://github.com/auqgesttdev/American-Hood/commit/2fc33d4caccbe19aa233ea94992c6b7cc598b9ad)
+
+- fix: allow CORS in live tester API mock
+- Список файлов недоступен в событии push.
