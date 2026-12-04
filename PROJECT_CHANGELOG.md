@@ -878,3 +878,8 @@
 
 - test: read player health through QA bridge for death scenario
 - Список файлов недоступен в событии push.
+
+### 2026-12-04T16:57:10+03:00 — [f41a327997d8](https://github.com/auqgesttdev/American-Hood/commit/f41a327997d807284c369e0b72b49b687ada34c1)
+
+- test: cover robbery interruption and escape consequences
+- Список файлов недоступен в событии push.
