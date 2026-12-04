@@ -31,6 +31,8 @@ jobs:
       - uses: actions/checkout@v4
       - name: Test universal adapter contract
         run: node --test live-test/game-adapter.test.js
+      - name: Check Live Tester server syntax before container build
+        run: node --check live-test/server.js
       - name: Build live test container
         run: docker build -f live-test/Dockerfile -t american-hood-live-test .
       - name: Start isolated browser service
