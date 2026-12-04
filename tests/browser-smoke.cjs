@@ -186,7 +186,7 @@ const artifactsDir = path.join(process.cwd(), 'test-results');
       return window.__AH_LAST_STORE_ROBBERY_QA__ || null;
     });
     if (!storeRobbery || !storeRobbery.started || !storeRobbery.completed || storeRobbery.robberies !== 1 ||
-        storeRobbery.earnings <= 0 || !storeRobbery.wantedRaised || !storeRobbery.storeCooldown) {
+        storeRobbery.earnings <= 0 || !storeRobbery.wantedRaised || !storeRobbery.storeCooldown || !storeRobbery.witnessPanicked) {
       throw new Error('Store robbery / criminal profile regression: ' + JSON.stringify(storeRobbery));
     }
 
