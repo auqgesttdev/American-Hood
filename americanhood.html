@@ -3867,12 +3867,25 @@ function updateCivilianTalkButton(){
     if(progress>0)el.textContent='🚨 АРЕСТ · '+Math.max(0,10-progress).toFixed(1)+' сек.';
   }
   function hasWantedLineOfSight(ax,ay,bx,by){
-    var dx=bx-ax,dy=by-ay,dist=Math.hypot(dx,dy);
-    if(dist<70)return true;
-    var samples=Math.min(6,Math.max(2,Math.ceil(dist/150)));
-    for(var si=1;si<samples;si++){
-      var t=si/samples;
-      if(collidesWithBuilding(ax+dx*t,ay+dy*t,5))return false;
+    function crossesRect(x1,y1,x2,y2,r){
+      var dx=x2-x1,dy=y2-y1,t0=0,t1=1;
+      var p=[-dx,dx,-dy,dy],q=[x1-r.x,r.x+r.w-x1,y1-r.y,r.y+r.h-y1];
+      for(var i=0;i<4;i++){
+        if(Math.abs(p[i])<1e-9){if(q[i]<0)return false;}
+        else{var t=q[i]/p[i];if(p[i]<0){if(t>t1)return false;if(t>t0)t0=t;}else{if(t<t0)return false;if(t<t1)t1=t;}}
+      }
+      return t0<=t1;
+    }
+    var minX=Math.min(ax,bx),maxX=Math.max(ax,bx),minY=Math.min(ay,by),maxY=Math.max(ay,by);
+    for(var bi=0;bi<buildings.length;bi++){
+      var b=buildings[bi];
+      if(maxX<b.x||minX>b.x+b.w||maxY<b.y||minY>b.y+b.h)continue;
+      if(crossesRect(ax,ay,bx,by,{x:b.x,y:b.y,w:b.w,h:b.h}))return false;
+    }
+    for(var si=0;si<shops.length;si++){
+      var sh=shops[si],sr={x:sh.x-68,y:sh.y-34,w:136,h:82};
+      if(maxX<sr.x||minX>sr.x+sr.w||maxY<sr.y||minY>sr.y+sr.h)continue;
+      if(crossesRect(ax,ay,bx,by,sr))return false;
     }
     return true;
   }
