@@ -1003,3 +1003,8 @@
 
 - test: scan all four roadblock approach directions
 - Список файлов недоступен в событии push.
+
+### 2026-12-04T17:31:59+03:00 — [49954b734f3f](https://github.com/auqgesttdev/American-Hood/commit/49954b734f3fc3faed22eb41efe6d1f10a8459cc)
+
+- fix: validate barricade footprint against city geometry
+- Список файлов недоступен в событии push.
