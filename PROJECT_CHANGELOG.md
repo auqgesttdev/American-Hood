@@ -883,3 +883,8 @@
 
 - test: cover robbery interruption and escape consequences
 - Список файлов недоступен в событии push.
+
+### 2026-12-04T16:57:23+03:00 — [7e832f72ed80](https://github.com/auqgesttdev/American-Hood/commit/7e832f72ed80585bbe2e4b177a9c369a0772b982)
+
+- test: assert robbery abort and escape consequences
+- Список файлов недоступен в событии push.
