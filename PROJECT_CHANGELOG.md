@@ -1008,3 +1008,8 @@
 
 - fix: validate barricade footprint against city geometry
 - Список файлов недоступен в событии push.
+
+### 2026-12-04T17:33:09+03:00 — [33e86b7fd0eb](https://github.com/auqgesttdev/American-Hood/commit/33e86b7fd0eb0160d7d7e6b71af1e472b5a14e89)
+
+- test: place roadblock QA on verified open route
+- Список файлов недоступен в событии push.
