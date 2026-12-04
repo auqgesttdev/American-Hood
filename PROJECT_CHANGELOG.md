@@ -778,3 +778,8 @@
 
 - test: verify roadblocks clear when wanted level ends
 - Список файлов недоступен в событии push.
+
+### 2026-12-04T16:26:48+03:00 — [841ca127af42](https://github.com/auqgesttdev/American-Hood/commit/841ca127af425552576f0e912008b1594d61f863)
+
+- test: correct roadblock side-gap clearance probe
+- Список файлов недоступен в событии push.
