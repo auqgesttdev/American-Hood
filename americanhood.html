@@ -6077,7 +6077,7 @@ var gpsApp=document.createElement('button');gpsApp.type='button';gpsApp.classNam
         wantedLevel=1;wantedHeat=Date.now();playerOpenedFire=true;policeUnits.length=0;
         policeUnits.push({x:player.x+8,y:player.y+8,r:12,attack:0});arrestProgress=9.9;arrestCooldown=0;
         var qaCoinsBefore=save.coins;updateWantedPolice(0.2);
-        window.__AH_LAST_ARREST_QA__={wanted:wantedLevel,coinsBefore:qaCoinsBefore,coinsAfter:save.coins,x:player.x,y:player.y,hp:player.hp,progress:arrestProgress};
+        window.__AH_LAST_ARREST_QA__={wanted:wantedLevel,coinsBefore:qaCoinsBefore,coinsAfter:save.coins,x:player.x,y:player.y,station:{x:POLICE_STATION_POINT.x,y:POLICE_STATION_POINT.y},hp:player.hp,progress:arrestProgress};
       } else if (action === 'yeti-trigger-gating') {
         var gateOldAccepted=campaignMissionAccepted,gateOldX=player.x,gateOldY=player.y,gateOldMoving=player.isMoving;
         yetiStory.stage=0;yetiStory.clues=[false,false,false];yetiStory.dialog=false;yetiStory.trapSceneShown=false;closeYetiDialog();setYetiStage(0);
