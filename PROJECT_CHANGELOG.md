@@ -923,3 +923,8 @@
 
 - test: verify final single-player story ending sequence
 - Список файлов недоступен в событии push.
+
+### 2026-12-04T17:01:05+03:00 — [a3ea109da0ff](https://github.com/auqgesttdev/American-Hood/commit/a3ea109da0ffcbf577c1ea2316bab57dca67593c)
+
+- test: validate campaign ending and 30th mission completion in live QA
+- Список файлов недоступен в событии push.
