@@ -171,6 +171,14 @@ const artifactsDir = path.join(process.cwd(), 'test-results');
       throw new Error('Police arrest through building regression: ' + JSON.stringify(arrestLos));
     }
 
+    const facilities = await page.evaluate(() => {
+      window.__AH_TEST_ACTION__('facility-safe-zone', {});
+      return window.__AH_LAST_FACILITY_SAFE_ZONE_QA__ || null;
+    });
+    if (!facilities || !facilities.hospitalProtected || !facilities.stationProtected) {
+      throw new Error('Hospital / police station safe-zone regression: ' + JSON.stringify(facilities));
+    }
+
     const arrest = await page.evaluate(() => {
       window.__AH_TEST_ACTION__('force-arrest', {});
       return window.__AH_LAST_ARREST_QA__ || null;
