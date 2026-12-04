@@ -843,3 +843,8 @@
 
 - test: extend live QA for city, robbery, profile and hospital respawn
 - Список файлов недоступен в событии push.
+
+### 2026-12-04T16:51:37+03:00 — [8d5cbec7ed26](https://github.com/auqgesttdev/American-Hood/commit/8d5cbec7ed26dc3c14372268d3f7bb906346f8e4)
+
+- test: cover criminal phone app and single-player hospital respawn
+- Список файлов недоступен в событии push.
