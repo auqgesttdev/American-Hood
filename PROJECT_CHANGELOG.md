@@ -713,3 +713,8 @@
 
 - test: expose arrest destination to browser QA
 - Список файлов недоступен в событии push.
+
+### 2026-12-04T15:53:29+03:00 — [c16ad1cc4415](https://github.com/auqgesttdev/American-Hood/commit/c16ad1cc44150b4a473c2863285f63777f1386ba)
+
+- test: compare arrest transfer with live station coordinates
+- Список файлов недоступен в событии push.
