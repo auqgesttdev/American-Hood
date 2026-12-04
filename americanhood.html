@@ -5141,7 +5141,7 @@ function updateRareStreetEvents(dt){if(isCoopMode||currentScreen!=='game'||playe
       ctx.fillStyle = '#fff'; ctx.font = 'bold 44px sans-serif'; ctx.textAlign = 'center';
       ctx.fillText('Вы погибли', W/2, H/2 - 20);
       ctx.font = '22px sans-serif'; ctx.fillStyle = '#ffd700';
-      ctx.fillText('Монет: ' + save.coins, W/2, H/2 + 25);
+      ctx.fillText('Деньги: ' + formatCash(save.coins), W/2, H/2 + 25);
       ctx.textAlign = 'left';
     }
   };
