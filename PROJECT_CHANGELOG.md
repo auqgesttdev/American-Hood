@@ -833,3 +833,8 @@
 
 - fix: place city landmarks between campaign road corridors
 - Список файлов недоступен в событии push.
+
+### 2026-12-04T16:47:41+03:00 — [42a37bc5e24a](https://github.com/auqgesttdev/American-Hood/commit/42a37bc5e24a19a09f7d51b055fb733ceeaeadb9)
+
+- feat: add single-player hospital death and respawn screen
+- Список файлов недоступен в событии push.
