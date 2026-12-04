@@ -558,3 +558,8 @@
 
 - fix: allow vehicle theft after security scan
 - Список файлов недоступен в событии push.
+
+### 2026-12-04T14:54:05+03:00 — [9d6e9576842c](https://github.com/auqgesttdev/American-Hood/commit/9d6e9576842cd7a6f8d335d55c98991998f2819f)
+
+- feat: move vehicle security scan into phone app
+- Список файлов недоступен в событии push.
