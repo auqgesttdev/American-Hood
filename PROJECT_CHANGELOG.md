@@ -643,3 +643,8 @@
 
 - fix: clear suspect evidence after wanted status resets
 - Список файлов недоступен в событии push.
+
+### 2026-12-04T15:27:24+03:00 — [ffeeaaf3dcba](https://github.com/auqgesttdev/American-Hood/commit/ffeeaaf3dcba19ba2fc77366f99fde1f9b113ab5)
+
+- feat: track latest crime scene and test five-star police escalation
+- Список файлов недоступен в событии push.
