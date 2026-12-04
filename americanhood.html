@@ -1336,7 +1336,7 @@
   };
 
   var enemies = [], trees = [], bushes = [], chests = [], bullets = [];
-  var wantedLevel=0,wantedHeat=0,playerOpenedFire=false,policeUnits=[],policeSpawnTimer=0,arrestCooldown=0,arrestProgress=0,wantedCrimeX=0,wantedCrimeY=0,wantedLastSeenX=0,wantedLastSeenY=0,wantedLostSeconds=0,wantedHighPursuit=false,wantedEvidence=null,wantedSearchNotified=false;
+  var wantedLevel=0,wantedHeat=0,playerOpenedFire=false,policeUnits=[],policeSpawnTimer=0,arrestCooldown=0,arrestProgress=0,wantedCrimeX=0,wantedCrimeY=0,wantedLastSeenX=0,wantedLastSeenY=0,wantedLostSeconds=0,wantedHighPursuit=false,wantedEvidence=null,wantedSearchNotified=false;var wantedRoadblocks=[],wantedRoadblockTimer=0;
   // Не допускаем повторной выдачи награды за одну и ту же смерть NPC при повторных coop-снимках.
   var enemyDeathLocks = Object.create(null);
   var grasses = [], flowers = [], rocks = [], buildings = [];
@@ -3634,6 +3634,7 @@ function updateCivilianTalkButton(){
       var wqx=wax+wt*wvx,wqy=way+wt*wvy;
       if(Math.hypot(x-wqx,y-wqy)<=Math.max(0,Number(radius)||0)+9)return true;
     }
+    if(wantedRoadblockCollides(x,y,radius))return true;
     return false;
   }
   function inView(x, y, margin) {
@@ -3889,7 +3890,56 @@ function updateCivilianTalkButton(){
     }
     return true;
   }
+  function wantedRoadblockCollides(x,y,radius){
+    radius=Math.max(0,Number(radius)||0);
+    for(var i=0;i<wantedRoadblocks.length;i++){
+      var b=wantedRoadblocks[i],half=b.length/2+radius,thick=b.depth/2+radius;
+      if(b.axis==='vertical'){if(Math.abs(x-b.x)<half&&Math.abs(y-b.y)<thick)return true;}
+      else if(Math.abs(x-b.x)<thick&&Math.abs(y-b.y)<half)return true;
+    }
+    return false;
+  }
+  function updateWantedRoadblocks(dt){
+    for(var i=wantedRoadblocks.length-1;i>=0;i--){wantedRoadblocks[i].life-=dt;if(wantedRoadblocks[i].life<=0)wantedRoadblocks.splice(i,1);}
+    if(wantedLevel<4){wantedRoadblocks.length=0;wantedRoadblockTimer=0;return;}
+    wantedRoadblockTimer=Math.max(0,wantedRoadblockTimer-dt);
+    var cap=wantedLevel>=5?3:2;
+    if(wantedRoadblockTimer>0||wantedRoadblocks.length>=cap)return;
+    var angle=Number(player.dir)||0,vertical=Math.abs(Math.sin(angle))>=Math.abs(Math.cos(angle));
+    var axis=vertical?'vertical':'horizontal',lane=null,laneDistance=Infinity;
+    for(var ri=0;ri<TRAFFIC_ROADS.length;ri++){
+      var value=TRAFFIC_ROADS[ri],distance=Math.abs((vertical?player.x:player.y)-value);
+      if(distance<laneDistance){laneDistance=distance;lane=value;}
+    }
+    if(laneDistance>115){vertical=!vertical;axis=vertical?'vertical':'horizontal';lane=null;laneDistance=Infinity;
+      for(var rj=0;rj<TRAFFIC_ROADS.length;rj++){var alt=TRAFFIC_ROADS[rj],ad=Math.abs((vertical?player.x:player.y)-alt);if(ad<laneDistance){laneDistance=ad;lane=alt;}}
+    }
+    if(lane==null||laneDistance>115){wantedRoadblockTimer=7;return;}
+    var direction=vertical?(Math.sin(angle)>=0?1:-1):(Math.cos(angle)>=0?1:-1);
+    var offset=460+Math.min(220,wantedLevel*34),bx=vertical?lane:player.x+direction*offset,by=vertical?player.y+direction*offset:lane;
+    if(Math.hypot(bx-player.x,by-player.y)<340){wantedRoadblockTimer=5;return;}
+    if(collidesWithBuilding(bx+(vertical?-46:0),by+(vertical?0:-46),10)||
+       collidesWithBuilding(bx+(vertical?46:0),by+(vertical?0:46),10)){wantedRoadblockTimer=8;return;}
+    for(var bi=0;bi<wantedRoadblocks.length;bi++)if(Math.hypot(wantedRoadblocks[bi].x-bx,wantedRoadblocks[bi].y-by)<260){wantedRoadblockTimer=8;return;}
+    wantedRoadblocks.push({x:bx,y:by,axis:axis,length:92,depth:15,life:30,maxLife:30,hp:100});
+    wantedRoadblockTimer=wantedLevel>=5?13:18;
+  }
+  function drawWantedRoadblocks(){
+    for(var i=0;i<wantedRoadblocks.length;i++){
+      var b=wantedRoadblocks[i];if(!inView(b.x,b.y,90))continue;
+      ctx.save();ctx.translate(b.x,b.y);if(b.axis==='horizontal')ctx.rotate(Math.PI/2);
+      ctx.fillStyle='rgba(0,0,0,.4)';ctx.fillRect(-b.length/2-3,-b.depth/2+3,b.length+6,b.depth+4);
+      ctx.fillStyle='#252a2d';ctx.fillRect(-b.length/2,-b.depth/2,b.length,b.depth);
+      ctx.strokeStyle='#e7d5a0';ctx.lineWidth=2;ctx.strokeRect(-b.length/2,-b.depth/2,b.length,b.depth);
+      for(var stripe=-40;stripe<=40;stripe+=20){ctx.fillStyle='#e9bd42';ctx.beginPath();ctx.moveTo(stripe-7,-b.depth/2);ctx.lineTo(stripe+2,-b.depth/2);ctx.lineTo(stripe-6,b.depth/2);ctx.lineTo(stripe-15,b.depth/2);ctx.closePath();ctx.fill();}
+      ctx.fillStyle='#d9e7f2';ctx.fillRect(-b.length/2-5,-4,8,8);ctx.fillRect(b.length/2-3,-4,8,8);
+      var flash=Math.floor(Date.now()/240)%2===0;ctx.fillStyle=flash?'#e74b50':'#367bd1';ctx.beginPath();ctx.arc(-b.length/2+9,-11,5,0,Math.PI*2);ctx.fill();ctx.fillStyle=flash?'#367bd1':'#e74b50';ctx.beginPath();ctx.arc(b.length/2-9,-11,5,0,Math.PI*2);ctx.fill();
+      ctx.fillStyle='#f7e8bf';ctx.font='bold 8px Arial';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText('POLICE',0,0);
+      ctx.restore();
+    }
+  }
   function updateWantedPolice(dt){
+    updateWantedRoadblocks(dt);
     if(wantedLevel<=0||player.hp<=0){arrestProgress=0;updateArrestCountdownHud(0);return;}
     var now=Date.now(),closest=Infinity,policeHasSight=false;
     var targetCount=Math.min(12,wantedLevel*2+(wantedLevel===5?3:0));
@@ -4953,6 +5003,7 @@ function updateRareStreetEvents(dt){if(isCoopMode||currentScreen!=='game'||playe
           ctx.fillStyle='#b18b5d';ctx.fillRect(rx+rw*.42,ry+rh*.94,rw*.16,Math.max(4,rh*.035));
         }
     }
+    drawWantedRoadblocks();
     // Сюжетные персонажи поверх зданий: цель задания не должна скрываться под крышей.
     campaignNamedCast();
         // Транспорт на карте не спавнится: он доступен только после покупки в магазине.
@@ -6061,6 +6112,13 @@ var gpsApp=document.createElement('button');gpsApp.type='button';gpsApp.classNam
         for(var qsi=0;qsi<12;qsi++){policeSpawnTimer=0;updateWantedPolice(0.01);}
         window.__AH_LAST_WANTED_SCALING_QA__={level:wantedLevel,highPursuit:wantedHighPursuit,units:policeUnits.length,targetCount:Math.min(12,wantedLevel*2+(wantedLevel===5?3:0))};
         wantedLevel=qaOldScale.level;wantedHeat=qaOldScale.heat;wantedCrimeX=qaOldScale.crimeX;wantedCrimeY=qaOldScale.crimeY;wantedLastSeenX=qaOldScale.lastX;wantedLastSeenY=qaOldScale.lastY;wantedLostSeconds=qaOldScale.lost;wantedEvidence=qaOldScale.evidence;wantedSearchNotified=qaOldScale.notified;wantedHighPursuit=qaOldScale.high;policeUnits=qaOldScale.police;policeSpawnTimer=qaOldScale.spawn;arrestProgress=qaOldScale.progress;arrestCooldown=qaOldScale.cooldown;playerOpenedFire=qaOldScale.opened;player.hp=qaOldScale.hp;campaignMaskCrimeActive=qaOldScale.maskCrime;updateArrestCountdownHud(arrestProgress);
+      } else if (action === 'wanted-roadblocks') {
+        var qaOldBlocks={x:player.x,y:player.y,dir:player.dir,level:wantedLevel,blocks:wantedRoadblocks,timer:wantedRoadblockTimer};
+        player.x=3600;player.y=5000;player.dir=Math.PI/2;wantedLevel=4;wantedRoadblocks=[];wantedRoadblockTimer=0;
+        updateWantedRoadblocks(.016);
+        var qaBlock=wantedRoadblocks[0]||null;
+        window.__AH_LAST_WANTED_ROADBLOCK_QA__={spawned:!!qaBlock,count:wantedRoadblocks.length,axis:qaBlock?qaBlock.axis:null,ahead:!!qaBlock&&qaBlock.y>player.y+300,collision:!!qaBlock&&wantedRoadblockCollides(qaBlock.x,qaBlock.y,player.r),sideGap:!!qaBlock&&!wantedRoadblockCollides(qaBlock.x+(qaBlock.axis==='vertical'?58:0),qaBlock.y+(qaBlock.axis==='horizontal'?58:0),player.r),life:qaBlock?qaBlock.life:0};
+        wantedRoadblocks=qaOldBlocks.blocks;wantedRoadblockTimer=qaOldBlocks.timer;player.x=qaOldBlocks.x;player.y=qaOldBlocks.y;player.dir=qaOldBlocks.dir;wantedLevel=qaOldBlocks.level;
       } else if (action === 'wanted-vehicle-intercept') {
         var qaOldIntercept={x:player.x,y:player.y,dir:player.dir,speed:player.speed,mounted:inventory.mounted,model:inventory.mountedModelId,level:wantedLevel,heat:wantedHeat,crimeX:wantedCrimeX,crimeY:wantedCrimeY,lastX:wantedLastSeenX,lastY:wantedLastSeenY,lost:wantedLostSeconds,evidence:wantedEvidence,notified:wantedSearchNotified,high:wantedHighPursuit,police:policeUnits,spawn:policeSpawnTimer,progress:arrestProgress,cooldown:arrestCooldown,opened:playerOpenedFire,mask:campaignMaskOn};
         var qaInterceptPos=null;
