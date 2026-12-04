@@ -3956,12 +3956,16 @@ function updateCivilianTalkButton(){
       if(d<laneDistance)laneDistance=d;
     }
     if(laneDistance>12)return false;
-    var half=(Number(length)||92)/2;
-    // Проверяем только физические концы барьера: центральная часть проходит над дорожным полотном.
-    if(axis==='vertical'){
-      if(collidesWithBuilding(x-half,y,10)||collidesWithBuilding(x+half,y,10))return false;
-    }else{
-      if(collidesWithBuilding(x,y-half,10)||collidesWithBuilding(x,y+half,10))return false;
+    var half=(Number(length)||92)/2,rect=axis==='vertical'?{x:x-half,y:y-8,w:half*2,h:16}:{x:x-8,y:y-half,w:16,h:half*2};
+    // Проверяем геометрию самого заграждения, не вызывая коллизию с уже установленным заграждением.
+    if(isInLake(x,y,10))return false;
+    for(var bi=0;bi<buildings.length;bi++){
+      var b=buildings[bi];
+      if(rect.x< b.x+b.w&&rect.x+rect.w>b.x&&rect.y<b.y+b.h&&rect.y+rect.h>b.y)return false;
+    }
+    for(var si=0;si<shops.length;si++){
+      var sh=shops[si],sr={x:sh.x-68,y:sh.y-34,w:136,h:82};
+      if(rect.x<sr.x+sr.w&&rect.x+rect.w>sr.x&&rect.y<sr.y+sr.h&&rect.y+rect.h>sr.y)return false;
     }
     return true;
   }
