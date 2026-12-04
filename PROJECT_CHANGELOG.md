@@ -838,3 +838,8 @@
 
 - feat: add single-player hospital death and respawn screen
 - Список файлов недоступен в событии push.
+
+### 2026-12-04T16:49:55+03:00 — [c4aefaae3ab7](https://github.com/auqgesttdev/American-Hood/commit/c4aefaae3ab7ba484d65cb65445709c66a1e4ec5)
+
+- test: extend live QA for city, robbery, profile and hospital respawn
+- Список файлов недоступен в событии push.
