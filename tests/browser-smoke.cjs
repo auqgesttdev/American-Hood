@@ -114,6 +114,22 @@ const artifactsDir = path.join(process.cwd(), 'test-results');
     if (!diagnosticsText.includes('FPS')) throw new Error('Diagnostics panel did not show FPS.');
     if (!diagnosticsText.includes('Транспорт')) throw new Error('Diagnostics panel did not show traffic counters.');
 
+    const wantedEvidence = await page.evaluate(() => {
+      window.__AH_TEST_ACTION__('wanted-identity', {});
+      return window.__AH_LAST_WANTED_IDENTITY_QA__ || null;
+    });
+    if (!wantedEvidence || !wantedEvidence.clothesInitiallyMatch || !wantedEvidence.changedClothesDetected ||
+        !wantedEvidence.clothesRestoredMatch || !wantedEvidence.vehicleInitiallyMatch || !wantedEvidence.changedVehicleDetected) {
+      throw new Error('Wanted identity memory regression: ' + JSON.stringify(wantedEvidence));
+    }
+    const crimeSceneSearch = await page.evaluate(() => {
+      window.__AH_TEST_ACTION__('wanted-search', {});
+      return window.__AH_LAST_WANTED_SEARCH_QA__ || null;
+    });
+    if (!crimeSceneSearch || !crimeSceneSearch.searching || crimeSceneSearch.searchingUnits < 1) {
+      throw new Error('Police crime-scene search regression: ' + JSON.stringify(crimeSceneSearch));
+    }
+
     if (runtimeErrors.length) throw new Error('Uncaught browser errors:\n' + runtimeErrors.join('\n\n'));
     if (failedRequests.length) throw new Error('Failed local requests:\n' + failedRequests.join('\n'));
 
