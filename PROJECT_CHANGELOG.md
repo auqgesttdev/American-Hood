@@ -853,3 +853,8 @@
 
 - test: cover roadblocks and police vehicle interception in live QA
 - Список файлов недоступен в событии push.
+
+### 2026-12-04T16:54:00+03:00 — [300f6c33db8b](https://github.com/auqgesttdev/American-Hood/commit/300f6c33db8b6e150da60955def422e3477027dc)
+
+- test: exercise hospital respawn outside protected facility zones
+- Список файлов недоступен в событии push.
