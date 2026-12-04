@@ -168,7 +168,7 @@ const artifactsDir = path.join(process.cwd(), 'test-results');
       return window.__AH_LAST_WANTED_ROADBLOCK_QA__ || null;
     });
     if (!roadblocks || !roadblocks.spawned || roadblocks.count < 1 || roadblocks.axis !== 'vertical' ||
-        !roadblocks.ahead || !roadblocks.collision || !roadblocks.sideGap || !roadblocks.clearedOnWantedEnd) {
+        !roadblocks.ahead || !roadblocks.collision || !roadblocks.sideGap || !roadblocks.trafficStops || !roadblocks.trafficOffLanePasses || !roadblocks.clearedOnWantedEnd) {
       throw new Error('Police roadblock placement / collision regression: ' + JSON.stringify(roadblocks));
     }
 
