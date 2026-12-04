@@ -973,3 +973,8 @@
 
 - test: probe collision center for offset airfield hangar
 - Список файлов недоступен в событии push.
+
+### 2026-12-04T17:20:16+03:00 — [3e2e6d53295b](https://github.com/auqgesttdev/American-Hood/commit/3e2e6d53295b3bbbbe51efb13f0a2c47e6924c58)
+
+- fix: restore live tester server and add five-system campaign QA
+- Список файлов недоступен в событии push.
