@@ -783,3 +783,8 @@
 
 - test: correct roadblock side-gap clearance probe
 - Список файлов недоступен в событии push.
+
+### 2026-12-04T16:30:49+03:00 — [733a07fe2941](https://github.com/auqgesttdev/American-Hood/commit/733a07fe2941567095debabf2a4f82ddcc181fd9)
+
+- feat: make city traffic stop at police roadblocks
+- Список файлов недоступен в событии push.
