@@ -593,3 +593,8 @@
 
 - test: enable isolated game bridge in browser smoke
 - Список файлов недоступен в событии push.
+
+### 2026-12-04T15:04:42+03:00 — [18f6988dc497](https://github.com/auqgesttdev/American-Hood/commit/18f6988dc497317b57c360cdbd855077d4daac3d)
+
+- fix: restore missing render guard for county farm road
+- Список файлов недоступен в событии push.
