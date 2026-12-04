@@ -683,3 +683,8 @@
 
 - Test rural connector continuity and map clearance
 - Список файлов недоступен в событии push.
+
+### 2026-12-04T15:38:55+03:00 — [58ef7d7bf165](https://github.com/auqgesttdev/American-Hood/commit/58ef7d7bf165ec67f06e4fd76183dc3b7c85e6fc)
+
+- Keep rural connector visible along full route
+- Список файлов недоступен в событии push.
