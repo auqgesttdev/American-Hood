@@ -647,7 +647,8 @@ async function runGameplayScenarioTests(add, agentState) {
         robbery.earnings > 0 && robbery.wantedRaised && robbery.storeCooldown && robbery.witnessPanicked &&
         robbery.persistedProfile && robbery.abort?.started && robbery.abort?.cancelled &&
         robbery.abort?.noReward && robbery.abort?.wantedRaised,
-      detail: 'Успешное ограбление: ' + !!robbery?.completed + '; доход: 
+      detail: 'Успешное ограбление: ' + !!robbery?.completed + '; доход: ' + (robbery?.earnings || 0) + '; розыск: ' + !!robbery?.wantedRaised, robbery };
+  });
     await page.keyboard.press('4');
     await page.locator('#mobileEmotes').dispatchEvent('pointerdown');
     await page.locator('[data-emote="1"]').dispatchEvent('pointerdown');
