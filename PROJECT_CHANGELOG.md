@@ -733,3 +733,8 @@
 
 - test: assert masked crimes do not reveal identity
 - Список файлов недоступен в событии push.
+
+### 2026-12-04T15:57:40+03:00 — [569e8f434a58](https://github.com/auqgesttdev/American-Hood/commit/569e8f434a5850cf5eea0f32fe6bb9f9433c63c8)
+
+- test: verify combined clothing and vehicle evasion
+- Список файлов недоступен в событии push.
