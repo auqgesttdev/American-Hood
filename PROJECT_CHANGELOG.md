@@ -933,3 +933,8 @@
 
 - test: isolate final campaign ending fixture from current game mode
 - Список файлов недоступен в событии push.
+
+### 2026-12-04T17:05:28+03:00 — [e098f0282db9](https://github.com/auqgesttdev/American-Hood/commit/e098f0282db9fb3fe2c478e756cd1cd6e98c3666)
+
+- test: trigger campaign finale through real interaction handler
+- Список файлов недоступен в событии push.
