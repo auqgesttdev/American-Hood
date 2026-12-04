@@ -993,3 +993,8 @@
 
 - fix: validate police roadblocks on clear city routes
 - Список файлов недоступен в событии push.
+
+### 2026-12-04T17:30:22+03:00 — [c53db130992b](https://github.com/auqgesttdev/American-Hood/commit/c53db130992b9534510538e24c4b24da9339e2f4)
+
+- fix: find clear road segments for police barricades
+- Список файлов недоступен в событии push.
