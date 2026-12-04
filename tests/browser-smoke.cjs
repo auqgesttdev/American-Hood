@@ -65,8 +65,18 @@ const artifactsDir = path.join(process.cwd(), 'test-results');
     } else if (url.pathname.endsWith('/api/single-campaign') && request.method() === 'PUT') {
       payload = { ok: true };
     }
+    const corsHeaders = {
+      'Access-Control-Allow-Origin': '*',
+      'Access-Control-Allow-Headers': 'Authorization, Content-Type',
+      'Access-Control-Allow-Methods': 'GET, POST, PUT, OPTIONS'
+    };
+    if (request.method() === 'OPTIONS') {
+      await route.fulfill({ status: 204, headers: corsHeaders });
+      return;
+    }
     await route.fulfill({
       status: 200,
+      headers: corsHeaders,
       contentType: 'application/json',
       body: JSON.stringify(payload)
     });
