@@ -893,3 +893,8 @@
 
 - test: assert robbery abort and escape consequences in live QA
 - Список файлов недоступен в событии push.
+
+### 2026-12-04T16:57:54+03:00 — [100815a9627d](https://github.com/auqgesttdev/American-Hood/commit/100815a9627d589f697090f678421ee3671c93dc)
+
+- test: read post-respawn health through QA bridge
+- Список файлов недоступен в событии push.
