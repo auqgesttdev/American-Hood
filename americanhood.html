@@ -2962,6 +2962,8 @@
         cityLitter=cityLitter.filter(function(o){return Math.hypot(o.x-lm.x,o.y-lm.y)>radius;});
         cityStreetProps=cityStreetProps.filter(function(o){return Math.hypot(o.x-lm.x,o.y-lm.y)>radius;});
       });
+      var landmarkCollisionSpecs={school:[-142,-92,284,184],cinema:[-132,-78,264,156],fire:[-126,-82,252,164],mall:[-190,-110,380,220],industrial:[-172,-92,344,184],terminal:[-170,-90,340,180],airfield:[-125,-145,250,65],port:[-195,-120,390,216],apartments:[-190,-115,380,230]};
+      cityLandmarks.forEach(function(lm){var spec=landmarkCollisionSpecs[lm.type];if(spec)buildings.push({x:lm.x+spec[0],y:lm.y+spec[1],w:spec[2],h:spec[3],isLandmarkCollision:true,name:lm.name,searchSpots:[]});});
     }
     // Освобождаем трассу, сельскую ветку и площадку фермы от случайных объектов.
      if(!isCoopMode){function clearCountyClutter(o){return !((Math.abs(o.x-13200)<105&&o.y>2450&&o.y<8450)||(o.x>12020&&o.x<13270&&o.y>8320&&o.y<9120)||(o.x>11580&&o.x<12280&&o.y>8950&&o.y<9700)||(o.x>11880&&o.x<12360&&o.y>8980&&o.y<10330));}trees=trees.filter(clearCountyClutter);bushes=bushes.filter(clearCountyClutter);rocks=rocks.filter(clearCountyClutter);cityLitter=cityLitter.filter(clearCountyClutter);}
@@ -3643,6 +3645,7 @@ function updateCivilianTalkButton(){
     if(isInLake(x,y,radius||0))return true;
     for (var i = 0; i < buildings.length; i++) {
       var b = buildings[i];
+      if(b.isLandmarkCollision){var landmarkPad=Math.max(0,Number(radius)||0);if(x+landmarkPad>b.x&&x-landmarkPad<b.x+b.w&&y+landmarkPad>b.y&&y-landmarkPad<b.y+b.h)return true;continue;}
       // Дом имеет проходимый интерьер и дверной проём по центру нижней стены.
       function nearSegment(ax,ay,bx,by){var vx=bx-ax,vy=by-ay,t=((x-ax)*vx+(y-ay)*vy)/(vx*vx+vy*vy||1);t=Math.max(0,Math.min(1,t));var qx=ax+t*vx,qy=ay+t*vy;return Math.hypot(x-qx,y-qy)<radius;}
       var doorL=b.x+b.w/2-22,doorR=b.x+b.w/2+22,by=b.y+b.h;
@@ -4862,6 +4865,7 @@ function updateRareStreetEvents(dt){if(isCoopMode||currentScreen!=='game'||playe
     for(var si=0;si<shops.length;si++){var sh=shops[si];if(!inView(sh.x,sh.y,90))continue;ctx.save();ctx.translate(sh.x,sh.y);var shopPal=sh.id==='gun'?['#293744','#5c7180','#d3a85e']:sh.id==='pharmacy'?['#d7e3df','#8daea5','#4b9b87']:sh.id==='supply'?['#65513d','#94734d','#d5a45b']:['#584638','#96704b','#d3ad69'];drawObjectShadow(0,38,78,18,.28);ctx.fillStyle='#24282b';ctx.fillRect(-68,-34,136,82);ctx.fillStyle=shopPal[0];ctx.fillRect(-64,-30,128,74);ctx.fillStyle=shopPal[1];ctx.fillRect(-68,-39,136,12);ctx.fillStyle='#1b252b';ctx.fillRect(-55,-20,42,29);ctx.fillRect(13,-20,42,29);ctx.fillStyle=sh.id==='pharmacy'?'#b9e2d5':'#9bc7ce';ctx.fillRect(-51,-16,34,21);ctx.fillRect(17,-16,34,21);ctx.strokeStyle='#dce8df';ctx.lineWidth=2;ctx.strokeRect(-55,-20,42,29);ctx.strokeRect(13,-20,42,29);ctx.fillStyle='#c69a62';ctx.fillRect(-10,-8,20,42);ctx.fillStyle='#33271e';ctx.fillRect(-7,-5,14,39);ctx.fillStyle=shopPal[2];ctx.fillRect(-68,-51,136,13);ctx.strokeStyle='#272a2a';ctx.lineWidth=3;ctx.strokeRect(-68,-51,136,13);ctx.fillStyle='#fff4d2';ctx.font='bold 10px Arial';ctx.textAlign='center';ctx.fillText(sh.id==='gun'?'AMMU-NATION':sh.id==='pharmacy'?'PHARMACY':sh.id==='supply'?'SUPPLIES':String(sh.name||'STORE').toUpperCase(),0,-41);ctx.fillStyle='#dce9e8';ctx.font='bold 13px sans-serif';ctx.fillText(sh.icon||'🏪',0,-65);ctx.fillStyle='#4b4033';ctx.fillRect(-73,48,146,5);ctx.restore();}
     var streamBuildings=worldStreamVisible('buildings');for (var i = 0; i < streamBuildings.length; i++) {
       var b = streamBuildings[i];
+      if(b.isLandmarkCollision)continue;
       if (b.x + b.w < camera.x - 20 || b.x > camera.x + W + 20) continue;
       if (b.y + b.h < camera.y - 20 || b.y > camera.y + H + 20) continue;
       drawObjectShadow(b.x+b.w/2+7,b.y+b.h*.78+8,b.w*.68,Math.max(10,b.h*.24),.32);
@@ -6182,9 +6186,9 @@ var gpsApp=document.createElement('button');gpsApp.type='button';gpsApp.classNam
         var fixedLandmarks=cityLandmarks.filter(function(lm){return fixedLandmarkNames.indexOf(lm.name)>=0;});
         var uniqueNames=Object.create(null);cityLandmarks.forEach(function(lm){uniqueNames[lm.name]=true;});
         var landmarkBounds=cityLandmarks.every(function(lm){return lm.x>=0&&lm.y>=0&&lm.x<=WORLD_W&&lm.y<=WORLD_H;});
-        var landmarkClearance=fixedLandmarks.every(function(lm){return buildings.every(function(b){return Math.hypot(b.x+b.w/2-lm.x,b.y+b.h/2-lm.y)>130;});});
+        var landmarkClearance=fixedLandmarks.every(function(lm){return buildings.every(function(b){return b.isLandmarkCollision||Math.hypot(b.x+b.w/2-lm.x,b.y+b.h/2-lm.y)>130;});});var landmarkCollisionCount=fixedLandmarks.filter(function(lm){return buildings.some(function(b){return b.isLandmarkCollision&&b.name===lm.name;});}).length;var landmarkCollisionBlocked=fixedLandmarks.filter(function(lm){return lm.type!=='plaza';}).every(function(lm){return buildings.some(function(b){return b.isLandmarkCollision&&b.name===lm.name&&collidesWithBuilding(lm.x,lm.y,8);});});
         var landmarkRoads=fixedLandmarks.every(function(lm){return TRAFFIC_ROADS.every(function(v){return Math.abs(lm.x-v)>125&&Math.abs(lm.y-v)>125&&[v+720,v+1460].every(function(r){return Math.abs(lm.x-r)>125&&Math.abs(lm.y-r)>125;});});});
-        window.__AH_LAST_CITY_MAP_QA__={count:cityLandmarks.length,fixedCount:fixedLandmarks.length,unique:Object.keys(uniqueNames).length===cityLandmarks.length,inBounds:landmarkBounds,buildingClearance:landmarkClearance,roadClearance:landmarkRoads,legacySurvivalDisabled:chests.length===0&&playerWalls.length===0&&inventory.wood===0};
+        window.__AH_LAST_CITY_MAP_QA__={count:cityLandmarks.length,fixedCount:fixedLandmarks.length,unique:Object.keys(uniqueNames).length===cityLandmarks.length,inBounds:landmarkBounds,buildingClearance:landmarkClearance,roadClearance:landmarkRoads,collisionCount:landmarkCollisionCount,collisionBlocked:landmarkCollisionBlocked,legacySurvivalDisabled:chests.length===0&&playerWalls.length===0&&inventory.wood===0};
       } else if (action === 'store-robbery') {
         var qaCrimeOld={x:player.x,y:player.y,coins:save.coins,wanted:wantedLevel,heat:wantedHeat,crimeX:wantedCrimeX,crimeY:wantedCrimeY,lastX:wantedLastSeenX,lastY:wantedLastSeenY,lost:wantedLostSeconds,evidence:wantedEvidence,notified:wantedSearchNotified,high:wantedHighPursuit,police:policeUnits,spawn:policeSpawnTimer,opened:playerOpenedFire,profile:JSON.parse(JSON.stringify(campaignCriminalProfile)),robbery:campaignRobbery,cooldown:campaignCrimeCooldown,activeShop:activeFieldShop,civilians:civilianNPCs};
         var qaShop=shops.find(function(v){return v.id==='market';});if(!qaShop)throw new Error('No campaign shop for robbery QA');
