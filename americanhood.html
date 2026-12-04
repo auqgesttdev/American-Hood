@@ -3947,6 +3947,22 @@ function updateCivilianTalkButton(){
     }
     return false;
   }
+  function wantedRoadblockInForest(x,y){return x>8200&&y<2350;}
+  function wantedRoadblockRoadClear(x,y,axis,length){
+    if(!Number.isFinite(x)||!Number.isFinite(y)||x<80||y<80||x>WORLD_W-80||y>WORLD_H-80||wantedRoadblockInForest(x,y))return false;
+    var laneDistance=Infinity;
+    for(var ri=0;ri<TRAFFIC_ROADS.length;ri++){
+      var d=Math.abs((axis==='vertical'?x:y)-TRAFFIC_ROADS[ri]);
+      if(d<laneDistance)laneDistance=d;
+    }
+    if(laneDistance>12)return false;
+    var half=(Number(length)||92)/2;
+    for(var offset=-half;offset<=half;offset+=23){
+      var px=axis==='vertical'?x+offset:x,py=axis==='vertical'?y:y+offset;
+      if(collidesWithBuilding(px,py,8))return false;
+    }
+    return true;
+  }
   function updateWantedRoadblocks(dt){
     for(var i=wantedRoadblocks.length-1;i>=0;i--){wantedRoadblocks[i].life-=dt;if(wantedRoadblocks[i].life<=0)wantedRoadblocks.splice(i,1);}
     if(wantedLevel<4){wantedRoadblocks.length=0;wantedRoadblockTimer=0;return;}
@@ -3959,18 +3975,27 @@ function updateCivilianTalkButton(){
       var value=TRAFFIC_ROADS[ri],distance=Math.abs((vertical?player.x:player.y)-value);
       if(distance<laneDistance){laneDistance=distance;lane=value;}
     }
-    if(laneDistance>115){vertical=!vertical;axis=vertical?'vertical':'horizontal';lane=null;laneDistance=Infinity;
-      for(var rj=0;rj<TRAFFIC_ROADS.length;rj++){var alt=TRAFFIC_ROADS[rj],ad=Math.abs((vertical?player.x:player.y)-alt);if(ad<laneDistance){laneDistance=ad;lane=alt;}}
-    }
+    // Не переносим блокпост на перпендикулярную улицу: он должен стоять на реальном маршруте игрока.
     if(lane==null||laneDistance>115){wantedRoadblockTimer=7;return;}
     var direction=vertical?(Math.sin(angle)>=0?1:-1):(Math.cos(angle)>=0?1:-1);
-    var offset=460+Math.min(220,wantedLevel*34),bx=vertical?lane:player.x+direction*offset,by=vertical?player.y+direction*offset:lane;
-    if(Math.hypot(bx-player.x,by-player.y)<340){wantedRoadblockTimer=5;return;}
-    if(collidesWithBuilding(bx+(vertical?-46:0),by+(vertical?0:-46),10)||
-       collidesWithBuilding(bx+(vertical?46:0),by+(vertical?0:46),10)){wantedRoadblockTimer=8;return;}
-    for(var bi=0;bi<wantedRoadblocks.length;bi++)if(Math.hypot(wantedRoadblocks[bi].x-bx,wantedRoadblocks[bi].y-by)<260){wantedRoadblockTimer=8;return;}
-    wantedRoadblocks.push({x:bx,y:by,axis:axis,length:92,depth:15,life:30,maxLife:30,hp:100});
-    wantedRoadblockTimer=wantedLevel>=5?13:18;
+    var baseOffset=460+Math.min(220,wantedLevel*34),offset=baseOffset+wantedRoadblocks.length*360;
+    var placed=false;
+    // Ищем свободный отрезок дальше по тому же маршруту, обходя здания и уже поставленные заграждения.
+    for(var attempt=0;attempt<4&&!placed;attempt++){
+      var candidateOffset=offset+attempt*150;
+      var bx=vertical?lane:player.x+direction*candidateOffset;
+      var by=vertical?player.y+direction*candidateOffset:lane;
+      if(Math.hypot(bx-player.x,by-player.y)<340||Math.hypot(bx-player.x,by-player.y)>1900)continue;
+      if(wantedRoadblockInForest(bx,by)||!wantedRoadblockRoadClear(bx,by,axis,92))continue;
+      var tooClose=false;
+      for(var bi=0;bi<wantedRoadblocks.length;bi++){
+        if(Math.hypot(wantedRoadblocks[bi].x-bx,wantedRoadblocks[bi].y-by)<260){tooClose=true;break;}
+      }
+      if(tooClose)continue;
+      wantedRoadblocks.push({x:bx,y:by,axis:axis,length:92,depth:15,life:30,maxLife:30,hp:100});
+      placed=true;
+    }
+    wantedRoadblockTimer=placed?(wantedLevel>=5?13:18):8;
   }
   function drawWantedRoadblocks(){
     for(var i=0;i<wantedRoadblocks.length;i++){
@@ -6199,10 +6224,34 @@ var gpsApp=document.createElement('button');gpsApp.type='button';gpsApp.classNam
         player.x=qaCrimeOld.x;player.y=qaCrimeOld.y;save.coins=qaCrimeOld.coins;wantedLevel=qaCrimeOld.wanted;wantedHeat=qaCrimeOld.heat;wantedCrimeX=qaCrimeOld.crimeX;wantedCrimeY=qaCrimeOld.crimeY;wantedLastSeenX=qaCrimeOld.lastX;wantedLastSeenY=qaCrimeOld.lastY;wantedLostSeconds=qaCrimeOld.lost;wantedEvidence=qaCrimeOld.evidence;wantedSearchNotified=qaCrimeOld.notified;wantedHighPursuit=qaCrimeOld.high;policeUnits=qaCrimeOld.police;policeSpawnTimer=qaCrimeOld.spawn;playerOpenedFire=qaCrimeOld.opened;campaignCriminalProfile=qaCrimeOld.profile;civilianNPCs=qaCrimeOld.civilians;campaignRobbery=qaCrimeOld.robbery;campaignCrimeCooldown=qaCrimeOld.cooldown;activeFieldShop=qaCrimeOld.activeShop;var qaRobberyHud=document.getElementById('campaignRobberyHud');if(qaRobberyHud)qaRobberyHud.style.display='none';writeSave();
       } else if (action === 'wanted-roadblocks') {
         var qaOldBlocks={x:player.x,y:player.y,dir:player.dir,level:wantedLevel,blocks:wantedRoadblocks,timer:wantedRoadblockTimer};
-        player.x=3600;player.y=5000;player.dir=Math.PI/2;wantedLevel=4;wantedRoadblocks=[];wantedRoadblockTimer=0;
+        function qaRoadblockDirection(x,y,dir,expectedAxis){
+          player.x=x;player.y=y;player.dir=dir;wantedLevel=4;wantedRoadblocks=[];wantedRoadblockTimer=0;
+          updateWantedRoadblocks(.016);
+          var b=wantedRoadblocks[0]||null,forward=b?(expectedAxis==='vertical'?(b.y-y)*(Math.sin(dir)>=0?1:-1):(b.x-x)*(Math.cos(dir)>=0?1:-1)):0;
+          return {spawned:!!b,axis:b?b.axis:null,ahead:forward>340,roadClear:!!b&&wantedRoadblockRoadClear(b.x,b.y,b.axis,b.length),forest:!!b&&wantedRoadblockInForest(b.x,b.y)};
+        }
+        var qaDirections=[
+          qaRoadblockDirection(3900,3900,Math.PI/2,'vertical'),
+          qaRoadblockDirection(3900,6100,-Math.PI/2,'vertical'),
+          qaRoadblockDirection(3900,6100,0,'horizontal'),
+          qaRoadblockDirection(6100,3900,Math.PI,'horizontal')
+        ];
+        player.x=3900;player.y=5000;player.dir=Math.PI/2;wantedLevel=4;wantedRoadblocks=[];wantedRoadblockTimer=0;
         updateWantedRoadblocks(.016);
-        var qaBlock=wantedRoadblocks[0]||null;
-        var qaBlockCount=wantedRoadblocks.length,qaCenterBlocked=!!qaBlock&&wantedRoadblockCollides(qaBlock.x,qaBlock.y,player.r),qaSideOpen=!!qaBlock&&!wantedRoadblockCollides(qaBlock.x+(qaBlock.axis==='vertical'?70:0),qaBlock.y+(qaBlock.axis==='horizontal'?70:0),player.r),qaTrafficStops=!!qaBlock&&trafficBlockedByWantedRoadblock({axis:'v',x:qaBlock.x+27,y:qaBlock.y-100},1),qaTrafficOffLane=!!qaBlock&&!trafficBlockedByWantedRoadblock({axis:'v',x:qaBlock.x+80,y:qaBlock.y-100},1);wantedLevel=0;updateWantedRoadblocks(.016);window.__AH_LAST_WANTED_ROADBLOCK_QA__={spawned:!!qaBlock,count:qaBlockCount,axis:qaBlock?qaBlock.axis:null,ahead:!!qaBlock&&qaBlock.y>player.y+300,collision:qaCenterBlocked,sideGap:qaSideOpen,trafficStops:qaTrafficStops,trafficOffLanePasses:qaTrafficOffLane,clearedOnWantedEnd:wantedRoadblocks.length===0,life:qaBlock?qaBlock.life:0};
+        var qaBlock=wantedRoadblocks[0]||null,qaBlockCount=wantedRoadblocks.length;
+        var qaCenterBlocked=!!qaBlock&&wantedRoadblockCollides(qaBlock.x,qaBlock.y,player.r);
+        var qaSideOpen=!!qaBlock&&!wantedRoadblockCollides(qaBlock.x+(qaBlock.axis==='vertical'?70:0),qaBlock.y+(qaBlock.axis==='horizontal'?70:0),player.r);
+        var qaTrafficStops=!!qaBlock&&trafficBlockedByWantedRoadblock({axis:'v',x:qaBlock.x+27,y:qaBlock.y-100},1);
+        var qaTrafficOffLane=!!qaBlock&&!trafficBlockedByWantedRoadblock({axis:'v',x:qaBlock.x+80,y:qaBlock.y-100},1);
+        updateWantedRoadblocks(.016);
+        var qaCooldownRespected=wantedRoadblocks.length===qaBlockCount;
+        wantedRoadblocks=[];wantedRoadblockTimer=0;
+        for(var q5=0;q5<4;q5++){wantedLevel=5;updateWantedRoadblocks(.016);wantedRoadblockTimer=0;}
+        var qaFiveStarCount=wantedRoadblocks.length,qaFiveStarSpaced=wantedRoadblocks.length===3&&Math.hypot(wantedRoadblocks[0].x-wantedRoadblocks[1].x,wantedRoadblocks[0].y-wantedRoadblocks[1].y)>=260&&Math.hypot(wantedRoadblocks[1].x-wantedRoadblocks[2].x,wantedRoadblocks[1].y-wantedRoadblocks[2].y)>=260;
+        wantedRoadblocks=[];wantedRoadblockTimer=0;player.x=9000;player.y=1500;player.dir=Math.PI/2;wantedLevel=5;updateWantedRoadblocks(.016);
+        var qaForestRejected=wantedRoadblocks.length===0;
+        wantedLevel=0;updateWantedRoadblocks(.016);
+        window.__AH_LAST_WANTED_ROADBLOCK_QA__={spawned:!!qaBlock,count:qaBlockCount,axis:qaBlock?qaBlock.axis:null,ahead:!!qaBlock&&qaBlock.y>5000+340,collision:qaCenterBlocked,sideGap:qaSideOpen,trafficStops:qaTrafficStops,trafficOffLanePasses:qaTrafficOffLane,clearedOnWantedEnd:wantedRoadblocks.length===0,life:qaBlock?qaBlock.life:0,roadClear:!!qaBlock&&wantedRoadblockRoadClear(qaBlock.x,qaBlock.y,qaBlock.axis,qaBlock.length),directions:qaDirections,cooldownRespected:qaCooldownRespected,fiveStarCount:qaFiveStarCount,fiveStarSpaced:qaFiveStarSpaced,forestRejected:qaForestRejected};
         wantedRoadblocks=qaOldBlocks.blocks;wantedRoadblockTimer=qaOldBlocks.timer;player.x=qaOldBlocks.x;player.y=qaOldBlocks.y;player.dir=qaOldBlocks.dir;wantedLevel=qaOldBlocks.level;
       } else if (action === 'wanted-vehicle-intercept') {
         var qaOldIntercept={x:player.x,y:player.y,dir:player.dir,speed:player.speed,mounted:inventory.mounted,model:inventory.mountedModelId,level:wantedLevel,heat:wantedHeat,crimeX:wantedCrimeX,crimeY:wantedCrimeY,lastX:wantedLastSeenX,lastY:wantedLastSeenY,lost:wantedLostSeconds,evidence:wantedEvidence,notified:wantedSearchNotified,high:wantedHighPursuit,police:policeUnits,spawn:policeSpawnTimer,progress:arrestProgress,cooldown:arrestCooldown,opened:playerOpenedFire,mask:campaignMaskOn};
