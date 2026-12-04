@@ -35,6 +35,7 @@ const artifactsDir = path.join(process.cwd(), 'test-results');
   });
 
   await page.addInitScript(() => {
+    window.__AH_LIVE_TEST_ENABLED__ = true;
     localStorage.setItem('forestRobberToken', 'american-hood-playwright-test-token');
   });
 
