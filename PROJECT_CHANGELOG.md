@@ -603,3 +603,8 @@
 
 - fix: terminate render function before map renderer
 - Список файлов недоступен в событии push.
+
+### 2026-12-04T15:10:01+03:00 — [f4c83c2927af](https://github.com/auqgesttdev/American-Hood/commit/f4c83c2927af6a82681dcaee6576ce259bd6f26e)
+
+- ui: refine GTA-style cash display and hide build controls in campaign
+- Список файлов недоступен в событии push.
