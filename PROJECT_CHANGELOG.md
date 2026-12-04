@@ -1018,3 +1018,8 @@
 
 - feat: let vehicles break through police roadblocks
 - Список файлов недоступен в событии push.
+
+### 2026-12-04T17:34:48+03:00 — [e1d370b6ef2f](https://github.com/auqgesttdev/American-Hood/commit/e1d370b6ef2f263d78f4c14ea30af8c14e0c5d52)
+
+- test: verify vehicle can ram through roadblocks
+- Список файлов недоступен в событии push.
