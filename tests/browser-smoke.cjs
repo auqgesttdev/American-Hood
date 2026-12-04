@@ -119,7 +119,7 @@ const artifactsDir = path.join(process.cwd(), 'test-results');
       return window.__AH_LAST_CITY_MAP_QA__ || null;
     });
     if (!cityMap || cityMap.count < 25 || cityMap.fixedCount !== 10 || !cityMap.unique ||
-        !cityMap.inBounds || !cityMap.buildingClearance || !cityMap.roadClearance || !cityMap.legacySurvivalDisabled) {
+        !cityMap.inBounds || !cityMap.buildingClearance || !cityMap.roadClearance || cityMap.collisionCount < 9 || !cityMap.collisionBlocked || !cityMap.legacySurvivalDisabled) {
       throw new Error('Fixed city landmark / map coverage regression: ' + JSON.stringify(cityMap));
     }
 
