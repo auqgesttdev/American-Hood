@@ -6240,7 +6240,7 @@ var gpsApp=document.createElement('button');gpsApp.type='button';gpsApp.classNam
               updateWantedRoadblocks(.016);
               var b=wantedRoadblocks[0]||null;
               var forward=b?(expectedAxis==='vertical'?(b.y-player.y)*(Math.sin(dir)>=0?1:-1):(b.x-player.x)*(Math.cos(dir)>=0?1:-1)):0;
-              if(b&&b.axis===expectedAxis&&forward>340&&wantedRoadblockRoadClear(b.x,b.y,b.axis,b.length)&&!wantedRoadblockInForest(b.x,b.y))found={spawned:true,axis:b.axis,ahead:true,roadClear:true,forest:false};
+              if(b&&b.axis===expectedAxis&&forward>340&&wantedRoadblockRoadClear(b.x,b.y,b.axis,b.length)&&!wantedRoadblockInForest(b.x,b.y))found={spawned:true,axis:b.axis,ahead:true,roadClear:true,forest:false,x:player.x,y:player.y,dir:dir};
             }
           }
           return found||{spawned:false,axis:null,ahead:false,roadClear:false,forest:false};
@@ -6251,7 +6251,7 @@ var gpsApp=document.createElement('button');gpsApp.type='button';gpsApp.classNam
           qaRoadblockDirection(0,'horizontal'),
           qaRoadblockDirection(Math.PI,'horizontal')
         ];
-        player.x=3900;player.y=5000;player.dir=Math.PI/2;wantedLevel=4;wantedRoadblocks=[];wantedRoadblockTimer=0;
+        var qaPrimaryRoute=qaDirections[0];if(!qaPrimaryRoute||!qaPrimaryRoute.spawned)throw new Error('No safe southbound route found for roadblock QA');player.x=qaPrimaryRoute.x;player.y=qaPrimaryRoute.y;player.dir=qaPrimaryRoute.dir;wantedLevel=4;wantedRoadblocks=[];wantedRoadblockTimer=0;
         updateWantedRoadblocks(.016);
         var qaBlock=wantedRoadblocks[0]||null,qaBlockCount=wantedRoadblocks.length;
         var qaCenterBlocked=!!qaBlock&&wantedRoadblockCollides(qaBlock.x,qaBlock.y,player.r);
@@ -6266,7 +6266,7 @@ var gpsApp=document.createElement('button');gpsApp.type='button';gpsApp.classNam
         wantedRoadblocks=[];wantedRoadblockTimer=0;player.x=9000;player.y=1500;player.dir=Math.PI/2;wantedLevel=5;updateWantedRoadblocks(.016);
         var qaForestRejected=wantedRoadblocks.length===0;
         wantedLevel=0;updateWantedRoadblocks(.016);
-        window.__AH_LAST_WANTED_ROADBLOCK_QA__={spawned:!!qaBlock,count:qaBlockCount,axis:qaBlock?qaBlock.axis:null,ahead:!!qaBlock&&qaBlock.y>5000+340,collision:qaCenterBlocked,sideGap:qaSideOpen,trafficStops:qaTrafficStops,trafficOffLanePasses:qaTrafficOffLane,clearedOnWantedEnd:wantedRoadblocks.length===0,life:qaBlock?qaBlock.life:0,roadClear:!!qaBlock&&wantedRoadblockRoadClear(qaBlock.x,qaBlock.y,qaBlock.axis,qaBlock.length),directions:qaDirections,cooldownRespected:qaCooldownRespected,fiveStarCount:qaFiveStarCount,fiveStarSpaced:qaFiveStarSpaced,forestRejected:qaForestRejected};
+        window.__AH_LAST_WANTED_ROADBLOCK_QA__={spawned:!!qaBlock,count:qaBlockCount,axis:qaBlock?qaBlock.axis:null,ahead:!!qaBlock&&(qaBlock.y-player.y)*(Math.sin(player.dir)>=0?1:-1)>340,collision:qaCenterBlocked,sideGap:qaSideOpen,trafficStops:qaTrafficStops,trafficOffLanePasses:qaTrafficOffLane,clearedOnWantedEnd:wantedRoadblocks.length===0,life:qaBlock?qaBlock.life:0,roadClear:!!qaBlock&&wantedRoadblockRoadClear(qaBlock.x,qaBlock.y,qaBlock.axis,qaBlock.length),directions:qaDirections,cooldownRespected:qaCooldownRespected,fiveStarCount:qaFiveStarCount,fiveStarSpaced:qaFiveStarSpaced,forestRejected:qaForestRejected};
         wantedRoadblocks=qaOldBlocks.blocks;wantedRoadblockTimer=qaOldBlocks.timer;player.x=qaOldBlocks.x;player.y=qaOldBlocks.y;player.dir=qaOldBlocks.dir;wantedLevel=qaOldBlocks.level;
       } else if (action === 'wanted-vehicle-intercept') {
         var qaOldIntercept={x:player.x,y:player.y,dir:player.dir,speed:player.speed,mounted:inventory.mounted,model:inventory.mountedModelId,level:wantedLevel,heat:wantedHeat,crimeX:wantedCrimeX,crimeY:wantedCrimeY,lastX:wantedLastSeenX,lastY:wantedLastSeenY,lost:wantedLostSeconds,evidence:wantedEvidence,notified:wantedSearchNotified,high:wantedHighPursuit,police:policeUnits,spawn:policeSpawnTimer,progress:arrestProgress,cooldown:arrestCooldown,opened:playerOpenedFire,mask:campaignMaskOn};
