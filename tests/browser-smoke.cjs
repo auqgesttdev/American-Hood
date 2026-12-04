@@ -13,6 +13,7 @@ const artifactsDir = path.join(process.cwd(), 'test-results');
   const ruralMapPath = "mctx.moveTo(13200*sx,8390*sy);mctx.bezierCurveTo(13120*sx,8600*sy,12890*sx,8780*sy,12630*sx,8870*sy);mctx.bezierCurveTo(12450*sx,8935*sy,12300*sx,8990*sy,12160*sx,9040*sy);mctx.bezierCurveTo(12300*sx,9160*sy,12320*sx,9430*sy,12280*sx,9600*sy);mctx.bezierCurveTo(12240*sx,9840*sy,12140*sx,10050*sy,12000*sx,10200*sy);";
   if (!html.includes(ruralWorldPath)) throw new Error('Rural connector is missing from world rendering.');
   if (!html.includes(ruralMapPath)) throw new Error('Rural connector is missing from map rendering.');
+  if (!html.includes('camera.y<10300&&camera.y+H>8200')) throw new Error('Rural connector camera-culling range does not cover the southern endpoint.');
   if (!html.includes('x<12360&&x+w>11900&&y<10330&&y+h>8980')) throw new Error('Rural connector building-clearance corridor is missing.');
   if (!html.includes('o.x>11880&&o.x<12360&&o.y>8980&&o.y<10330')) throw new Error('Rural connector nature-clearance corridor is missing.');
   if (!html.includes("x:11920,y:9250,type:'farm',name:'MILLER FARM'")) throw new Error('Miller Farm landmark is missing.');
