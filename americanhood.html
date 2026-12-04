@@ -3298,9 +3298,13 @@ function updateCivilianTalkButton(){
     else{
       toast('Маска снята');
       if(campaignMaskCrimeActive&&wantedLevel>0){
-        var nearbyPolice=policeUnits.some(function(c){return Math.hypot(c.x-player.x,c.y-player.y)<220;});
-        if(!nearbyPolice){wantedLevel=0;wantedHeat=0;playerOpenedFire=false;policeUnits.length=0;policeSpawnTimer=0;campaignMaskCrimeActive=false;toast('🚔 Личность не опознана — розыск снят');}
-        else{campaignMaskCrimeActive=false;toast('Полиция рядом — тебя успели узнать',true);}
+        var nearbyPolice=policeUnits.some(function(c){return Math.hypot(c.x-player.x,c.y-player.y)<260;});
+        if(!nearbyPolice&&wantedLostSeconds>=12){
+          wantedLevel=0;wantedHeat=0;playerOpenedFire=false;policeUnits.length=0;policeSpawnTimer=0;campaignMaskCrimeActive=false;wantedHighPursuit=false;arrestProgress=0;updateArrestCountdownHud(0);
+          toast('🚔 Личность не опознана — розыск снят');
+        }else if(!nearbyPolice){
+          toast('Маскировка ещё не завершена — продержись вне поля зрения полиции',true);
+        }else{campaignMaskCrimeActive=false;toast('Полиция рядом — тебя успели узнать',true);}
       }
     }
     updateWeaponWheelUI();
@@ -3862,6 +3866,17 @@ function updateCivilianTalkButton(){
     el.style.display=progress>0?'block':'none';
     if(progress>0)el.textContent='🚨 АРЕСТ · '+Math.max(0,10-progress).toFixed(1)+' сек.';
   }
+  function hasWantedLineOfSight(ax,ay,bx,by){
+    var dx=bx-ax,dy=by-ay,dist=Math.hypot(dx,dy);
+    if(dist<70)return true;
+    // Проверяем несколько точек луча; частота проверки ограничивается таймером каждого полицейского.
+    var samples=Math.min(6,Math.max(2,Math.ceil(dist/150)));
+    for(var si=1;si<samples;si++){
+      var t=si/samples;
+      if(collidesWithBuilding(ax+dx*t,ay+dy*t,5))return false;
+    }
+    return true;
+  }
   function updateWantedPolice(dt){
     if(wantedLevel<=0||player.hp<=0){arrestProgress=0;updateArrestCountdownHud(0);return;}
     var now=Date.now(),closest=Infinity,policeHasSight=false;
@@ -3876,8 +3891,13 @@ function updateCivilianTalkButton(){
       var c=policeUnits[i],dx=player.x-c.x,dy=player.y-c.y,d=Math.hypot(dx,dy)||1;
       var identityMatch=wantedEvidenceMatches();
       var recognitionRange=identityMatch?620:245;
-      if(!isCoopMode&&campaignMaskOn)recognitionRange=Math.min(recognitionRange,380);
-      var seesPlayer=d<recognitionRange;
+      if(!isCoopMode&&campaignMaskOn)recognitionRange=Math.min(recognitionRange,170);
+      c.sightCheckTimer=(c.sightCheckTimer||0)-dt;
+      if(c.sightCheckTimer<=0){
+        c.hasLineOfSight=d<recognitionRange&&hasWantedLineOfSight(c.x,c.y,player.x,player.y);
+        c.sightCheckTimer=.22;
+      }
+      var seesPlayer=!!c.hasLineOfSight&&d<recognitionRange;
       if(seesPlayer){policeHasSight=true;wantedLastSeenX=player.x;wantedLastSeenY=player.y;updateWantedEvidenceOnSight();}
       if(seesPlayer){c.searching=false;wantedSearchNotified=false;}
       var tx=seesPlayer?player.x:wantedLastSeenX,ty=seesPlayer?player.y:wantedLastSeenY;
