@@ -638,3 +638,8 @@
 
 - test: verify wanted evidence and crime-scene search
 - Список файлов недоступен в событии push.
+
+### 2026-12-04T15:23:38+03:00 — [e1b53fd68067](https://github.com/auqgesttdev/American-Hood/commit/e1b53fd68067c41059fcfdf2f16057954eaef42e)
+
+- fix: clear suspect evidence after wanted status resets
+- Список файлов недоступен в событии push.
