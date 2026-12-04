@@ -943,3 +943,8 @@
 
 - fix: preserve final mission record in fallback finale completion
 - Список файлов недоступен в событии push.
+
+### 2026-12-04T17:07:19+03:00 — [9d5366f5ceef](https://github.com/auqgesttdev/American-Hood/commit/9d5366f5ceeff3a497e2ab7c45c9fbe893c6abe0)
+
+- test: assert old survival systems stay disabled in solo
+- Список файлов недоступен в событии push.
