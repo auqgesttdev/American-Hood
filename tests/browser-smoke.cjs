@@ -163,6 +163,14 @@ const artifactsDir = path.join(process.cwd(), 'test-results');
       throw new Error('Wanted escalation / dispatch scaling regression: ' + JSON.stringify(wantedScaling));
     }
 
+    const arrestLos = await page.evaluate(() => {
+      window.__AH_TEST_ACTION__('wanted-arrest-los', {});
+      return window.__AH_LAST_WANTED_ARREST_LOS_QA__ || null;
+    });
+    if (!arrestLos || !arrestLos.blocked || arrestLos.wanted !== 1 || arrestLos.progress >= 10) {
+      throw new Error('Police arrest through building regression: ' + JSON.stringify(arrestLos));
+    }
+
     const arrest = await page.evaluate(() => {
       window.__AH_TEST_ACTION__('force-arrest', {});
       return window.__AH_LAST_ARREST_QA__ || null;
