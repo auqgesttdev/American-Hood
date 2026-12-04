@@ -127,7 +127,7 @@ const artifactsDir = path.join(process.cwd(), 'test-results');
       return window.__AH_LAST_WANTED_IDENTITY_QA__ || null;
     });
     if (!wantedEvidence || !wantedEvidence.clothesInitiallyMatch || !wantedEvidence.changedClothesDetected ||
-        !wantedEvidence.clothesRestoredMatch || !wantedEvidence.vehicleInitiallyMatch || !wantedEvidence.changedVehicleDetected) {
+        !wantedEvidence.clothesRestoredMatch || !wantedEvidence.vehicleInitiallyMatch || !wantedEvidence.changedVehicleDetected || !wantedEvidence.maskedIdentityUnknown) {
       throw new Error('Wanted identity memory regression: ' + JSON.stringify(wantedEvidence));
     }
     const crimeSceneSearch = await page.evaluate(() => {
