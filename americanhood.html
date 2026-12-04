@@ -3927,7 +3927,10 @@ function updateCivilianTalkButton(){
         }
       }
       var tdx=tx-c.x,tdy=ty-c.y,td=Math.hypot(tdx,tdy)||1;
-      var speed=(92+wantedLevel*17)*(seesPlayer?1:.72);
+      var intercepting=seesPlayer&&wantedLevel>=3&&!!inventory.mounted;
+      if(intercepting){var lead=Math.min(300,110+wantedLevel*24+(inventory.mounted==='car'?100:inventory.mounted==='bike'?55:25));tx=player.x+Math.cos(player.dir||0)*lead;ty=player.y+Math.sin(player.dir||0)*lead;c.intercepting=true;c.interceptTargetX=tx;c.interceptTargetY=ty;}
+      else{c.intercepting=false;c.interceptTargetX=null;c.interceptTargetY=null;}
+      var speed=(92+wantedLevel*17)*(seesPlayer?1:.72)*(intercepting?1.18:1);
       if(td>23){var nx=c.x+tdx/td*speed*dt,ny=c.y+tdy/td*speed*dt;if(!collidesWithBuilding(nx,c.y,c.r))c.x=nx;if(!collidesWithBuilding(c.x,ny,c.r))c.y=ny;}
       if(seesPlayer&&d<closest)closest=d;
       if(wantedLevel===5&&playerOpenedFire&&seesPlayer&&d<125){c.attack-=dt;if(c.attack<=0){applyLocalDamage(8);player.damageFlash=.18;lastDamageCause='полиция';c.attack=.85;}}
@@ -6057,6 +6060,18 @@ var gpsApp=document.createElement('button');gpsApp.type='button';gpsApp.classNam
         for(var qsi=0;qsi<12;qsi++){policeSpawnTimer=0;updateWantedPolice(0.01);}
         window.__AH_LAST_WANTED_SCALING_QA__={level:wantedLevel,highPursuit:wantedHighPursuit,units:policeUnits.length,targetCount:Math.min(12,wantedLevel*2+(wantedLevel===5?3:0))};
         wantedLevel=qaOldScale.level;wantedHeat=qaOldScale.heat;wantedCrimeX=qaOldScale.crimeX;wantedCrimeY=qaOldScale.crimeY;wantedLastSeenX=qaOldScale.lastX;wantedLastSeenY=qaOldScale.lastY;wantedLostSeconds=qaOldScale.lost;wantedEvidence=qaOldScale.evidence;wantedSearchNotified=qaOldScale.notified;wantedHighPursuit=qaOldScale.high;policeUnits=qaOldScale.police;policeSpawnTimer=qaOldScale.spawn;arrestProgress=qaOldScale.progress;arrestCooldown=qaOldScale.cooldown;playerOpenedFire=qaOldScale.opened;player.hp=qaOldScale.hp;campaignMaskCrimeActive=qaOldScale.maskCrime;updateArrestCountdownHud(arrestProgress);
+      } else if (action === 'wanted-vehicle-intercept') {
+        var qaOldIntercept={x:player.x,y:player.y,dir:player.dir,speed:player.speed,mounted:inventory.mounted,model:inventory.mountedModelId,level:wantedLevel,heat:wantedHeat,crimeX:wantedCrimeX,crimeY:wantedCrimeY,lastX:wantedLastSeenX,lastY:wantedLastSeenY,lost:wantedLostSeconds,evidence:wantedEvidence,notified:wantedSearchNotified,high:wantedHighPursuit,police:policeUnits,spawn:policeSpawnTimer,progress:arrestProgress,cooldown:arrestCooldown,opened:playerOpenedFire,mask:campaignMaskOn};
+        var qaInterceptPos=null;
+        for(var qix=1200;qix<WORLD_W-1200&&!qaInterceptPos;qix+=240)for(var qiy=1200;qiy<WORLD_H-1200&&!qaInterceptPos;qiy+=240){
+          if(!collidesWithBuilding(qix,qiy,22)&&!collidesWithBuilding(qix-220,qiy,16)&&hasWantedLineOfSight(qix-220,qiy,qix,qiy))qaInterceptPos={x:qix,y:qiy};
+        }
+        if(!qaInterceptPos)throw new Error('No clear road segment for police vehicle-intercept QA');
+        player.x=qaInterceptPos.x;player.y=qaInterceptPos.y;player.dir=0;inventory.mounted='car';inventory.mountedModelId=1;campaignMaskOn=false;
+        wantedLevel=4;wantedHeat=Date.now();wantedCrimeX=player.x;wantedCrimeY=player.y;wantedLastSeenX=player.x;wantedLastSeenY=player.y;wantedLostSeconds=0;wantedEvidence={clothes:getWantedClothingSignature(),vehicle:'car|1|'};wantedSearchNotified=false;wantedHighPursuit=true;playerOpenedFire=false;policeUnits=[{x:player.x-220,y:player.y,r:12,attack:0,hp:100,maxHp:100,sightCheckTimer:0}];policeSpawnTimer=20;arrestProgress=0;arrestCooldown=0;
+        var qaInterceptCop=policeUnits[0],qaInterceptStartX=qaInterceptCop.x;updateWantedPolice(.1);
+        window.__AH_LAST_WANTED_VEHICLE_INTERCEPT_QA__={active:!!qaInterceptCop.intercepting,targetAhead:qaInterceptCop.interceptTargetX>player.x+80,accelerated:qaInterceptCop.x>qaInterceptStartX,lead:Math.round((qaInterceptCop.interceptTargetX||player.x)-player.x),speed:Math.round((92+wantedLevel*17)*1.18)};
+        player.x=qaOldIntercept.x;player.y=qaOldIntercept.y;player.dir=qaOldIntercept.dir;player.speed=qaOldIntercept.speed;inventory.mounted=qaOldIntercept.mounted;inventory.mountedModelId=qaOldIntercept.model;wantedLevel=qaOldIntercept.level;wantedHeat=qaOldIntercept.heat;wantedCrimeX=qaOldIntercept.crimeX;wantedCrimeY=qaOldIntercept.crimeY;wantedLastSeenX=qaOldIntercept.lastX;wantedLastSeenY=qaOldIntercept.lastY;wantedLostSeconds=qaOldIntercept.lost;wantedEvidence=qaOldIntercept.evidence;wantedSearchNotified=qaOldIntercept.notified;wantedHighPursuit=qaOldIntercept.high;policeUnits=qaOldIntercept.police;policeSpawnTimer=qaOldIntercept.spawn;arrestProgress=qaOldIntercept.progress;arrestCooldown=qaOldIntercept.cooldown;playerOpenedFire=qaOldIntercept.opened;campaignMaskOn=qaOldIntercept.mask;updateArrestCountdownHud(arrestProgress);
       } else if (action === 'wanted-line-of-sight') {
         var qaSightBuilding=buildings.filter(function(b){return b&&Number(b.w)>60&&Number(b.h)>60&&b.x>300&&b.x+b.w<WORLD_W-300;}).sort(function(a,b){return (b.w*b.h)-(a.w*a.h);})[0];
         if(!qaSightBuilding)throw new Error('No suitable building for wanted line-of-sight QA');
