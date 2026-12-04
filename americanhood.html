@@ -2942,16 +2942,16 @@
     // Дополнительные городские районы — фиксированные ориентиры, не процедурная генерация.
     if(!isCoopMode){
       cityLandmarks=cityLandmarks.concat([
-        {x:3000,y:10000,type:'school',name:'SOUTH HIGH SCHOOL'},
-        {x:5000,y:2800,type:'cinema',name:'GRAND CINEMA'},
-        {x:5000,y:7800,type:'fire',name:'FIRE STATION 4'},
-        {x:11000,y:3000,type:'mall',name:'EASTSIDE MALL'},
-        {x:10400,y:6500,type:'industrial',name:'INDUSTRIAL YARD'},
-        {x:5000,y:10000,type:'terminal',name:'CITY BUS TERMINAL'},
-        {x:11400,y:6500,type:'plaza',name:'DOWNTOWN PLAZA'},
-        {x:5000,y:12800,type:'airfield',name:'DESERT AIRSTRIP'},
-        {x:13300,y:11300,type:'port',name:'EAST HARBOR'},
-        {x:10000,y:10200,type:'apartments',name:'RIVERSIDE TOWERS'}
+        {x:3230,y:10560,type:'school',name:'SOUTH HIGH SCHOOL'},
+        {x:4680,y:3230,type:'cinema',name:'GRAND CINEMA'},
+        {x:5430,y:7630,type:'fire',name:'FIRE STATION 4'},
+        {x:11300,y:3230,type:'mall',name:'EASTSIDE MALL'},
+        {x:10560,y:7630,type:'industrial',name:'INDUSTRIAL YARD'},
+        {x:4680,y:10560,type:'terminal',name:'CITY BUS TERMINAL'},
+        {x:12030,y:6900,type:'plaza',name:'DOWNTOWN PLAZA'},
+        {x:5430,y:13490,type:'airfield',name:'DESERT AIRSTRIP'},
+        {x:13490,y:11300,type:'port',name:'EAST HARBOR'},
+        {x:10560,y:9090,type:'apartments',name:'RIVERSIDE TOWERS'}
       ]);
       // Резервируем площадки под постоянные объекты и убираем только декор/обычные дома из их footprint.
       cityLandmarks.forEach(function(lm){var radius=lm.type==='port'?320:lm.type==='airfield'?300:lm.type==='mall'||lm.type==='apartments'?260:lm.type==='industrial'?240:lm.type==='terminal'||lm.type==='plaza'?220:lm.type==='school'?190:lm.type==='cinema'||lm.type==='fire'?175:145;
