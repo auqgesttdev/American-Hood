@@ -4479,7 +4479,8 @@ function updateRareStreetEvents(dt){if(isCoopMode||currentScreen!=='game'||playe
     ctx.textAlign='left';ctx.textBaseline='middle';ctx.beginPath();ctx.rect(x+8,y+1,w-12,h-2);ctx.clip();
     ctx.fillText(text,x+9,y+h/2+1,Math.max(10,w-17));ctx.restore();ctx.textBaseline='alphabetic';
   }
-  function applyLocalDamage(amount){if(inventory&&inventory.mounted)return 0;var hit=Math.max(0,Number(amount)||0),absorbed=Math.min(player.armor||0,hit);player.armor=Math.max(0,(player.armor||0)-absorbed);var hpDamage=hit-absorbed;if(hpDamage>0)player.hp=Math.max(0,player.hp-hpDamage);if(absorbed>0)addFloatText(player.x,player.y-28,'🛡️ -'+Math.round(absorbed),'#7dd3fc');return hpDamage;}
+  function isCampaignFacilitySafeZone(){if(isCoopMode)return false;var radius=210;return Math.hypot(player.x-HOSPITAL_POINT.x,player.y-HOSPITAL_POINT.y)<radius||Math.hypot(player.x-POLICE_STATION_POINT.x,player.y-POLICE_STATION_POINT.y)<radius;}
+  function applyLocalDamage(amount){if(inventory&&inventory.mounted)return 0;if(isCampaignFacilitySafeZone())return 0;var hit=Math.max(0,Number(amount)||0),absorbed=Math.min(player.armor||0,hit);player.armor=Math.max(0,(player.armor||0)-absorbed);var hpDamage=hit-absorbed;if(hpDamage>0)player.hp=Math.max(0,player.hp-hpDamage);if(absorbed>0)addFloatText(player.x,player.y-28,'🛡️ -'+Math.round(absorbed),'#7dd3fc');return hpDamage;}
   function drawHUD() {
     if(campaignActive()){drawPill(10,82,Math.min(150,W-20),21,'🍗 Сытость '+Math.round(campaignHunger)+'%','#e9c879');drawPill(10,106,Math.min(150,W-20),21,'⭐ Авторитет '+campaignAuthority,'#ffb4b4');}
     var compactHud=W<480;
@@ -6082,6 +6083,12 @@ var gpsApp=document.createElement('button');gpsApp.type='button';gpsApp.classNam
         var qaArrestLosBlocked=!hasWantedLineOfSight(qaArrestCopX,qaArrestY,player.x,player.y);updateWantedPolice(0.1);
         window.__AH_LAST_WANTED_ARREST_LOS_QA__={blocked:qaArrestLosBlocked,wanted:wantedLevel,progress:arrestProgress,playerX:player.x,playerY:player.y,building:{x:qaArrestBuilding.x,y:qaArrestBuilding.y,w:qaArrestBuilding.w,h:qaArrestBuilding.h}};
         player.x=qaOldArrestLos.x;player.y=qaOldArrestLos.y;wantedLevel=qaOldArrestLos.level;wantedHeat=qaOldArrestLos.heat;wantedCrimeX=qaOldArrestLos.crimeX;wantedCrimeY=qaOldArrestLos.crimeY;wantedLastSeenX=qaOldArrestLos.lastX;wantedLastSeenY=qaOldArrestLos.lastY;wantedLostSeconds=qaOldArrestLos.lost;wantedEvidence=qaOldArrestLos.evidence;wantedSearchNotified=qaOldArrestLos.notified;wantedHighPursuit=qaOldArrestLos.high;policeUnits=qaOldArrestLos.police;policeSpawnTimer=qaOldArrestLos.spawn;arrestProgress=qaOldArrestLos.progress;arrestCooldown=qaOldArrestLos.cooldown;playerOpenedFire=qaOldArrestLos.opened;player.hp=qaOldArrestLos.hp;updateArrestCountdownHud(arrestProgress);
+      } else if (action === 'facility-safe-zone') {
+        var qaFacilityOld={x:player.x,y:player.y,hp:player.hp,armor:player.armor};
+        player.armor=0;player.hp=80;movePlayerToFacility(HOSPITAL_POINT);applyLocalDamage(12);var hospitalProtected=player.hp===80;
+        player.hp=80;movePlayerToFacility(POLICE_STATION_POINT);applyLocalDamage(12);var stationProtected=player.hp===80;
+        window.__AH_LAST_FACILITY_SAFE_ZONE_QA__={hospitalProtected:hospitalProtected,stationProtected:stationProtected,hospitalRadius:Math.hypot(player.x-HOSPITAL_POINT.x,player.y-HOSPITAL_POINT.y)};
+        player.x=qaFacilityOld.x;player.y=qaFacilityOld.y;player.hp=qaFacilityOld.hp;player.armor=qaFacilityOld.armor;updateArrestCountdownHud(arrestProgress);
       } else if (action === 'force-arrest') {
         wantedLevel=1;wantedHeat=Date.now();playerOpenedFire=true;policeUnits.length=0;
         policeUnits.push({x:player.x+8,y:player.y+8,r:12,attack:0});arrestProgress=9.9;arrestCooldown=0;
