@@ -753,3 +753,8 @@
 
 - feat: add high-wanted vehicle interception pursuit
 - Список файлов недоступен в событии push.
+
+### 2026-12-04T16:19:18+03:00 — [614f8956e63c](https://github.com/auqgesttdev/American-Hood/commit/614f8956e63cf4d3bfe90921157e66ca9caaee45)
+
+- fix: steer pursuing police toward predicted vehicle position
+- Список файлов недоступен в событии push.
