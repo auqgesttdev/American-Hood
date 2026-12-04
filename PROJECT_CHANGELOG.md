@@ -633,3 +633,8 @@
 
 - test: require advanced wanted-system QA coverage
 - Список файлов недоступен в событии push.
+
+### 2026-12-04T15:21:56+03:00 — [0268cc858c58](https://github.com/auqgesttdev/American-Hood/commit/0268cc858c5808754c6b832e578349e8602db807)
+
+- test: verify wanted evidence and crime-scene search
+- Список файлов недоступен в событии push.
