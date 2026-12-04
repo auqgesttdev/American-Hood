@@ -1033,3 +1033,8 @@
 
 - fix: remove duplicated live tester QA tail
 - Список файлов недоступен в событии push.
+
+### 2026-12-04T17:54:14+03:00 — [afee8a73bd1b](https://github.com/auqgesttdev/American-Hood/commit/afee8a73bd1b6f4378da6942b11ace90549785ed)
+
+- docs: clarify live tester QA scenario boundary
+- Список файлов недоступен в событии push.
