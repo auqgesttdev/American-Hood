@@ -618,3 +618,8 @@
 
 - feat: remember suspect clothing and getaway vehicle
 - Список файлов недоступен в событии push.
+
+### 2026-12-04T15:21:19+03:00 — [535025fb0016](https://github.com/auqgesttdev/American-Hood/commit/535025fb001660b4b8225dde0b7419b27ecc8d94)
+
+- feat: add police crime-scene search to wanted system
+- Список файлов недоступен в событии push.
