@@ -958,3 +958,8 @@
 
 - feat: add solid collision for fixed city landmarks
 - Список файлов недоступен в событии push.
+
+### 2026-12-04T17:08:49+03:00 — [308044f4328e](https://github.com/auqgesttdev/American-Hood/commit/308044f4328e9b6481a4bdcc47160f8f36beeea5)
+
+- test: verify city landmark collision boundaries
+- Список файлов недоступен в событии push.
