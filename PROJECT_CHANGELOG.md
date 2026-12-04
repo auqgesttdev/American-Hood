@@ -763,3 +763,8 @@
 
 - feat: add high-wanted police roadblocks
 - Список файлов недоступен в событии push.
+
+### 2026-12-04T16:24:20+03:00 — [09613ac8a6d9](https://github.com/auqgesttdev/American-Hood/commit/09613ac8a6d91883337a343960a2d2761693c0f5)
+
+- test: cover police roadblock spawning and collision
+- Список файлов недоступен в событии push.
