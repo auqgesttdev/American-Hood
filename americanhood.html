@@ -3298,9 +3298,13 @@ function updateCivilianTalkButton(){
     else{
       toast('Маска снята');
       if(campaignMaskCrimeActive&&wantedLevel>0){
-        var nearbyPolice=policeUnits.some(function(c){return Math.hypot(c.x-player.x,c.y-player.y)<220;});
-        if(!nearbyPolice){wantedLevel=0;wantedHeat=0;playerOpenedFire=false;wantedHighPursuit=false;wantedEvidence=null;wantedSearchNotified=false;wantedLostSeconds=0;policeUnits.length=0;policeSpawnTimer=0;campaignMaskCrimeActive=false;toast('🚔 Личность не опознана — розыск снят');}
-        else{campaignMaskCrimeActive=false;toast('Полиция рядом — тебя успели узнать',true);}
+        var nearbyPolice=policeUnits.some(function(c){return Math.hypot(c.x-player.x,c.y-player.y)<260;});
+        if(!nearbyPolice&&wantedLostSeconds>=12){
+          wantedLevel=0;wantedHeat=0;playerOpenedFire=false;wantedHighPursuit=false;wantedEvidence=null;wantedSearchNotified=false;wantedLostSeconds=0;policeUnits.length=0;policeSpawnTimer=0;campaignMaskCrimeActive=false;arrestProgress=0;updateArrestCountdownHud(0);
+          toast('🚔 Личность не опознана — розыск снят');
+        }else if(!nearbyPolice){
+          toast('Маскировка ещё не завершена — продержись вне поля зрения полиции',true);
+        }else{campaignMaskCrimeActive=false;toast('Полиция рядом — тебя успели узнать',true);}
       }
     }
     updateWeaponWheelUI();
@@ -3862,6 +3866,16 @@ function updateCivilianTalkButton(){
     el.style.display=progress>0?'block':'none';
     if(progress>0)el.textContent='🚨 АРЕСТ · '+Math.max(0,10-progress).toFixed(1)+' сек.';
   }
+  function hasWantedLineOfSight(ax,ay,bx,by){
+    var dx=bx-ax,dy=by-ay,dist=Math.hypot(dx,dy);
+    if(dist<70)return true;
+    var samples=Math.min(6,Math.max(2,Math.ceil(dist/150)));
+    for(var si=1;si<samples;si++){
+      var t=si/samples;
+      if(collidesWithBuilding(ax+dx*t,ay+dy*t,5))return false;
+    }
+    return true;
+  }
   function updateWantedPolice(dt){
     if(wantedLevel<=0||player.hp<=0){arrestProgress=0;updateArrestCountdownHud(0);return;}
     var now=Date.now(),closest=Infinity,policeHasSight=false;
@@ -3876,20 +3890,25 @@ function updateCivilianTalkButton(){
       var c=policeUnits[i],dx=player.x-c.x,dy=player.y-c.y,d=Math.hypot(dx,dy)||1;
       var identityMatch=wantedEvidenceMatches();
       var recognitionRange=identityMatch?620:245;
-      if(!isCoopMode&&campaignMaskOn)recognitionRange=Math.min(recognitionRange,380);
-      var seesPlayer=d<recognitionRange;
+      if(!isCoopMode&&campaignMaskOn)recognitionRange=Math.min(recognitionRange,170);
+      c.sightCheckTimer=(c.sightCheckTimer||0)-dt;
+      if(c.sightCheckTimer<=0){
+        c.hasLineOfSight=d<recognitionRange&&hasWantedLineOfSight(c.x,c.y,player.x,player.y);
+        c.sightCheckTimer=.22;
+      }
+      var seesPlayer=!!c.hasLineOfSight&&d<recognitionRange;
       if(seesPlayer){policeHasSight=true;wantedLastSeenX=player.x;wantedLastSeenY=player.y;updateWantedEvidenceOnSight();}
       if(seesPlayer){c.searching=false;wantedSearchNotified=false;}
       var tx=seesPlayer?player.x:wantedLastSeenX,ty=seesPlayer?player.y:wantedLastSeenY;
       if(!seesPlayer){
         var lastSeenDistance=Math.hypot(c.x-wantedLastSeenX,c.y-wantedLastSeenY);
-        if(!c.searching&&lastSeenDistance<38&&now-wantedHeat>2500){c.searching=true;c.searchUntil=now+12000;c.searchStep=0;c.searchTimer=0;c.searchTargetX=wantedCrimeX;c.searchTargetY=wantedCrimeY;if(!wantedSearchNotified){wantedSearchNotified=true;toast('🚔 Полиция прочёсывает место преступления',true);}}
+        if(!c.searching&&lastSeenDistance<38&&now-wantedHeat>2500){c.searching=true;c.searchUntil=now+12000;c.searchStep=0;c.searchTimer=0;c.searchCenterX=wantedLastSeenX;c.searchCenterY=wantedLastSeenY;c.searchTargetX=c.searchCenterX;c.searchTargetY=c.searchCenterY;if(!wantedSearchNotified){wantedSearchNotified=true;toast('🚔 Полиция прочёсывает место преступления',true);}}
         if(c.searching){
           if(now>=c.searchUntil){policeUnits.splice(i,1);continue;}
           c.searchTimer=(c.searchTimer||0)-dt;
           if(c.searchTimer<=0||Math.hypot(c.x-(c.searchTargetX||wantedCrimeX),c.y-(c.searchTargetY||wantedCrimeY))<30){
             c.searchStep=(c.searchStep||0)+1;var searchAngle=(c.searchStep*2.399963229728653+i*.71)%(Math.PI*2),searchRadius=90+(c.searchStep%4)*70;
-            c.searchTargetX=Math.max(30,Math.min(WORLD_W-30,wantedCrimeX+Math.cos(searchAngle)*searchRadius));c.searchTargetY=Math.max(30,Math.min(WORLD_H-30,wantedCrimeY+Math.sin(searchAngle)*searchRadius));c.searchTimer=2.2+Math.random()*1.5;
+            c.searchTargetX=Math.max(30,Math.min(WORLD_W-30,(c.searchCenterX||wantedLastSeenX)+Math.cos(searchAngle)*searchRadius));c.searchTargetY=Math.max(30,Math.min(WORLD_H-30,(c.searchCenterY||wantedLastSeenY)+Math.sin(searchAngle)*searchRadius));c.searchTimer=2.2+Math.random()*1.5;
           }
           tx=c.searchTargetX;ty=c.searchTargetY;
         }
@@ -5589,7 +5608,7 @@ function updateRareStreetEvents(dt){if(isCoopMode||currentScreen!=='game'||playe
   function storeCampaignVehicleInGarage(){if(!campaignDrivenVehicle||!inventory.mounted)return false;var vehicle=Object.assign({},campaignDrivenVehicle,{x:5450,y:4960,dir:player.visualDir||campaignDrivenVehicle.dir||0,speed:0,stolen:false,stolenTimer:0,crashTimer:0});getCampaignGarageVehicles().push(vehicle);campaignDrivenVehicle=null;inventory.mounted=null;inventory.mountedModelId=0;persistCampaignGarage();toast('🏠 Транспорт сохранён в гараже');return true;}
   function retrieveCampaignVehicleFromGarage(){var garage=getCampaignGarageVehicles();if(!garage.length)return false;var vehicle=garage.shift();campaignDrivenVehicle=Object.assign({},vehicle);inventory.mounted=vehicle.type||'car';inventory.mountedModelId=vehicle.modelId||0;persistCampaignGarage();toast('🚗 Транспорт забран из гаража');return true;}
   function findStealableVehicle(){var best=null,bd=78;for(var i=0;i<trafficCars.length;i++){var c=trafficCars[i],d=Math.hypot(c.x-player.x,c.y-player.y);if(d<bd){bd=d;best={vehicle:c,list:trafficCars,index:i};}}for(var j=0;j<cityParkedCars.length;j++){var p=cityParkedCars[j];if(p.stolen)continue;var pd=Math.hypot(p.x-player.x,p.y-player.y);if(pd<bd){bd=pd;best={vehicle:p,list:cityParkedCars,index:j};}}return best;}
-  function toggleVehicleAction(){if(isCoopMode){if(inventory.mounted){inventory.mounted=null;toast('Вы вышли из транспорта');}else{var coopTypes=[];if(inventory.bike>0)coopTypes.push('bike');if(inventory.bicycle>0)coopTypes.push('bicycle');if(inventory.car>0)coopTypes.push('car');var coopType=coopTypes.indexOf(inventory.lastFoundVehicle)>=0?inventory.lastFoundVehicle:coopTypes[0];if(!coopType){toast('Транспорт пока не куплен',true);return;}inventory.mounted=coopType;toast('Вы сели: '+(coopType==='bicycle'?'велосипед':coopType==='bike'?'мотоцикл':'машина'));}}else if(isNearCampaignGarage()&&inventory.mounted&&campaignDrivenVehicle){storeCampaignVehicleInGarage();}else if(isNearCampaignGarage()&&!inventory.mounted&&getCampaignGarageVehicles().length){retrieveCampaignVehicleFromGarage();}else if(inventory.mounted){if(campaignDrivenVehicle){var parked=Object.assign({},campaignDrivenVehicle,{x:player.x,y:player.y,dir:player.visualDir||0,speed:0,stolen:false,crashTimer:0,stolenTimer:0});cityParkedCars.push(parked);campaignDrivenVehicle=null;rebuildWorldStream();}inventory.mounted=null;inventory.mountedModelId=0;toast('Вы вышли из транспорта');}else{var found=findStealableVehicle();if(!found){toast('Подойди ближе к машине, мотоциклу или велосипеду',true);return;}var v=found.vehicle;campaignDrivenVehicle=Object.assign({},v);if(found.list===cityParkedCars){v.stolen=true;if(!Number.isFinite(v.securityLevel))v.securityLevel=Math.random()<.22?2:Math.random()<.48?1:0;if(!v.alarmTriggered){var carWitness=civilianNPCs.some(function(n){return !n.dead&&Math.hypot(n.x-player.x,n.y-player.y)<230;}),alarmChance=v.securityLevel===2?.72:v.securityLevel===1?.42:.12;if(carWitness)alarmChance=Math.min(.9,alarmChance+.2);if(campaignVehicleTools.lockpicks){alarmChance*=.72;}if(v.securityLevel>=1&&campaignVehicleTools.electronics){alarmChance*=.42;}v.alarmTriggered=true;if(Math.random()<alarmChance){v.alarmUntil=Date.now()+12000;raiseWanted(1,false);toast('🚨 Сработала сигнализация! Полиция получила сигнал об угоне.',true);}}campaignDrivenVehicle=Object.assign({},v);}inventory.mounted=v.type||'car';inventory.mountedModelId=v.modelId||0;found.list.splice(found.index,1);if(found.list===cityParkedCars)rebuildWorldStream();if(!(v.alarmUntil>Date.now()))toast(inventory.mounted==='bike'?'🏍️ Ты угнал мотоцикл':inventory.mounted==='bicycle'?'🚲 Ты забрал велосипед':'🚗 Ты угнал машину');}player.hasRifle=false;refreshInventoryUI();updateMobileVehicleAction();}
+  function toggleVehicleAction(){if(isCoopMode){if(inventory.mounted){inventory.mounted=null;toast('Вы вышли из транспорта');}else{var coopTypes=[];if(inventory.bike>0)coopTypes.push('bike');if(inventory.bicycle>0)coopTypes.push('bicycle');if(inventory.car>0)coopTypes.push('car');var coopType=coopTypes.indexOf(inventory.lastFoundVehicle)>=0?inventory.lastFoundVehicle:coopTypes[0];if(!coopType){toast('Транспорт пока не куплен',true);return;}inventory.mounted=coopType;toast('Вы сели: '+(coopType==='bicycle'?'велосипед':coopType==='bike'?'мотоцикл':'машина'));}}else if(isNearCampaignGarage()&&inventory.mounted&&campaignDrivenVehicle){storeCampaignVehicleInGarage();}else if(isNearCampaignGarage()&&!inventory.mounted&&getCampaignGarageVehicles().length){retrieveCampaignVehicleFromGarage();}else if(inventory.mounted){if(campaignDrivenVehicle){var parked=Object.assign({},campaignDrivenVehicle,{x:player.x,y:player.y,dir:player.visualDir||0,speed:0,stolen:false,crashTimer:0,stolenTimer:0});cityParkedCars.push(parked);campaignDrivenVehicle=null;rebuildWorldStream();}inventory.mounted=null;inventory.mountedModelId=0;toast('Вы вышли из транспорта');}else{var found=findStealableVehicle();if(!found){toast('Подойди ближе к машине, мотоциклу или велосипеду',true);return;}var v=found.vehicle;campaignDrivenVehicle=Object.assign({},v);if(found.list===cityParkedCars){v.stolen=true;if(!Number.isFinite(v.securityLevel))v.securityLevel=Math.random()<.22?2:Math.random()<.48?1:0;if(!v.alarmTriggered){var carWitness=civilianNPCs.some(function(n){return !n.dead&&Math.hypot(n.x-player.x,n.y-player.y)<230;}),alarmChance=v.securityLevel===2?.72:v.securityLevel===1?.42:.12;if(carWitness)alarmChance=Math.min(.9,alarmChance+.2);if(campaignVehicleTools.lockpicks){alarmChance*=.72;}if(v.securityLevel>=1&&campaignVehicleTools.electronics){alarmChance*=.42;}v.alarmTriggered=true;if(Math.random()<alarmChance){v.alarmUntil=Date.now()+12000;raiseWanted(1,false);toast('🚨 Сработала сигнализация! Полиция получила сигнал об угоне.',true);}}campaignDrivenVehicle=Object.assign({},v);}inventory.mounted=v.type||'car';inventory.mountedModelId=v.modelId||0;found.list.splice(found.index,1);if(found.list===cityParkedCars)rebuildWorldStream();if(found.list===trafficCars){var trafficWitness=civilianNPCs.some(function(n){return !n.dead&&Math.hypot(n.x-player.x,n.y-player.y)<190;});if(trafficWitness&&Math.random()<.32){raiseWanted(1,false);toast('🚨 Свидетель сообщил полиции об угоне транспорта',true);}}if(!(v.alarmUntil>Date.now()))toast(inventory.mounted==='bike'?'🏍️ Ты угнал мотоцикл':inventory.mounted==='bicycle'?'🚲 Ты забрал велосипед':'🚗 Ты угнал машину');}player.hasRifle=false;refreshInventoryUI();updateMobileVehicleAction();}
   function updateMobileVehicleAction(){var b=document.getElementById('mobileVehicle');if(!b)return;var nearGarage=isNearCampaignGarage(),garageHasVehicles=nearGarage&&getCampaignGarageVehicles().length>0,stealable=!!findStealableVehicle(),coopHas=inventory.bike+inventory.car+inventory.bicycle>0,visible=!!inventory.mounted||stealable||(isCoopMode&&coopHas)||garageHasVehicles;b.style.display=currentScreen==='game'&&visible?'flex':'none';var label=inventory.mounted?(nearGarage&&campaignDrivenVehicle?'Сохранить в гараж':'Выйти'):garageHasVehicles?'Забрать из гаража':isCoopMode?'Сесть':'Угнать';b.innerHTML=(inventory.mounted?(nearGarage&&campaignDrivenVehicle?'🏠':'🚶'):garageHasVehicles?'🚗':'🚘')+'<small>'+label+'</small>';}
   document.getElementById('mobileVehicle').addEventListener('pointerdown',function(e){e.preventDefault();toggleVehicleAction();});
   document.getElementById('mobileInteract').addEventListener('pointerdown',function(e){e.preventDefault();if(campaignInteract())inventory.interactCooldown=.45;});
