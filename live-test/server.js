@@ -649,6 +649,7 @@ async function runGameplayScenarioTests(add, agentState) {
         robbery.abort?.noReward && robbery.abort?.wantedRaised,
       detail: 'Успешное ограбление: ' + !!robbery?.completed + '; доход: ' + (robbery?.earnings || 0) + '; розыск: ' + !!robbery?.wantedRaised, robbery };
   });
+  // Keep each QA scenario inside result() so syntax errors fail before browser startup.
   await result('emote-system', 'Эмоции: блокировка движения и завершение по таймеру', async () => {
     await page.keyboard.press('4');
     await page.locator('#mobileEmotes').dispatchEvent('pointerdown');
