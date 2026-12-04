@@ -873,3 +873,8 @@
 
 - test: assert witness reaction in live robbery scenario
 - Список файлов недоступен в событии push.
+
+### 2026-12-04T16:56:14+03:00 — [310499b9a0b6](https://github.com/auqgesttdev/American-Hood/commit/310499b9a0b6ebe776698d40bcb942b59877c5b0)
+
+- test: read player health through QA bridge for death scenario
+- Список файлов недоступен в событии push.
