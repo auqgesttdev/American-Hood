@@ -2943,7 +2943,7 @@
     if(!isCoopMode){
       cityLandmarks=cityLandmarks.concat([
         {x:3000,y:10000,type:'school',name:'SOUTH HIGH SCHOOL'},
-        {x:5000,y:2400,type:'cinema',name:'GRAND CINEMA'},
+        {x:5000,y:2800,type:'cinema',name:'GRAND CINEMA'},
         {x:5000,y:7800,type:'fire',name:'FIRE STATION 4'},
         {x:11000,y:3000,type:'mall',name:'EASTSIDE MALL'},
         {x:10400,y:6500,type:'industrial',name:'INDUSTRIAL YARD'},
@@ -2954,7 +2954,7 @@
         {x:10000,y:10200,type:'apartments',name:'RIVERSIDE TOWERS'}
       ]);
       // Резервируем площадки под постоянные объекты и убираем только декор/обычные дома из их footprint.
-      cityLandmarks.forEach(function(lm){var radius=lm.type==='port'||lm.type==='airfield'?210:lm.type==='mall'||lm.type==='industrial'||lm.type==='apartments'?175:145;
+      cityLandmarks.forEach(function(lm){var radius=lm.type==='port'?320:lm.type==='airfield'?300:lm.type==='mall'||lm.type==='apartments'?260:lm.type==='industrial'?240:lm.type==='terminal'||lm.type==='plaza'?220:lm.type==='school'?190:lm.type==='cinema'||lm.type==='fire'?175:145;
         buildings=buildings.filter(function(b){if(b.isPlayerHome||b.isFacility||b.isMissionWarehouse||b.isAbandonedMissionSite)return true;return Math.hypot(b.x+b.w/2-lm.x,b.y+b.h/2-lm.y)>radius;});
         trees=trees.filter(function(o){return Math.hypot(o.x-lm.x,o.y-lm.y)>radius;});
         bushes=bushes.filter(function(o){return Math.hypot(o.x-lm.x,o.y-lm.y)>radius;});
@@ -6168,6 +6168,14 @@ var gpsApp=document.createElement('button');gpsApp.type='button';gpsApp.classNam
         for(var qsi=0;qsi<12;qsi++){policeSpawnTimer=0;updateWantedPolice(0.01);}
         window.__AH_LAST_WANTED_SCALING_QA__={level:wantedLevel,highPursuit:wantedHighPursuit,units:policeUnits.length,targetCount:Math.min(12,wantedLevel*2+(wantedLevel===5?3:0))};
         wantedLevel=qaOldScale.level;wantedHeat=qaOldScale.heat;wantedCrimeX=qaOldScale.crimeX;wantedCrimeY=qaOldScale.crimeY;wantedLastSeenX=qaOldScale.lastX;wantedLastSeenY=qaOldScale.lastY;wantedLostSeconds=qaOldScale.lost;wantedEvidence=qaOldScale.evidence;wantedSearchNotified=qaOldScale.notified;wantedHighPursuit=qaOldScale.high;policeUnits=qaOldScale.police;policeSpawnTimer=qaOldScale.spawn;arrestProgress=qaOldScale.progress;arrestCooldown=qaOldScale.cooldown;playerOpenedFire=qaOldScale.opened;player.hp=qaOldScale.hp;campaignMaskCrimeActive=qaOldScale.maskCrime;updateArrestCountdownHud(arrestProgress);
+      } else if (action === 'city-map') {
+        var fixedLandmarkNames=['SOUTH HIGH SCHOOL','GRAND CINEMA','FIRE STATION 4','EASTSIDE MALL','INDUSTRIAL YARD','CITY BUS TERMINAL','DOWNTOWN PLAZA','DESERT AIRSTRIP','EAST HARBOR','RIVERSIDE TOWERS'];
+        var fixedLandmarks=cityLandmarks.filter(function(lm){return fixedLandmarkNames.indexOf(lm.name)>=0;});
+        var uniqueNames=Object.create(null);cityLandmarks.forEach(function(lm){uniqueNames[lm.name]=true;});
+        var landmarkBounds=cityLandmarks.every(function(lm){return lm.x>=0&&lm.y>=0&&lm.x<=WORLD_W&&lm.y<=WORLD_H;});
+        var landmarkClearance=fixedLandmarks.every(function(lm){return buildings.every(function(b){return Math.hypot(b.x+b.w/2-lm.x,b.y+b.h/2-lm.y)>130;});});
+        var landmarkRoads=fixedLandmarks.every(function(lm){return TRAFFIC_ROADS.every(function(v){return Math.abs(lm.x-v)>125&&Math.abs(lm.y-v)>125&&[v+720,v+1460].every(function(r){return Math.abs(lm.x-r)>125&&Math.abs(lm.y-r)>125;});});});
+        window.__AH_LAST_CITY_MAP_QA__={count:cityLandmarks.length,fixedCount:fixedLandmarks.length,unique:Object.keys(uniqueNames).length===cityLandmarks.length,inBounds:landmarkBounds,buildingClearance:landmarkClearance,roadClearance:landmarkRoads};
       } else if (action === 'store-robbery') {
         var qaCrimeOld={x:player.x,y:player.y,coins:save.coins,wanted:wantedLevel,heat:wantedHeat,crimeX:wantedCrimeX,crimeY:wantedCrimeY,lastX:wantedLastSeenX,lastY:wantedLastSeenY,lost:wantedLostSeconds,evidence:wantedEvidence,notified:wantedSearchNotified,high:wantedHighPursuit,police:policeUnits,spawn:policeSpawnTimer,opened:playerOpenedFire,profile:JSON.parse(JSON.stringify(campaignCriminalProfile)),robbery:campaignRobbery,cooldown:campaignCrimeCooldown,activeShop:activeFieldShop};
         var qaShop=shops.find(function(v){return v.id==='market';});if(!qaShop)throw new Error('No campaign shop for robbery QA');
