@@ -248,7 +248,7 @@ const artifactsDir = path.join(process.cwd(), 'test-results');
     await page.locator('#campaignDeathRespawnBtn').click();
     await page.waitForTimeout(220);
     const respawnState = await page.evaluate(() => ({
-      hp: window.player && window.player.hp,
+      hp: window.__AH_TEST_BRIDGE__().player.hp,
       visible: !!document.getElementById('campaignDeathOverlay') &&
         getComputedStyle(document.getElementById('campaignDeathOverlay')).display !== 'none'
     }));
