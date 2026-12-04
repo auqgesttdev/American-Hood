@@ -543,3 +543,8 @@
 
 - feat: let campaign mask reduce police recognition range
 - Список файлов недоступен в событии push.
+
+### 2026-12-04T14:48:23+03:00 — [714fbfb9ac4e](https://github.com/auqgesttdev/American-Hood/commit/714fbfb9ac4e62273136e55845b2280a5320f5dc)
+
+- feat: add alarms to stolen parked vehicles
+- Список файлов недоступен в событии push.
