@@ -553,3 +553,8 @@
 
 - feat: add vehicle security scanner and theft tools
 - Список файлов недоступен в событии push.
+
+### 2026-12-04T14:50:19+03:00 — [7f3d66ead615](https://github.com/auqgesttdev/American-Hood/commit/7f3d66ead6152a5abb565899cf1cd38e1da1067a)
+
+- fix: allow vehicle theft after security scan
+- Список файлов недоступен в событии push.
