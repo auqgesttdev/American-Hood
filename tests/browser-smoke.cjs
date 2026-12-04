@@ -236,7 +236,7 @@ const artifactsDir = path.join(process.cwd(), 'test-results');
     await page.evaluate(() => { window.__AH_TEST_ACTION__('teleport', { x: 7400, y: 7400 }); window.__AH_TEST_ACTION__('grant', { hp: 100, armor: 0 }); window.__AH_TEST_ACTION__('damage', { amount: 500 }); });
     await page.waitForTimeout(320);
     const deathUi = await page.evaluate(() => ({
-      hp: window.player && window.player.hp,
+      hp: window.__AH_TEST_BRIDGE__().player.hp,
       visible: !!document.getElementById('campaignDeathOverlay') &&
         getComputedStyle(document.getElementById('campaignDeathOverlay')).display !== 'none',
       button: !!document.getElementById('campaignDeathRespawnBtn') &&
