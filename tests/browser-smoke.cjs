@@ -138,6 +138,40 @@ const artifactsDir = path.join(process.cwd(), 'test-results');
       throw new Error('Police crime-scene search regression: ' + JSON.stringify(crimeSceneSearch));
     }
 
+    const wantedSight = await page.evaluate(() => {
+      window.__AH_TEST_ACTION__('wanted-line-of-sight', {});
+      return window.__AH_LAST_WANTED_SIGHT_QA__ || null;
+    });
+    if (!wantedSight || !wantedSight.blocked) {
+      throw new Error('Wanted line-of-sight obstruction regression: ' + JSON.stringify(wantedSight));
+    }
+
+    const maskEvasion = await page.evaluate(() => {
+      window.__AH_TEST_ACTION__('wanted-mask-evasion', {});
+      return window.__AH_LAST_WANTED_MASK_QA__ || null;
+    });
+    if (!maskEvasion || !maskEvasion.earlyMaskPreserved || !maskEvasion.delayedMaskClear) {
+      throw new Error('Wanted mask-evasion timing regression: ' + JSON.stringify(maskEvasion));
+    }
+
+    const wantedScaling = await page.evaluate(() => {
+      window.__AH_TEST_ACTION__('wanted-level-scaling', {});
+      return window.__AH_LAST_WANTED_SCALING_QA__ || null;
+    });
+    if (!wantedScaling || wantedScaling.level !== 5 || !wantedScaling.highPursuit ||
+        wantedScaling.units < wantedScaling.targetCount || wantedScaling.targetCount !== 12) {
+      throw new Error('Wanted escalation / dispatch scaling regression: ' + JSON.stringify(wantedScaling));
+    }
+
+    const arrest = await page.evaluate(() => {
+      window.__AH_TEST_ACTION__('force-arrest', {});
+      return window.__AH_LAST_ARREST_QA__ || null;
+    });
+    if (!arrest || arrest.wanted !== 0 || arrest.progress !== 0 ||
+        Math.abs(arrest.x - 7115) > 1 || Math.abs(arrest.y - 7000) > 1) {
+      throw new Error('Wanted arrest / police-station transfer regression: ' + JSON.stringify(arrest));
+    }
+
     if (runtimeErrors.length) throw new Error('Uncaught browser errors:\n' + runtimeErrors.join('\n\n'));
     if (failedRequests.length) throw new Error('Failed local requests:\n' + failedRequests.join('\n'));
 
