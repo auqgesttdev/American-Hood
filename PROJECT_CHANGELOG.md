@@ -803,3 +803,8 @@
 
 - feat: add persistent criminal profile and timed store robberies
 - Список файлов недоступен в событии push.
+
+### 2026-12-04T16:38:11+03:00 — [e9aeb50cc12d](https://github.com/auqgesttdev/American-Hood/commit/e9aeb50cc12d1d9fda0841fef665e9f6bfd18338)
+
+- fix: use elapsed timer for robbery cooldown
+- Список файлов недоступен в событии push.
