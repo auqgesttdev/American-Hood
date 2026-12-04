@@ -583,3 +583,8 @@
 
 - fix: allow CORS in live tester API mock
 - Список файлов недоступен в событии push.
+
+### 2026-12-04T15:02:20+03:00 — [e34eaf2974e8](https://github.com/auqgesttdev/American-Hood/commit/e34eaf2974e8674b12ae79c3e29dd00c97a762f0)
+
+- test: route isolated game API to local mock server
+- Список файлов недоступен в событии push.
