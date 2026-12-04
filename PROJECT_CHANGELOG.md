@@ -1013,3 +1013,8 @@
 
 - test: place roadblock QA on verified open route
 - Список файлов недоступен в событии push.
+
+### 2026-12-04T17:34:45+03:00 — [3cec9a8d7c23](https://github.com/auqgesttdev/American-Hood/commit/3cec9a8d7c2383acdfd94af8f148e915a73e25da)
+
+- feat: let vehicles break through police roadblocks
+- Список файлов недоступен в событии push.
