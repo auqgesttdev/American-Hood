@@ -598,3 +598,8 @@
 
 - fix: restore missing render guard for county farm road
 - Список файлов недоступен в событии push.
+
+### 2026-12-04T15:06:09+03:00 — [852b9b400a75](https://github.com/auqgesttdev/American-Hood/commit/852b9b400a753a16460756f81a1c9a357a8a30c6)
+
+- fix: terminate render function before map renderer
+- Список файлов недоступен в событии push.
