@@ -634,18 +634,20 @@ async function runGameplayScenarioTests(add, agentState) {
   await result('city-map-landmarks', 'Карта города: фиксированные районы и ориентиры', async () => {
     await act('city-map', {});
     const map = await page.evaluate(() => window.__AH_LAST_CITY_MAP_QA__ || null);
-    return { ok: !!map && map.count >= 25 && map.fixedCount === 10 && map.unique && map.inBounds && map.buildingClearance && map.roadClearance && map.collisionCount >= 9 && map.collisionBlocked && map.legacySurvivalDisabled,
-      detail: 'Ориентиров: ' + (map?.count || 0) + '; новых фиксированных объектов: ' + (map?.fixedCount || 0) +
-        '; границы: ' + !!map?.inBounds + '; свободные площадки: ' + !!map?.buildingClearance + '; дороги: ' + !!map?.roadClearance,
+    return { ok: !!map && map.count >= 25 && map.fixedCount === 10 && map.unique && map.inBounds &&
+        map.buildingClearance && map.roadClearance && map.collisionCount >= 9 && map.collisionBlocked && map.legacySurvivalDisabled,
+      detail: 'Ориентиров: ' + (map?.count || 0) + '; новых объектов: ' + (map?.fixedCount || 0) +
+        '; столкновения: ' + (map?.collisionCount || 0) + '; старые survival-механики отключены: ' + !!map?.legacySurvivalDisabled,
       map };
   });
   await result('store-robbery-criminal-profile', 'Ограбление магазина и криминальный профиль', async () => {
     await act('store-robbery', {});
     const robbery = await page.evaluate(() => window.__AH_LAST_STORE_ROBBERY_QA__ || null);
     return { ok: !!robbery && robbery.started && robbery.completed && robbery.robberies === 1 &&
-        robbery.earnings > 0 && robbery.wantedRaised && robbery.storeCooldown && robbery.witnessPanicked && robbery.persistedProfile && robbery.abort?.started && robbery.abort?.cancelled && robbery.abort?.noReward && robbery.abort?.wantedRaised,
-      detail: 'Начато: ' + !!robbery?.started + '; завершено: ' + !!robbery?.completed +
-        '; записано ограблений: ' + (robbery?.robberies || 0) + '; доход: 
+        robbery.earnings > 0 && robbery.wantedRaised && robbery.storeCooldown && robbery.witnessPanicked &&
+        robbery.persistedProfile && robbery.abort?.started && robbery.abort?.cancelled &&
+        robbery.abort?.noReward && robbery.abort?.wantedRaised,
+      detail: 'Успешное ограбление: ' + !!robbery?.completed + '; доход: 
     await page.keyboard.press('4');
     await page.locator('#mobileEmotes').dispatchEvent('pointerdown');
     await page.locator('[data-emote="1"]').dispatchEvent('pointerdown');
@@ -1078,10 +1080,12 @@ async function runStructuredQa() {
         campaign: { discovered: missionCatalog.length, metadataValidated: missionCatalogOk ? missionCatalog.length : missionCatalog.length - invalidMissions.length, executed: checks.filter(c => /^campaign-mission-/.test(c.id) && c.status === 'pass').length, fixtureAssisted: true, manualRequired: checks.filter(c => /^campaign-mission-/.test(c.id) && c.status === 'manual-required').map(c => c.title), objectiveTypes: Array.from(new Set(missionCatalog.map(m => m.type || 'location'))) },
         systems: [
           { id: 'advanced-wanted-system', status: 'automated-scenario', reason: 'Пять уровней розыска, идентификация, маска, поиск места преступления, блокпосты, перехват и арест' },
-          { id: 'single-player-campaign-ending', status: 'automated-scenario', reason: 'Финальная сцена, завершение 30-й миссии, фиксация прохождения и переход в свободный режим' },
-          { id: 'smart-vehicle-theft', status: 'automated-scenario', reason: 'Угон, тревога, свидетели, транспортные типы, движение и сохранение в гараже' },
+          { id: 'smart-vehicle-theft', status: 'automated-scenario', reason: 'Угон, тревога, свидетели, транспортные типы, движение, гараж и сохранение статистики' },
           { id: 'living-npc-reactions', status: 'automated-scenario', reason: 'Реакция гражданских на нападение и ограбление, паника, банды и городские события' },
+          { id: 'robberies-criminal-profile', status: 'automated-scenario', reason: 'Успешное ограбление, прерывание, награда, розыск, свидетели и сохранение профиля' },
           { id: 'useful-smartphone', status: 'automated-scenario', reason: 'GPS, контакты, сканер защиты транспорта, мини-игры и криминальный профиль' },
+          { id: 'fixed-city-landmarks', status: 'automated-check', reason: 'Десять новых фиксированных объектов, свободные площадки, столкновения и отключение старых survival-механик' },
+          { id: 'single-player-campaign-ending', status: 'automated-scenario', reason: 'Финальная сцена, завершение 30-й миссии, фиксация прохождения и переход в свободный режим' },
           { id: 'movement', status: 'automated-smoke-test' },
           { id: 'traffic-motion', status: 'automated-smoke-test' },
           { id: 'canvas-rendering', status: 'automated-check' },
@@ -1091,10 +1095,10 @@ async function runStructuredQa() {
           { id: 'shops-purchases', status: 'automated-scenario', reason: 'Покупки аптечки, пистолета, патронов и брони выполняются в изолированном тестовом сохранении' },
           { id: 'combat-inventory', status: 'automated-scenario', reason: 'Пистолет, патроны, ближний бой, гранаты и Молотов проверяются действиями в браузере' },
           { id: 'combat-damage-and-death', status: 'automated-scenario', reason: 'Проверяются получение урона, экран смерти и возрождение в больнице' },
-          { id: 'npc-population', status: 'automated-scenario', reason: 'Проверяются реакция гражданских на удар и агрессия бойца банды' },
-          { id: 'police-pursuit-and-arrest', status: 'automated-scenario', reason: 'Проверяются преследование, сближение полиции, задержание, штраф и доставка в участок' },
+          { id: 'npc-population', status: 'automated-scenario', reason: 'Проверяются реакция гражданских на удар, паника свидетелей ограбления и агрессия бойца банды' },
+          { id: 'police-pursuit-and-arrest', status: 'automated-scenario', reason: 'Проверяются пять уровней розыска, блокпосты, перехват транспорта, задержание и доставка в участок' },
           { id: 'vehicle-availability', status: 'automated-scenario', reason: 'Создаётся тестовая припаркованная машина, затем выполняются угон, движение и гараж' },
-          { id: 'vehicle-theft-driving-garage', status: 'automated-scenario' },
+          { id: 'vehicle-theft-driving-garage', status: 'automated-scenario', reason: 'Угон автомобиля, мотоцикла и велосипеда, гараж, сохранение счётчика угонов в криминальном профиле' },
           { id: 'save-state-integrity', status: 'automated-scenario', reason: 'Проверяется реальная перезагрузка страницы и восстановление баланса из сохранения' },
           { id: 'save-reload-persistence', status: 'automated-scenario' },
           { id: 'weather-events', status: 'automated-scenario-partial', reason: 'Проверяется переключение погодных состояний; естественные случайные события требуют длительного прогона' },
@@ -1108,9 +1112,6 @@ async function runStructuredQa() {
           { id: 'wall-construction', status: 'automated-scenario' },
           { id: 'throwable-weapons', status: 'automated-scenario' },
           { id: 'phone-apps', status: 'automated-scenario' },
-          { id: 'phone-criminal-profile', status: 'automated-scenario' },
-          { id: 'criminal-profile-and-store-robbery', status: 'automated-scenario' },
-          { id: 'fixed-city-landmarks', status: 'automated-check' },
           { id: 'emote-system', status: 'automated-scenario' },
           { id: 'yeti-side-story', status: 'fixture-assisted-both-endings' },
           { id: 'death-state', status: 'automated-scenario', reason: 'Проверяются HP=0, экран смерти, кнопка и фактическое возрождение в больнице' }
@@ -1423,18 +1424,19 @@ process.on('SIGTERM', async () => {
   process.exit(0);
 });
  + (robbery?.earnings || 0) +
-        '; розыск: ' + !!robbery?.wantedRaised + '; блокировка точки: ' + !!robbery?.storeCooldown,
+        '; свидетель паникует: ' + !!robbery?.witnessPanicked + '; сохранение профиля: ' + !!robbery?.persistedProfile +
+        '; прерывание без награды: ' + !!robbery?.abort?.noReward,
       robbery };
   });
   await result('phone-criminal-profile', 'Телефон: приложение криминального профиля', async () => {
     await page.keyboard.press('5');
     await page.locator('#phoneHome .phone-app').filter({ hasText: 'Криминал' }).click({ timeout: 5000 });
     const panel = await page.locator('#phoneProfileArea').evaluate(el => getComputedStyle(el).display !== 'none' && el.getBoundingClientRect().width > 0);
-    const text = await page.locator('#phoneProfileStats').innerText();
+    const profileText = await page.locator('#phoneProfileStats').innerText();
     await page.locator('#phoneClose').click();
-    return { ok: panel && text.includes('Ограбления') && text.includes('Угоны транспорта') && text.includes('Аресты'),
-      detail: 'Панель профиля открыта: ' + panel + '; поля статистики: ' + text.replace(/\\n/g, ' · '),
-      panel, stats: text };
+    return { ok: panel && profileText.includes('Ограбления') && profileText.includes('Угоны транспорта') && profileText.includes('Аресты'),
+      detail: 'Профиль открыт: ' + panel + '; отображаются ограбления, угоны и аресты',
+      panel, stats: profileText };
   });
   await result('campaign-ending-sequence', 'Финал сюжетной кампании и завершение 30-й миссии', async () => {
     await act('campaign-ending', {});
@@ -1869,11 +1871,6 @@ async function runStructuredQa() {
       coverage: {
         campaign: { discovered: missionCatalog.length, metadataValidated: missionCatalogOk ? missionCatalog.length : missionCatalog.length - invalidMissions.length, executed: checks.filter(c => /^campaign-mission-/.test(c.id) && c.status === 'pass').length, fixtureAssisted: true, manualRequired: checks.filter(c => /^campaign-mission-/.test(c.id) && c.status === 'manual-required').map(c => c.title), objectiveTypes: Array.from(new Set(missionCatalog.map(m => m.type || 'location'))) },
         systems: [
-          { id: 'advanced-wanted-system', status: 'automated-scenario', reason: 'Пять уровней розыска, идентификация, маска, поиск места преступления, блокпосты, перехват и арест' },
-          { id: 'single-player-campaign-ending', status: 'automated-scenario', reason: 'Финальная сцена, завершение 30-й миссии, фиксация прохождения и переход в свободный режим' },
-          { id: 'smart-vehicle-theft', status: 'automated-scenario', reason: 'Угон, тревога, свидетели, транспортные типы, движение и сохранение в гараже' },
-          { id: 'living-npc-reactions', status: 'automated-scenario', reason: 'Реакция гражданских на нападение и ограбление, паника, банды и городские события' },
-          { id: 'useful-smartphone', status: 'automated-scenario', reason: 'GPS, контакты, сканер защиты транспорта, мини-игры и криминальный профиль' },
           { id: 'movement', status: 'automated-smoke-test' },
           { id: 'traffic-motion', status: 'automated-smoke-test' },
           { id: 'canvas-rendering', status: 'automated-check' },
@@ -1883,10 +1880,10 @@ async function runStructuredQa() {
           { id: 'shops-purchases', status: 'automated-scenario', reason: 'Покупки аптечки, пистолета, патронов и брони выполняются в изолированном тестовом сохранении' },
           { id: 'combat-inventory', status: 'automated-scenario', reason: 'Пистолет, патроны, ближний бой, гранаты и Молотов проверяются действиями в браузере' },
           { id: 'combat-damage-and-death', status: 'automated-scenario', reason: 'Проверяются получение урона, экран смерти и возрождение в больнице' },
-          { id: 'npc-population', status: 'automated-scenario', reason: 'Проверяются реакция гражданских на удар и агрессия бойца банды' },
-          { id: 'police-pursuit-and-arrest', status: 'automated-scenario', reason: 'Проверяются преследование, сближение полиции, задержание, штраф и доставка в участок' },
+          { id: 'npc-population', status: 'automated-scenario', reason: 'Проверяются реакция гражданских на удар, паника свидетелей ограбления и агрессия бойца банды' },
+          { id: 'police-pursuit-and-arrest', status: 'automated-scenario', reason: 'Проверяются пять уровней розыска, блокпосты, перехват транспорта, задержание и доставка в участок' },
           { id: 'vehicle-availability', status: 'automated-scenario', reason: 'Создаётся тестовая припаркованная машина, затем выполняются угон, движение и гараж' },
-          { id: 'vehicle-theft-driving-garage', status: 'automated-scenario' },
+          { id: 'vehicle-theft-driving-garage', status: 'automated-scenario', reason: 'Угон автомобиля, мотоцикла и велосипеда, гараж, сохранение счётчика угонов в криминальном профиле' },
           { id: 'save-state-integrity', status: 'automated-scenario', reason: 'Проверяется реальная перезагрузка страницы и восстановление баланса из сохранения' },
           { id: 'save-reload-persistence', status: 'automated-scenario' },
           { id: 'weather-events', status: 'automated-scenario-partial', reason: 'Проверяется переключение погодных состояний; естественные случайные события требуют длительного прогона' },
@@ -1900,9 +1897,6 @@ async function runStructuredQa() {
           { id: 'wall-construction', status: 'automated-scenario' },
           { id: 'throwable-weapons', status: 'automated-scenario' },
           { id: 'phone-apps', status: 'automated-scenario' },
-          { id: 'phone-criminal-profile', status: 'automated-scenario' },
-          { id: 'criminal-profile-and-store-robbery', status: 'automated-scenario' },
-          { id: 'fixed-city-landmarks', status: 'automated-check' },
           { id: 'emote-system', status: 'automated-scenario' },
           { id: 'yeti-side-story', status: 'fixture-assisted-both-endings' },
           { id: 'death-state', status: 'automated-scenario', reason: 'Проверяются HP=0, экран смерти, кнопка и фактическое возрождение в больнице' }
