@@ -728,3 +728,8 @@
 
 - test: assert arrest requires direct line of sight
 - Список файлов недоступен в событии push.
+
+### 2026-12-04T15:56:38+03:00 — [33a2bbefffef](https://github.com/auqgesttdev/American-Hood/commit/33a2bbefffef71acb07d8d79810e2943e2c2b9b0)
+
+- test: assert masked crimes do not reveal identity
+- Список файлов недоступен в событии push.
