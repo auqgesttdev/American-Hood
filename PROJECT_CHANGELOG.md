@@ -1103,3 +1103,8 @@
 
 - fix: preserve wanted search timer during cruiser spawning
 - Список файлов недоступен в событии push.
+
+### 2026-12-05T11:10:10+03:00 — [759fef9a6772](https://github.com/auqgesttdev/American-Hood/commit/759fef9a6772775bb73b577fc81e0e97502c6aa1)
+
+- test: verify police pursuits work with ambient traffic disabled
+- Список файлов недоступен в событии push.
