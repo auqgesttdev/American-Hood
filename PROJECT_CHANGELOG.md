@@ -1098,3 +1098,8 @@
 
 - fix: keep wanted cruiser pursuits isolated to single-player
 - Список файлов недоступен в событии push.
+
+### 2026-12-05T11:09:35+03:00 — [2d917fd6c1d0](https://github.com/auqgesttdev/American-Hood/commit/2d917fd6c1d0849366f96579c4c388d3985dbfa7)
+
+- fix: preserve wanted search timer during cruiser spawning
+- Список файлов недоступен в событии push.
