@@ -1118,3 +1118,8 @@
 
 - test: cover civilian witness crime reporting
 - Список файлов недоступен в событии push.
+
+### 2026-12-05T11:13:18+03:00 — [fe63426c543d](https://github.com/auqgesttdev/American-Hood/commit/fe63426c543daeaa4b0527a913c87e253fc032e4)
+
+- fix: restore mask state after civilian witness QA
+- Список файлов недоступен в событии push.
