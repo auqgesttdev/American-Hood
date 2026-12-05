@@ -1073,3 +1073,8 @@
 
 - feat: steer traffic police around buildings during pursuits
 - Список файлов недоступен в событии push.
+
+### 2026-12-05T11:04:18+03:00 — [5bf8316084f9](https://github.com/auqgesttdev/American-Hood/commit/5bf8316084f9c21fa7b411fdf5c07bb71647fecc)
+
+- fix: preserve correct police pursuit steering angle
+- Список файлов недоступен в событии push.
