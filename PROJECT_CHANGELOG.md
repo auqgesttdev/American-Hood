@@ -1078,3 +1078,8 @@
 
 - fix: preserve correct police pursuit steering angle
 - Список файлов недоступен в событии push.
+
+### 2026-12-05T11:07:16+03:00 — [eb0a358bab83](https://github.com/auqgesttdev/American-Hood/commit/eb0a358bab836a9375473495443090e54b05d3de)
+
+- feat: add wanted-level police cruiser pursuits
+- Список файлов недоступен в событии push.
