@@ -5878,7 +5878,7 @@ var gpsApp=document.createElement('button');gpsApp.type='button';gpsApp.classNam
   // ============ ЛОКАЛЬНАЯ ДИАГНОСТИКА ВЛАДЕЛЬЦА ============
   // Панель доступна только подтверждённому админ-аккаунту с ником @auqgestt.
   var diagnosticsButton=null, diagnosticsPanel=null, diagnosticsOpen=false;
-  var diagnosticsFrames=0, diagnosticsLastSample=0, diagnosticsFps=0, diagnosticsFrameMs=0, diagnosticsFrameMsSum=0, diagnosticsAvgFrameMs=0;
+  var diagnosticsFrames=0, diagnosticsLastSample=0, diagnosticsFps=0, diagnosticsFrameMs=0, diagnosticsFrameMsSum=0, diagnosticsAvgFrameMs=0, diagnosticsUpdateMs=0, diagnosticsDrawMs=0, diagnosticsUpdateSum=0, diagnosticsDrawSum=0, diagnosticsPerfSamples=0;
   var diagnosticsErrors=[];
   function isDiagnosticsOwner(){
     var nick=authUser&&String(authUser.nickname||'').trim().replace(/^@/,'').toLowerCase();
@@ -5919,6 +5919,7 @@ var gpsApp=document.createElement('button');gpsApp.type='button';gpsApp.classNam
     var err=diagnosticsErrors.length?diagnosticsErrors.slice(-5).join('\n'):'Ошибок JS не зафиксировано';
     var rows=[
       ['FPS',diagnosticsFps+' FPS · '+diagnosticsFrameMs.toFixed(1)+' мс'],
+      ['Нагрузка','Update '+diagnosticsUpdateMs.toFixed(1)+' мс · Draw '+diagnosticsDrawMs.toFixed(1)+' мс'],
       ['Режим',singleCampaignActive?'Сюжет / одиночный':(isCoopMode?'Кооп':'Меню / другое')],
       ['Игрок','X '+Math.round(player.x)+' · Y '+Math.round(player.y)],
       ['Здоровье',Math.round(player.hp)+' / '+Math.round(player.maxHp)+' · броня '+Math.round(player.armor)],
@@ -5949,10 +5950,10 @@ var gpsApp=document.createElement('button');gpsApp.type='button';gpsApp.classNam
   function gameLoop() {
     var now = Date.now();
     var rawFrameMs=now-lastTime;diagnosticsFrameMs=rawFrameMs;diagnosticsFrameMsSum+=rawFrameMs;diagnosticsFrames++;
-    if(now-diagnosticsLastSample>=1000){diagnosticsFps=Math.round(diagnosticsFrames*1000/(now-diagnosticsLastSample||1000));diagnosticsAvgFrameMs=diagnosticsFrames?diagnosticsFrameMsSum/diagnosticsFrames:0;diagnosticsFrameMsSum=0;diagnosticsFrames=0;diagnosticsLastSample=now;if(diagnosticsOpen)renderDiagnostics();}
+    if(now-diagnosticsLastSample>=1000){diagnosticsFps=Math.round(diagnosticsFrames*1000/(now-diagnosticsLastSample||1000));diagnosticsAvgFrameMs=diagnosticsFrames?diagnosticsFrameMsSum/diagnosticsFrames:0;diagnosticsUpdateMs=diagnosticsPerfSamples?diagnosticsUpdateSum/diagnosticsPerfSamples:0;diagnosticsDrawMs=diagnosticsPerfSamples?diagnosticsDrawSum/diagnosticsPerfSamples:0;diagnosticsFrameMsSum=0;diagnosticsUpdateSum=0;diagnosticsDrawSum=0;diagnosticsPerfSamples=0;diagnosticsFrames=0;diagnosticsLastSample=now;if(diagnosticsOpen)renderDiagnostics();}
     var dt = Math.min((now - lastTime) / 1000, 0.05);
     lastTime = now;
-    if (currentScreen === 'game') { var wheelOpen=!!(document.getElementById('weaponWheelOverlay')&&document.getElementById('weaponWheelOverlay').classList.contains('active'));if(!(wheelOpen&&!isCoopMode))update(dt);draw(); }
+    if (currentScreen === 'game') { var wheelOpen=!!(document.getElementById('weaponWheelOverlay')&&document.getElementById('weaponWheelOverlay').classList.contains('active'));var perfStart=performance.now();if(!(wheelOpen&&!isCoopMode))update(dt);var drawStart=performance.now();diagnosticsUpdateSum+=drawStart-perfStart;draw();diagnosticsDrawSum+=performance.now()-drawStart;diagnosticsPerfSamples++; }
     if (saveDirty && now - lastWriteTime > 2000) {
       writeSave(); saveDirty = false; lastWriteTime = now;
       if (authUser && !singleCampaignActive) syncAccountProfile();
@@ -6033,6 +6034,7 @@ var gpsApp=document.createElement('button');gpsApp.type='button';gpsApp.classNam
         input: { w: !!keys.w, a: !!keys.a, s: !!keys.s, d: !!keys.d, chatFocused: document.activeElement === chatInput, weaponWheelOpen: !!(document.getElementById('weaponWheelOverlay') && document.getElementById('weaponWheelOverlay').classList.contains('active')) },
         fps: diagnosticsFps || 0,
         frameMs: Math.round((diagnosticsAvgFrameMs || diagnosticsFrameMs || 0) * 10) / 10,
+        updateMs:Math.round(diagnosticsUpdateMs*10)/10,drawMs:Math.round(diagnosticsDrawMs*10)/10,
         lastFrameMs: Math.round((diagnosticsFrameMs || 0) * 10) / 10,
         timestamp: Date.now()
       };
@@ -6367,16 +6369,16 @@ var gpsApp=document.createElement('button');gpsApp.type='button';gpsApp.classNam
       } else if (action === 'yeti-alternate-ending') {
         yetiStory.stage=5;yetiStory.dialog=false;yetiStory.trapSceneShown=true;finishYetiChoice('hunter');player.x=9000;player.y=1500;camera.x=Math.max(0,Math.min(WORLD_W-W,player.x-W/2));camera.y=Math.max(0,Math.min(WORLD_H-H,player.y-H/2));updateYetiCreature(0.25);
       } else if (action === 'audit-city-geometry') {
-        var qaOverlapCount=0,qaRoadCount=0,qaForestCount=0,qaRoadBuildings=[];
+        var qaOverlapCount=0,qaRoadCount=0,qaForestCount=0,qaRoadBuildings=[],qaOverlapPairs=[];
         for(var qbi=0;qbi<buildings.length;qbi++){
           var qb=buildings[qbi];
           if(!isCoopMode&&qb.x+qb.w>8200&&qb.y<2350)qaForestCount++;
           var qMajor=TRAFFIC_ROADS.some(function(v){return qb.x<v+150&&qb.x+qb.w>v-150||qb.y<v+150&&qb.y+qb.h>v-150;});
           var qMinor=TRAFFIC_ROADS.some(function(v){return [v+720,v+1460].some(function(r){return qb.x<r+70&&qb.x+qb.w>r-70||qb.y<r+70&&qb.y+qb.h>r-70;});});
           if(qMajor||qMinor){qaRoadCount++;qaRoadBuildings.push({x:qb.x,y:qb.y,w:qb.w,h:qb.h,type:qb.buildingType||'special',playerHome:!!qb.isPlayerHome,facility:qb.isFacility||null,missionWarehouse:!!qb.isMissionWarehouse,abandoned:!!qb.isAbandonedMissionSite,major:!!qMajor,minor:!!qMinor});}
-          for(var qbj=qbi+1;qbj<buildings.length;qbj++){var qo=buildings[qbj];if(qb.x<qo.x+qo.w-1&&qb.x+qb.w>qo.x+1&&qb.y<qo.y+qo.h-1&&qb.y+qb.h>qo.y+1)qaOverlapCount++;}
+          for(var qbj=qbi+1;qbj<buildings.length;qbj++){var qo=buildings[qbj];if(qb.x<qo.x+qo.w-1&&qb.x+qb.w>qo.x+1&&qb.y<qo.y+qo.h-1&&qb.y+qb.h>qo.y+1){qaOverlapCount++;if(qaOverlapPairs.length<12)qaOverlapPairs.push({a:{x:Math.round(qb.x),y:Math.round(qb.y),w:Math.round(qb.w),h:Math.round(qb.h),type:qb.buildingType||'special'},b:{x:Math.round(qo.x),y:Math.round(qo.y),w:Math.round(qo.w),h:Math.round(qo.h),type:qo.buildingType||'special'}});}}
         }
-        window.__AH_LAST_CITY_GEOMETRY_QA__={buildings:buildings.length,overlaps:qaOverlapCount,roadIntersections:qaRoadCount,roadBuildings:qaRoadBuildings,forestIntersections:qaForestCount,world:{width:WORLD_W,height:WORLD_H}};
+        window.__AH_LAST_CITY_GEOMETRY_QA__={buildings:buildings.length,overlaps:qaOverlapCount,overlapPairs:qaOverlapPairs,roadIntersections:qaRoadCount,roadBuildings:qaRoadBuildings,forestIntersections:qaForestCount,world:{width:WORLD_W,height:WORLD_H}};
       } else if (action === 'parked-car-theft') {
         var qaOldX=player.x,qaOldY=player.y,qaOldMounted=inventory.mounted,qaOldModel=inventory.mountedModelId;
         var qaFixtureCar={x:Math.min(WORLD_W-500,Math.max(5600,player.x+380)),y:Math.min(WORLD_H-500,Math.max(5200,player.y+380)),dir:0,type:'car',modelId:0,stolen:false,__ahQaFixture:true};
