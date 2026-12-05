@@ -1083,3 +1083,8 @@
 
 - feat: add wanted-level police cruiser pursuits
 - Список файлов недоступен в событии push.
+
+### 2026-12-05T11:08:07+03:00 — [6715a483a144](https://github.com/auqgesttdev/American-Hood/commit/6715a483a144118435d622964e526cfd7f4b91b4)
+
+- test: add wanted police cruiser pursuit regression fixture
+- Список файлов недоступен в событии push.
