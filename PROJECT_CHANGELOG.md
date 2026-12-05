@@ -1038,3 +1038,8 @@
 
 - docs: clarify live tester QA scenario boundary
 - Список файлов недоступен в событии push.
+
+### 2026-12-05T05:16:36+03:00 — [28d6076298c2](https://github.com/auqgesttdev/American-Hood/commit/28d6076298c2b739671be42e0a55a945a2791d36)
+
+- perf: throttle city AI and cull distant ground shadows
+- Список файлов недоступен в событии push.
