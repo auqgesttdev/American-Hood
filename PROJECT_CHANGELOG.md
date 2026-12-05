@@ -1093,3 +1093,8 @@
 
 - test: cover wanted police cruiser pursuit behavior
 - Список файлов недоступен в событии push.
+
+### 2026-12-05T11:08:53+03:00 — [0d28eeb9f79e](https://github.com/auqgesttdev/American-Hood/commit/0d28eeb9f79eb69e2022c4f26c8144a1e73a53a2)
+
+- fix: keep wanted cruiser pursuits isolated to single-player
+- Список файлов недоступен в событии push.
