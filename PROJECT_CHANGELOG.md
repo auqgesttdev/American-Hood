@@ -1048,3 +1048,8 @@
 
 - perf: expose update and render timings in owner diagnostics
 - Список файлов недоступен в событии push.
+
+### 2026-12-05T05:19:49+03:00 — [f7aedd16683d](https://github.com/auqgesttdev/American-Hood/commit/f7aedd16683d3d9d59ca32d92a7eb409b3184714)
+
+- fix: clear landmark building overlaps and preserve throttled traffic QA
+- Список файлов недоступен в событии push.
