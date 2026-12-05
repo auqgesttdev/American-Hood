@@ -3657,10 +3657,13 @@ function updateCivilianTalkButton(){
     return false;
   }
   function collidesWithBuilding(x, y, radius) {
-    if(isInLake(x,y,radius||0))return true;
+    var collisionRadius=Math.max(0,Number(radius)||0);
+    if(isInLake(x,y,collisionRadius))return true;
     for (var i = 0; i < buildings.length; i++) {
       var b = buildings[i];
-      if(b.isLandmarkCollision){var landmarkPad=Math.max(0,Number(radius)||0);if(x+landmarkPad>b.x&&x-landmarkPad<b.x+b.w&&y+landmarkPad>b.y&&y-landmarkPad<b.y+b.h)return true;continue;}
+      // Broad phase: skip distant buildings before calculating distance to their walls.
+      if(x<b.x-collisionRadius||x>b.x+b.w+collisionRadius||y<b.y-collisionRadius||y>b.y+b.h+collisionRadius)continue;
+      if(b.isLandmarkCollision){if(x+collisionRadius>b.x&&x-collisionRadius<b.x+b.w&&y+collisionRadius>b.y&&y-collisionRadius<b.y+b.h)return true;continue;}
       // Дом имеет проходимый интерьер и дверной проём по центру нижней стены.
       function nearSegment(ax,ay,bx,by){var vx=bx-ax,vy=by-ay,t=((x-ax)*vx+(y-ay)*vy)/(vx*vx+vy*vy||1);t=Math.max(0,Math.min(1,t));var qx=ax+t*vx,qy=ay+t*vy;return Math.hypot(x-qx,y-qy)<radius;}
       var doorL=b.x+b.w/2-22,doorR=b.x+b.w/2+22,by=b.y+b.h;
