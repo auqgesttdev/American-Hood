@@ -1108,3 +1108,8 @@
 
 - test: verify police pursuits work with ambient traffic disabled
 - Список файлов недоступен в событии push.
+
+### 2026-12-05T11:12:29+03:00 — [b9b53ce680fd](https://github.com/auqgesttdev/American-Hood/commit/b9b53ce680fd5c218ac32f6e64eb5ab1004b9b32)
+
+- feat: let civilian witnesses report nearby violence
+- Список файлов недоступен в событии push.
