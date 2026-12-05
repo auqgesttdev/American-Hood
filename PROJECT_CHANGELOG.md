@@ -1063,3 +1063,8 @@
 
 - perf: spread civilian streaming work across frames
 - Список файлов недоступен в событии push.
+
+### 2026-12-05T11:00:30+03:00 — [db72a11b6c1a](https://github.com/auqgesttdev/American-Hood/commit/db72a11b6c1ac54853e3dea1bf1d94a7b7658fbd)
+
+- perf: broad-phase building collision checks
+- Список файлов недоступен в событии push.
