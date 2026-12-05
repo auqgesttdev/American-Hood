@@ -213,6 +213,14 @@ const artifactsDir = path.join(process.cwd(), 'test-results');
       throw new Error('Police high-wanted vehicle interception regression: ' + JSON.stringify(vehicleIntercept));
     }
 
+    const cruiserPursuit = await page.evaluate(() => {
+      window.__AH_TEST_ACTION__('wanted-cruiser-pursuit', {});
+      return window.__AH_LAST_WANTED_CRUISER_QA__ || null;
+    });
+    if (!cruiserPursuit || !cruiserPursuit.spawned || !cruiserPursuit.moved || !cruiserPursuit.retainedWhenTrafficEmpty) {
+      throw new Error('Wanted police cruiser pursuit regression: ' + JSON.stringify(cruiserPursuit));
+    }
+
     const arrestLos = await page.evaluate(() => {
       window.__AH_TEST_ACTION__('wanted-arrest-los', {});
       return window.__AH_LAST_WANTED_ARREST_LOS_QA__ || null;
