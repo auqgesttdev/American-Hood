@@ -1058,3 +1058,8 @@
 
 - perf: adapt mobile canvas resolution to measured FPS
 - Список файлов недоступен в событии push.
+
+### 2026-12-05T11:00:02+03:00 — [372446793fe5](https://github.com/auqgesttdev/American-Hood/commit/372446793fe5db33fb6e0fe677f20f8e6d33c48b)
+
+- perf: spread civilian streaming work across frames
+- Список файлов недоступен в событии push.
