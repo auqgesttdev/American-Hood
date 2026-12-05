@@ -1053,3 +1053,8 @@
 
 - fix: clear landmark building overlaps and preserve throttled traffic QA
 - Список файлов недоступен в событии push.
+
+### 2026-12-05T10:01:49+03:00 — [3260efb1edb6](https://github.com/auqgesttdev/American-Hood/commit/3260efb1edb6f30d49c19a5bc261ea8acca5145b)
+
+- perf: adapt mobile canvas resolution to measured FPS
+- Список файлов недоступен в событии push.
