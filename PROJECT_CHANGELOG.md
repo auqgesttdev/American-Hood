@@ -1068,3 +1068,8 @@
 
 - perf: broad-phase building collision checks
 - Список файлов недоступен в событии push.
+
+### 2026-12-05T11:03:57+03:00 — [b75d3609d448](https://github.com/auqgesttdev/American-Hood/commit/b75d3609d448730a0796d18f3dd6125c003b2a17)
+
+- feat: steer traffic police around buildings during pursuits
+- Список файлов недоступен в событии push.
