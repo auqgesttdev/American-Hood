@@ -213,6 +213,14 @@ const artifactsDir = path.join(process.cwd(), 'test-results');
       throw new Error('Police high-wanted vehicle interception regression: ' + JSON.stringify(vehicleIntercept));
     }
 
+    const civilianWitness = await page.evaluate(() => {
+      window.__AH_TEST_ACTION__('civilian-witness-report', {});
+      return window.__AH_LAST_CIVILIAN_WITNESS_QA__ || null;
+    });
+    if (!civilianWitness || !civilianWitness.reported || !civilianWitness.panic || civilianWitness.wanted !== 1) {
+      throw new Error('Civilian witness reporting regression: ' + JSON.stringify(civilianWitness));
+    }
+
     const cruiserPursuit = await page.evaluate(() => {
       window.__AH_TEST_ACTION__('wanted-cruiser-pursuit', {});
       return window.__AH_LAST_WANTED_CRUISER_QA__ || null;
