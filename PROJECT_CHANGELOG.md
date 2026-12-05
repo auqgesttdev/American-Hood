@@ -1043,3 +1043,8 @@
 
 - perf: throttle city AI and cull distant ground shadows
 - Список файлов недоступен в событии push.
+
+### 2026-12-05T05:17:07+03:00 — [46b26b11c574](https://github.com/auqgesttdev/American-Hood/commit/46b26b11c574cc819bbc1f28b15f6783a36393f3)
+
+- perf: expose update and render timings in owner diagnostics
+- Список файлов недоступен в событии push.
