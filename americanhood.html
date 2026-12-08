@@ -4804,7 +4804,7 @@ function updateRareStreetEvents(dt){if(isCoopMode||currentScreen!=='game'||playe
         }
       });});
       ctx.restore();
-      window.__AH_FOREST_ROAD_AXES__={vertical:forestVerticalRoads.map(function(r){return r.x;}),horizontal:forestHorizontalRoads.map(function(r){return r.y;}),boundaryConnectorX:8000};
+      window.__AH_FOREST_ROAD_AXES__={vertical:forestVerticalRoads.map(function(r){return r.x;}).sort(function(a,b){return a-b;}),horizontal:forestHorizontalRoads.map(function(r){return r.y;}).sort(function(a,b){return a-b;}),boundaryConnectorX:8000};
       window.__AH_FOREST_ROAD_RENDER_VERSION__=3;
     }
     if(WORLD_W>10000&&camera.x<13850&&camera.y<13300&&camera.x+W>9800&&camera.y+H>9200){ctx.fillStyle='rgba(20,35,42,.16)';ctx.fillRect(9800,9300,3900,3600);ctx.fillStyle='#d3d9d2';ctx.font='bold 30px sans-serif';ctx.textAlign='center';ctx.fillText('ПРОМЫШЛЕННЫЙ РАЙОН · ПОРТ',11750,9380);ctx.textAlign='left';}
