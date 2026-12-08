@@ -1213,3 +1213,8 @@
 
 - docs: record forest overlay road continuity fix
 - Список файлов недоступен в событии push.
+
+### 2026-12-08T16:44:26+03:00 — [82c88dcfca90](https://github.com/auqgesttdev/American-Hood/commit/82c88dcfca90a53566f58bf2194af1eb114e8ee0)
+
+- fix: continue city roads through Old Forest boundary
+- Список файлов недоступен в событии push.
