@@ -1223,3 +1223,8 @@
 
 - test: assert continuous roads across Old Forest boundary
 - Список файлов недоступен в событии push.
+
+### 2026-12-08T16:45:38+03:00 — [038fbbe60a5d](https://github.com/auqgesttdev/American-Hood/commit/038fbbe60a5d3741796c30d312d886e74fa1336a)
+
+- fix: restore full active road grid through Old Forest
+- Список файлов недоступен в событии push.
