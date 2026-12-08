@@ -1123,3 +1123,8 @@
 
 - fix: restore mask state after civilian witness QA
 - Список файлов недоступен в событии push.
+
+### 2026-12-08T16:26:24+03:00 — [7cab28ee396e](https://github.com/auqgesttdev/American-Hood/commit/7cab28ee396e842428545c7f284fcdb7756efbcc)
+
+- docs: sync next tasks with Dec 8 QA and current main
+- Список файлов недоступен в событии push.
