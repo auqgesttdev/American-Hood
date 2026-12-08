@@ -1238,3 +1238,8 @@
 
 - fix: align Old Forest road continuations to active map grid
 - Список файлов недоступен в событии push.
+
+### 2026-12-08T16:46:49+03:00 — [30f51fe9da74](https://github.com/auqgesttdev/American-Hood/commit/30f51fe9da74516ba5330e8ca7c3ac6309683b4d)
+
+- test: assert active forest road axes remain continuous
+- Список файлов недоступен в событии push.
