@@ -1193,3 +1193,8 @@
 
 - fix: redraw paved roads above the forest terrain layer
 - Список файлов недоступен в событии push.
+
+### 2026-12-08T16:41:58+03:00 — [9ad00b6780ec](https://github.com/auqgesttdev/American-Hood/commit/9ad00b6780ec2065d5108a234ce065e022c71a71)
+
+- test: assert forest paved roads render above forest layer
+- Список файлов недоступен в событии push.
