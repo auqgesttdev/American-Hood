@@ -1143,3 +1143,8 @@
 
 - test: verify hospital location and full health after respawn
 - Список файлов недоступен в событии push.
+
+### 2026-12-08T16:30:44+03:00 — [93b96ed8a43f](https://github.com/auqgesttdev/American-Hood/commit/93b96ed8a43f1dd725245c6eb4214dc15dac4066)
+
+- docs: record strengthened hospital respawn regression test
+- Список файлов недоступен в событии push.
