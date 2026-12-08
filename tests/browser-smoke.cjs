@@ -123,6 +123,15 @@ const artifactsDir = path.join(process.cwd(), 'test-results');
       throw new Error('Fixed city landmark / map coverage regression: ' + JSON.stringify(cityMap));
     }
 
+    const forestRoads = await page.evaluate(() => {
+      window.__AH_TEST_ACTION__('forest-roads', {});
+      return window.__AH_LAST_FOREST_ROADS_QA__ || null;
+    });
+    if (!forestRoads || !forestRoads.checked || forestRoads.blockerCount !== 0 ||
+        forestRoads.forestTreeCount < 100 || forestRoads.forestBushCount < 5) {
+      throw new Error('Old Forest road continuity / vegetation clearance regression: ' + JSON.stringify(forestRoads));
+    }
+
     const diagnosticsButton = page.locator('#ahDiagnosticsButton');
     await diagnosticsButton.waitFor({ state: 'visible', timeout: 10000 });
     await diagnosticsButton.click();
