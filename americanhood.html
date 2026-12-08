@@ -2678,6 +2678,7 @@
     var rand = mulberry32(seed);
     // Свободный коридор County Rd 12: здания не должны перекрывать проезжую часть и обочины.
     function overlapsCountyRoad(x,y,w,h){return !isCoopMode&&((x<13330&&x+w>13070&&y<8450&&y+h>2450)||(x<13270&&x+w>12020&&y<9120&&y+h>8320)||(x<12280&&x+w>11580&&y<9700&&y+h>8950)||(x<12360&&x+w>11900&&y<10330&&y+h>8980)||(x<790&&x+w>490&&y<12900&&y+h>1550)||(x<1510&&x+w>650&&y<6620&&y+h>4850));}
+    function nearForestRoad(x,y,pad){if(isCoopMode||x<8050||y>2400)return false;var p=pad||112;for(var ri=0;ri<TRAFFIC_ROADS.length;ri++){var v=TRAFFIC_ROADS[ri];if(Math.abs(x-v)<p||Math.abs(y-v)<p||Math.abs(x-(v+720))<p-22||Math.abs(y-(v+720))<p-22||Math.abs(x-(v+1460))<p-22||Math.abs(y-(v+1460))<p-22)return true;}return false;}
     // Плотность объектов увеличена для карты 10000x10000 без перегруза мобильных устройств.
     lakes=[];var lakeCount=campaignActive()?0:2+Math.floor(rand()*2);for(var lgi=0;lgi<lakeCount;lgi++){var lx,ly,lrx=250+rand()*170,lry=190+rand()*140,ltries=0;do{lx=500+rand()*(WORLD_W-1000);ly=500+rand()*(WORLD_H-1000);ltries++;}while(ltries<100&&(Math.hypot(lx-SPAWN_X,ly-SPAWN_Y)<900||shops.some(function(sh){return Math.hypot(lx-sh.x,ly-sh.y)<650;})||lakes.some(function(old){return Math.hypot(lx-old.x,ly-old.y)<Math.max(lrx,lry)+Math.max(old.rx,old.ry)+450;})));if(ltries<100)lakes.push({x:lx,y:ly,rx:lrx,ry:lry,seed:Math.floor(rand()*10000)});}
     if(!isCoopMode)lakes.push({x:11900,y:12850,rx:2050,ry:1320,seed:9137,coast:true});
@@ -2843,9 +2844,10 @@
     }
     // Отдельный густой массив Старого леса в северо-восточной части одиночной карты.
     if(!isCoopMode){
-      for(var fti=0;fti<190;fti++){
-        var ftx=8350+rand()*5550,fty=90+rand()*2160;
-        if(!inAnyBuilding(ftx,fty,38)&&!isInLake(ftx,fty,35))trees.push({x:ftx,y:fty,r:27+rand()*19,forest:true});
+      // Лес не должен перекрывать существующие главные улицы и квартальные проезды.
+      var forestTreeCount=0,forestTreeTries=0;
+      while(forestTreeCount<190&&forestTreeTries<190*24){forestTreeTries++;var ftx=8350+rand()*5550,fty=90+rand()*2160;
+        if(!inAnyBuilding(ftx,fty,38)&&!isInLake(ftx,fty,35)&&!nearForestRoad(ftx,fty,118)){trees.push({x:ftx,y:fty,r:27+rand()*19,forest:true});forestTreeCount++;}
       }
     }
     // КУСТЫ - КРУПНЕЕ И КУЧНЕЕ
@@ -2856,7 +2858,7 @@
       while (br < 25 && (inAnyBuilding(bx2, by2, 60) || isInLake(bx2,by2,55) || Math.hypot(bx2-WORLD_W/2, by2-WORLD_H/2) < 120));
       if (!inAnyBuilding(bx2, by2, 50) && !TRAFFIC_ROADS.some(function(v){return Math.abs(bx2-v)<115||Math.abs(by2-v)<115;})) bushes.push({ x:bx2, y:by2, r:24+rand()*15 });
     }
-    if(!isCoopMode){for(var fbi=0;fbi<22;fbi++){var fbx=8350+rand()*5550,fby=90+rand()*2160;if(!inAnyBuilding(fbx,fby,34)&&!isInLake(fbx,fby,30))bushes.push({x:fbx,y:fby,r:22+rand()*24,forest:true});}}
+    if(!isCoopMode){var forestBushCount=0,forestBushTries=0;while(forestBushCount<22&&forestBushTries<22*24){forestBushTries++;var fbx=8350+rand()*5550,fby=90+rand()*2160;if(!inAnyBuilding(fbx,fby,34)&&!isInLake(fbx,fby,30)&&!nearForestRoad(fbx,fby,105)){bushes.push({x:fbx,y:fby,r:22+rand()*24,forest:true});forestBushCount++;}}}
     // КЛАСТЕРЫ КУСТОВ (12 групп по 4-7 кустов)
     for (var c = 0; c < 5; c++) {
       var ccx, ccy, ctr = 0;
@@ -2978,7 +2980,7 @@
       });
     }
     // Освобождаем трассу, сельскую ветку и площадку фермы от случайных объектов.
-     if(!isCoopMode){function clearCountyClutter(o){return !((Math.abs(o.x-13200)<105&&o.y>2450&&o.y<8450)||(o.x>12020&&o.x<13270&&o.y>8320&&o.y<9120)||(o.x>11580&&o.x<12280&&o.y>8950&&o.y<9700)||(o.x>11880&&o.x<12360&&o.y>8980&&o.y<10330)||(Math.abs(o.x-640)<165&&o.y>1550&&o.y<12900));}trees=trees.filter(clearCountyClutter);bushes=bushes.filter(clearCountyClutter);rocks=rocks.filter(clearCountyClutter);cityLitter=cityLitter.filter(clearCountyClutter);}
+     if(!isCoopMode){function clearCountyClutter(o){return !((Math.abs(o.x-13200)<105&&o.y>2450&&o.y<8450)||(o.x>12020&&o.x<13270&&o.y>8320&&o.y<9120)||(o.x>11580&&o.x<12280&&o.y>8950&&o.y<9700)||(o.x>11880&&o.x<12360&&o.y>8980&&o.y<10330)||(Math.abs(o.x-640)<165&&o.y>1550&&o.y<12900)||nearForestRoad(o.x,o.y,118));}trees=trees.filter(clearCountyClutter);bushes=bushes.filter(clearCountyClutter);rocks=rocks.filter(clearCountyClutter);cityLitter=cityLitter.filter(clearCountyClutter);}
      // Транспорт не появляется на земле: только покупка в магазинах.
     vehicles = [];
     playerWalls = [];
