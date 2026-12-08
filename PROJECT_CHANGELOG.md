@@ -1138,3 +1138,8 @@
 
 - test: correct hospital respawn QA coverage metadata
 - Список файлов недоступен в событии push.
+
+### 2026-12-08T16:30:31+03:00 — [33ef1adb1412](https://github.com/auqgesttdev/American-Hood/commit/33ef1adb1412c15265b2dc518ad015dbaa27f908)
+
+- test: verify hospital location and full health after respawn
+- Список файлов недоступен в событии push.
