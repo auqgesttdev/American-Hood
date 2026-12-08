@@ -128,7 +128,7 @@ const artifactsDir = path.join(process.cwd(), 'test-results');
       return window.__AH_LAST_FOREST_ROADS_QA__ || null;
     });
     if (!forestRoads || !forestRoads.checked || forestRoads.blockerCount !== 0 ||
-        forestRoads.forestTreeCount < 100 || forestRoads.forestBushCount < 5) {
+        forestRoads.forestTreeCount < 100 || forestRoads.forestBushCount < 5 || !forestRoads.renderedOverForest) {
       throw new Error('Old Forest road continuity / vegetation clearance regression: ' + JSON.stringify(forestRoads));
     }
 
