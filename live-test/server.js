@@ -1110,7 +1110,7 @@ async function runStructuredQa() {
           { id: 'phone-apps', status: 'automated-scenario' },
           { id: 'emote-system', status: 'automated-scenario' },
           { id: 'yeti-side-story', status: 'fixture-assisted-both-endings' },
-          { id: 'death-state', status: 'automated-check', reason: 'Проверяется переход HP в 0 и экран смерти; отдельный UI возрождения для одиночной кампании не найден в текущей реализации' }
+          { id: 'death-state', status: 'automated-end-to-end', reason: 'Проверяется одиночная кампания: HP достигает 0, экран смерти и кнопка больницы видимы, нажатие возрождает игрока с HP > 0 и закрывает экран смерти; дополнительно сценарий выполняется в browser-smoke.' }
         ]
       },
       visualAudit: { canvas: visualAudit, layout: layoutAudit },
