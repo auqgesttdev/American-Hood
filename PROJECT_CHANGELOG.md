@@ -1188,3 +1188,8 @@
 
 - docs: record forest road continuity fix
 - Список файлов недоступен в событии push.
+
+### 2026-12-08T16:41:28+03:00 — [7886df04f496](https://github.com/auqgesttdev/American-Hood/commit/7886df04f496d06b8047873c1f79192a8b15e6f2)
+
+- fix: redraw paved roads above the forest terrain layer
+- Список файлов недоступен в событии push.
