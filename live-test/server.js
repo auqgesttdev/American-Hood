@@ -754,10 +754,14 @@ async function runGameplayScenarioTests(add, agentState) {
     await page.waitForTimeout(180);
     const revived = await snap();
     const overlayAfter = await page.locator('#campaignDeathOverlay').evaluate(el => !!el && getComputedStyle(el).display !== 'none').catch(() => false);
-    return { ok: state.player.hp === 0 && overlayVisible && respawnVisible && revived.player.hp > 0 && !overlayAfter,
+    const atHospital = Math.abs(revived.player.x - 2530) <= 2 && Math.abs(revived.player.y - 2430) <= 2;
+    const fullHealth = revived.player.hp === revived.player.maxHp;
+    return { ok: state.player.hp === 0 && overlayVisible && respawnVisible &&
+        revived.player.hp > 0 && fullHealth && atHospital && !revived.player.mounted && !overlayAfter,
       detail: 'HP 0: ' + (state.player.hp === 0) + '; экран смерти: ' + overlayVisible +
-        '; кнопка больницы: ' + respawnVisible + '; HP после возрождения: ' + revived.player.hp,
-      before: state.player, revived: revived.player, overlayAfter };
+        '; кнопка больницы: ' + respawnVisible + '; координаты больницы: ' + atHospital +
+        '; полное HP: ' + fullHealth + '; экран закрыт: ' + !overlayAfter,
+      before: state.player, revived: revived.player, atHospital, fullHealth, overlayAfter };
   });
   await act('clear-fixtures', {}).catch(() => {});
 }
