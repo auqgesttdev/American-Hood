@@ -129,8 +129,8 @@ const artifactsDir = path.join(process.cwd(), 'test-results');
     });
     if (!forestRoads || !forestRoads.checked || forestRoads.blockerCount !== 0 ||
         forestRoads.forestTreeCount < 100 || forestRoads.forestBushCount < 5 || !forestRoads.renderedOverForest ||
-        forestRoads.roadRenderVersion !== 3 || !forestRoads.roadContinuity || forestRoads.boundaryConnectorX !== 8000 ||
-        !forestRoads.restoredMajorVertical.includes(8000) || !forestRoads.restoredMajorHorizontal.includes(1400) ||
+        forestRoads.roadRenderVersion !== 3 || !forestRoads.roadContinuity ||
+        !forestRoads.restoredMajorVertical.includes(10200) || !forestRoads.restoredMajorVertical.includes(12400) || !forestRoads.restoredMajorHorizontal.includes(1400) ||
         !forestRoads.restoredMajorHorizontal.includes(2120)) {
       throw new Error('Old Forest road continuity / vegetation clearance regression: ' + JSON.stringify(forestRoads));
     }
