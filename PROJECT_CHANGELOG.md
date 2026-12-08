@@ -1233,3 +1233,8 @@
 
 - test: verify every forest road axis stays connected
 - Список файлов недоступен в событии push.
+
+### 2026-12-08T16:46:43+03:00 — [6e5c4688a3b8](https://github.com/auqgesttdev/American-Hood/commit/6e5c4688a3b8220334561c875eda8981758de5ec)
+
+- fix: align Old Forest road continuations to active map grid
+- Список файлов недоступен в событии push.
