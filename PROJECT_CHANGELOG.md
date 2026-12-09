@@ -1433,3 +1433,8 @@
 
 - Fix campaign dialogue combat, repaint gang aggro and remove floating venue labels
 - Список файлов недоступен в событии push.
+
+### 2026-12-10T01:14:12+03:00 — [9b56ff56a5ac](https://github.com/auqgesttdev/American-Hood/commit/9b56ff56a5ac1f02df8664fe42948fb480373a69)
+
+- Enable immersive fullscreen landscape Android gameplay
+- Список файлов недоступен в событии push.
