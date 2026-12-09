@@ -1343,3 +1343,8 @@
 
 - fix(android): preserve manifest applicationId placeholder
 - Список файлов недоступен в событии push.
+
+### 2026-12-10T00:00:06+03:00 — [ce23135f11b2](https://github.com/auqgesttdev/American-Hood/commit/ce23135f11b203874a8736e02c299cf0c46eb0a5)
+
+- fix(android): correctly escape manifest placeholder in template
+- Список файлов недоступен в событии push.
