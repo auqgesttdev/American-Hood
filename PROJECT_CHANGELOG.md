@@ -1328,3 +1328,8 @@
 
 - ci(android): add signed release APK publishing workflow
 - Список файлов недоступен в событии push.
+
+### 2026-12-09T23:58:51+03:00 — [71bcc3a5275e](https://github.com/auqgesttdev/American-Hood/commit/71bcc3a5275ebe020282d3d085e1b5a36978a5a2)
+
+- docs(android): document in-game APK update and signing flow
+- Список файлов недоступен в событии push.
