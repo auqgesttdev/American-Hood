@@ -1543,3 +1543,8 @@
 
 - perf: prioritize stable 60 FPS on Android canvas
 - Список файлов недоступен в событии push.
+
+### 2026-12-10T02:05:47+03:00 — [f2624c85b1b1](https://github.com/auqgesttdev/American-Hood/commit/f2624c85b1b1f5601197ace06939bd6059a15825)
+
+- fix: protect campaign opening, unarmed start, and death UI during dialogue pause
+- Список файлов недоступен в событии push.
