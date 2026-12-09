@@ -5,6 +5,9 @@ on:
     branches: [main]
     paths:
       - 'americanhood.html'
+      - 'css/**'
+      - 'js/**'
+      - 'docs/SAFE-MODULARIZATION.md'
       - 'live-test/**'
       - 'render.yaml'
       - '.github/workflows/live-test-service.yml'
@@ -143,6 +146,7 @@ jobs:
           done
           jq -e '.ready == true and .recovering == false' /tmp/ah-restarted-status.json >/dev/null
       - name: Verify deployed Render service matches this commit
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         run: |
           expected_build=$(sha256sum americanhood.html | awk '{print substr($1,1,12)}')
           ready=0
@@ -169,7 +173,7 @@ jobs:
           if-no-files-found: warn
           retention-days: 30
       - name: Publish QA report to repository
-        if: always()
+        if: always() && github.event_name == 'push' && github.ref == 'refs/heads/main'
         uses: actions/github-script@v7
         with:
           script: |

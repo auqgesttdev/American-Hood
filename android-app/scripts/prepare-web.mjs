@@ -1,4 +1,4 @@
-import { mkdir, copyFile, readFile, writeFile } from "node:fs/promises";
+import { mkdir, copyFile, readFile, writeFile, cp } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import { dirname, resolve } from "node:path";
 
@@ -9,6 +9,8 @@ const webDir = resolve(appDir, "www");
 
 await mkdir(webDir, { recursive: true });
 await copyFile(source, resolve(webDir, "index.html"));
+await cp(resolve(appDir, "..", "css"), resolve(webDir, "css"), { recursive: true });
+await cp(resolve(appDir, "..", "js"), resolve(webDir, "js"), { recursive: true });
 await copyFile(resolve(appDir, "scripts/updater.js"), resolve(webDir, "updater.js"));
 
 const indexPath = resolve(webDir, "index.html");

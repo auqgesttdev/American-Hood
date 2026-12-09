@@ -6,6 +6,8 @@ COPY live-test/package.json ./package.json
 RUN npm install --omit=dev
 
 COPY americanhood.html ./americanhood.html
+COPY css ./css
+COPY js ./js
 COPY live-test/server.js ./server.js
 COPY live-test/game-adapter.js ./game-adapter.js
 COPY live-test/github-reports.js ./github-reports.js

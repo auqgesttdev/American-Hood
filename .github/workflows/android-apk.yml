@@ -2,10 +2,19 @@ name: American Hood Android APK
 # Rebuild after native WebView and Android-only splash updates.
 
 on:
+  pull_request:
+    paths:
+      - "americanhood.html"
+      - "css/**"
+      - "js/**"
+      - "docs/SAFE-MODULARIZATION.md"
+      - "android-app/**"
+      - ".github/workflows/android-apk.yml"
   push:
     branches: [main]
     paths:
       - "americanhood.html"
+      - "css/**"
       - "android-app/**"
       - ".github/workflows/android-apk.yml"
   workflow_dispatch:
