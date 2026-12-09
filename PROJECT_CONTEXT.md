@@ -302,3 +302,26 @@ American Hood должна выйти как устанавливаемая Andr
 - Добавлены `android-app/package.json`, `capacitor.config.json`, `scripts/prepare-web.mjs`, `README.md` и workflow `.github/workflows/android-apk.yml`.
 - Установочный APK пока не объявлять готовым: подтвердить успешный Actions run и реальное устройство.
 - Последний подтверждённый browser smoke run: `48399541888`, conclusion success; smoke test завершился успешно.
+
+
+## 12. Обновление Android APK прямо из игры — 2026-12-09
+
+### Требование пользователя
+- Установленная игра должна сама сообщать о новой версии и предлагать обновиться изнутри игры; пользователю не нужно повторно искать и вручную скачивать APK через браузер.
+- Android всё равно требует подтверждения пользователя в системном установщике. Не делать silent install и не пытаться обходить системные ограничения.
+
+### Реализация
+- `android-app/scripts/updater.js` — Android-only UI/checker, подключаемый скриптом `prepare-web.mjs` только в APK web bundle. Browser HTML остаётся без updater overlay.
+- Проверка latest stable GitHub Release не чаще одного раза в 6 часов. Сравнение versionName/tag. При наличии нового APK показывается уведомление в игре.
+- Нативный Capacitor plugin `android-app/native/ApkUpdaterPlugin.java`: версия приложения, проверка REQUEST_INSTALL_PACKAGES permission, переход в Android Settings, DownloadManager download, запуск системного APK installer после завершения.
+- Загрузка разрешена только с HTTPS URL на github.com release asset path. Файл передаётся Package Installer через AndroidX FileProvider, доступ только к папке app-specific Downloads.
+- `android-app/scripts/prepare-native.mjs` создаёт native MainActivity, добавляет plugin, manifest permission, FileProvider, versionCode/versionName и release signing config.
+- `.github/workflows/android-release.yml` собирает signed release при push tag `v*`, переименовывает APK в `american-hood.apk` и публикует его как GitHub Release asset.
+- `android-app/README.md` описывает workflow и необходимые secrets.
+
+### Release signing / rollout
+- Требуются GitHub Actions secrets `AH_ANDROID_KEYSTORE_BASE64`, `AH_ANDROID_KEYSTORE_PASSWORD`, `AH_ANDROID_KEY_ALIAS`, `AH_ANDROID_KEY_PASSWORD`.
+- Keystore должен быть постоянным, закрытым и иметь резервную копию; никогда не коммитить его. Потеря ключа лишит возможности обновлять существующую установку in-place.
+- Debug APK имеет другой debug signing identity. Первый постоянный install — первая signed release; после неё обновления могут ставиться поверх с сохранением app-private data. Если пользователь поставил debug APK, переход на signed release может потребовать uninstall и потерю локальных данных.
+- Не считать updater полностью готовым, пока не настроен release signing, опубликована первая signed release и не проверен полный update flow на TECNO SPARK 40C / Android 15.
+- Android debug build run `48404062538` успешно завершил native compile и загрузил artifact `american-hood-debug-apk`. Более поздний build run `48404408523` проверяет последние JS bridge registration и receiver lifecycle changes.
