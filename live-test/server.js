@@ -197,11 +197,13 @@ async function runCampaignObjectiveTests(add, agentState) {
           const result = await page.evaluate(() => window.__AH_LAST_CAMPAIGN_QA__ || null);
           const afterMission = await readGameSnapshot();
           const extractionValid = index !== 11 || (result?.extractionTarget?.x === 7000 && result?.extractionTarget?.y === 2960 && result?.extractionTarget?.radius === 140 && result?.exitBlockedAtWarehouse === true);
+          const deliveryValid = index !== 13 || (result?.deliveryTarget?.x === 10640 && result?.deliveryTarget?.y === 6900 && result?.deliveryTargetClear === true);
+          const informantValid = index !== 24 || (result?.informantTarget?.x === 8120 && result?.informantTarget?.y === 2650 && result?.informantTargetClear === true);
           const pauseValid = index === 29 || (afterMission.campaign?.missionAccepted === false && afterMission.missionOfferVisible === true);
-          const ok = !!result && result.completed === true && extractionValid && pauseValid;
+          const ok = !!result && result.completed === true && extractionValid && deliveryValid && informantValid && pauseValid;
           add('campaign-mission-' + (index + 1), 'Сюжетная миссия ' + (index + 1) + ': ' + mission.name,
             ok ? 'pass' : 'fail',
-            ok ? 'Проверены этапы склада, запрет преждевременного выхода из зоны входа, выход через южные ворота, пауза между миссиями и штатное завершение.' :
+            ok ? 'Проверены этапы склада и выход через южные ворота; точки доставки и информатора вне зданий; пауза между миссиями и штатное завершение.' :
               'Постановочная миссия, выходная точка или пауза между заданиями не прошла проверку.',
             { mission, result, execution: 'fixture-assisted-setpiece-handler' });
         } catch (error) {
@@ -736,6 +738,7 @@ async function runGameplayScenarioTests(add, agentState) {
   });
 
   await result('player-damage', 'Получение урона и изменение здоровья', async () => {
+    await act('teleport', { x: 7400, y: 7400 });
     const before = await snap();
     await act('damage', { amount: 20 });
     const after = await snap();
