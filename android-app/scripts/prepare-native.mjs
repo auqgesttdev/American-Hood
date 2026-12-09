@@ -7,6 +7,33 @@ const javaDir = resolve(appDir, "src/main/java/com/americanhood/game");
 const resDir = resolve(appDir, "src/main/res/xml");
 await mkdir(javaDir, { recursive: true });
 await mkdir(resDir, { recursive: true });
+const drawableDir = resolve(appDir, "src/main/res/drawable");
+const valuesDir = resolve(appDir, "src/main/res/values");
+const mipmapDir = resolve(appDir, "src/main/res/mipmap-anydpi");
+const adaptiveDir = resolve(appDir, "src/main/res/mipmap-anydpi-v26");
+await Promise.all([drawableDir, valuesDir, mipmapDir, adaptiveDir].map(dir => mkdir(dir, { recursive: true })));
+
+const launcherVector = `<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
+    <path android:fillColor="#111820" android:pathData="M0,0h108v108h-108z" />
+    <path android:fillColor="#B51F32" android:pathData="M54,9 L91,23 L87,62 Q81,84 54,99 Q27,84 21,62 L17,23 Z" />
+    <path android:fillColor="#171D25" android:pathData="M54,17 L83,28 L80,60 Q75,78 54,90 Q33,78 28,60 L25,28 Z" />
+    <path android:fillColor="#F4F1E9" android:pathData="M33,70 L46,35 L54,35 L67,70 L58,70 L54,59 L45,59 L41,70 Z M48,51 L52,51 L50,44 Z" />
+    <path android:fillColor="#D7DCE2" android:pathData="M66,35h8v13h10v-13h8v35h-8v-14h-10v14h-8z" />
+    <path android:fillColor="#B51F32" android:pathData="M15,78h18v5h-18z M75,78h18v5h-18z" />
+</vector>`;
+const adaptiveIcon = (round = false) => `<?xml version="1.0" encoding="utf-8"?>
+<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+    <background android:drawable="@color/ah_launcher_background" />
+    <foreground android:drawable="@drawable/ah_launcher_foreground" />
+</adaptive-icon>`;
+await writeFile(resolve(drawableDir, "ah_launcher_foreground.xml"), launcherVector);
+await writeFile(resolve(valuesDir, "ah_launcher_colors.xml"), `<?xml version="1.0" encoding="utf-8"?>
+<resources><color name="ah_launcher_background">#111820</color></resources>`);
+await writeFile(resolve(mipmapDir, "ic_launcher.xml"), launcherVector);
+await writeFile(resolve(adaptiveDir, "ic_launcher.xml"), adaptiveIcon());
+await writeFile(resolve(adaptiveDir, "ic_launcher_round.xml"), adaptiveIcon(true));
 
 const mainActivity = `package com.americanhood.game;
 
@@ -27,6 +54,10 @@ await copyFile(resolve("native/file_paths.xml"), resolve(resDir, "ah_file_paths.
 
 const manifestPath = resolve(appDir, "src/main/AndroidManifest.xml");
 let manifest = await readFile(manifestPath, "utf8");
+manifest = manifest.replace(/<application\\b([^>]*)>/, (match, attrs) => {
+    const clean = attrs.replace(/\\s+android:icon="[^"]*"/g, "").replace(/\\s+android:roundIcon="[^"]*"/g, "");
+    return '<application' + clean + ' android:icon="@mipmap/ic_launcher" android:roundIcon="@mipmap/ic_launcher_round">';
+});
 if (!manifest.includes("android.permission.REQUEST_INSTALL_PACKAGES")) {
     manifest = manifest.replace("<application", '    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />\n    <application');
 }
