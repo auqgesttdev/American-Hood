@@ -1488,3 +1488,8 @@
 
 - Improve loading duration and show nearby building footprints on the minimap
 - Список файлов недоступен в событии push.
+
+### 2026-12-10T01:34:42+03:00 — [63bb980cab46](https://github.com/auqgesttdev/American-Hood/commit/63bb980cab46cde0598c65278faf073e795173da)
+
+- Give the Android launch splash a deliberate cinematic hold
+- Список файлов недоступен в событии push.
