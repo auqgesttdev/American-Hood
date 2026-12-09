@@ -11,9 +11,12 @@
   let actionHandler = null;
 
   function nativeUpdater() {
-    return window.Capacitor && window.Capacitor.Plugins
-      ? window.Capacitor.Plugins.ApkUpdater
-      : null;
+    const cap = window.Capacitor;
+    if (!cap || typeof cap.registerPlugin !== "function") return null;
+    if (!cap.__americanHoodUpdater) {
+      cap.__americanHoodUpdater = cap.registerPlugin("ApkUpdater");
+    }
+    return cap.__americanHoodUpdater;
   }
 
   function versionParts(value) {
