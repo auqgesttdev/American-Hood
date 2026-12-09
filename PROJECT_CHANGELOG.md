@@ -1443,3 +1443,8 @@
 
 - Correct Android landscape manifest injection regex
 - Список файлов недоступен в событии push.
+
+### 2026-12-10T01:14:59+03:00 — [13e26e78bcd7](https://github.com/auqgesttdev/American-Hood/commit/13e26e78bcd709cfbf11a7a16898ba5ae9116100)
+
+- Reset canvas render state each frame to prevent HUD artifacts
+- Список файлов недоступен в событии push.
