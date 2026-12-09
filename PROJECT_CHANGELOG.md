@@ -1408,3 +1408,8 @@
 
 - test: align witness QA with bounded crime evidence window
 - Список файлов недоступен в событии push.
+
+### 2026-12-10T00:20:23+03:00 — [598773becbd1](https://github.com/auqgesttdev/American-Hood/commit/598773becbd140eaff844008a4700ea4b6a69b89)
+
+- perf: avoid rebuilding campaign HUD DOM every frame
+- Список файлов недоступен в событии push.
