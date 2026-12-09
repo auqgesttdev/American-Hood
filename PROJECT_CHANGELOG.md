@@ -1308,3 +1308,8 @@
 
 - docs: record HD 2D direction and Android APK architecture
 - Список файлов недоступен в событии push.
+
+### 2026-12-09T23:50:45+03:00 — [2d1409cc5731](https://github.com/auqgesttdev/American-Hood/commit/2d1409cc5731f7119ac73e15779f65324845b8fb)
+
+- ci(android): install SDK packages from hosted runner toolchain
+- Список файлов недоступен в событии push.
