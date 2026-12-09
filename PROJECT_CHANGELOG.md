@@ -1483,3 +1483,8 @@
 
 - Disable page scrolling and gestures across Android menus and registration
 - Список файлов недоступен в событии push.
+
+### 2026-12-10T01:34:40+03:00 — [2ca207e93374](https://github.com/auqgesttdev/American-Hood/commit/2ca207e933746b9040400ccdc14f04b84cd520de)
+
+- Improve loading duration and show nearby building footprints on the minimap
+- Список файлов недоступен в событии push.
