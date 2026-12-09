@@ -1533,3 +1533,8 @@
 
 - Harden mobile attack pointer handling
 - Список файлов недоступен в событии push.
+
+### 2026-12-10T01:59:31+03:00 — [aa5feac01ff5](https://github.com/auqgesttdev/American-Hood/commit/aa5feac01ff52f2b781068e0ed905a44421ad6f0)
+
+- test: wait for mission transition UI before asserting campaign completion
+- Список файлов недоступен в событии push.
