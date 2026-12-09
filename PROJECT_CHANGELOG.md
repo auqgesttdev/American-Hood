@@ -1458,3 +1458,8 @@
 
 - Disable WebView zoom and scrolling without forcing landscape orientation
 - Список файлов недоступен в событии push.
+
+### 2026-12-10T01:18:09+03:00 — [577381872e1f](https://github.com/auqgesttdev/American-Hood/commit/577381872e1f9002a0723462d4ca779ed071afdf)
+
+- Add native-only American Hood launch splash and fixed mobile viewport
+- Список файлов недоступен в событии push.
