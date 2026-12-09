@@ -1553,3 +1553,8 @@
 
 - feat: add mobile game portal to in-game smartphone and pause world
 - Список файлов недоступен в событии push.
+
+### 2026-12-10T02:09:10+03:00 — [a4699bb331b8](https://github.com/auqgesttdev/American-Hood/commit/a4699bb331b8bbca25f268b1fc9b138151237220)
+
+- fix: normalize phone portal markup and pause syntax
+- Список файлов недоступен в событии push.
