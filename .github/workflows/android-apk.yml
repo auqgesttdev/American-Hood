@@ -58,6 +58,10 @@ jobs:
         working-directory: android-app
         run: npx cap add android
 
+      - name: Prepare native updater
+        working-directory: android-app
+        run: node scripts/prepare-native.mjs
+
       - name: Sync native project
         working-directory: android-app
         run: npx cap sync android
