@@ -1283,3 +1283,8 @@
 
 - test: assert mission contact is accessible outside pharmacy
 - Список файлов недоступен в событии push.
+
+### 2026-12-09T23:36:04+03:00 — [767119c4c5a4](https://github.com/auqgesttdev/American-Hood/commit/767119c4c5a46aa75111bcf9ab44e9aee23705df)
+
+- docs: preserve Android APK release requirement in project context
+- Список файлов недоступен в событии push.
