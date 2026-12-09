@@ -1,4 +1,5 @@
 name: American Hood Android APK
+# Rebuild after native WebView and Android-only splash updates.
 
 on:
   push:
