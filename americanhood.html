@@ -4690,6 +4690,8 @@ function updateRareStreetEvents(dt){if(isCoopMode||currentScreen!=='game'||playe
   }
 
   function draw() {
+    // Восстанавливаем чистое состояние Canvas перед каждым кадром: сторонний эффект не должен оставлять чёрные следы в HUD.
+    var frameDpr=currentCanvasDpr||1;ctx.setTransform(frameDpr,0,0,frameDpr,0,0);ctx.globalAlpha=1;ctx.globalCompositeOperation='source-over';ctx.shadowBlur=0;ctx.shadowOffsetX=0;ctx.shadowOffsetY=0;ctx.filter='none';ctx.textBaseline='alphabetic';ctx.textAlign='left';
     updateCampaignHintUI();
     ctx.fillStyle = currentWeather==='snow'?'#71818a':currentWeather==='sand'?'#927b4f':'#777875'; ctx.fillRect(0, 0, W, H);
     // Фактура городского покрытия: повторяемая разметка кварталов без тяжёлых текстурных файлов.
