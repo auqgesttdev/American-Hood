@@ -1,0 +1,16 @@
+{
+  "name": "american-hood-android",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Android APK build wrapper for American Hood",
+  "scripts": {
+    "prepare:web": "node scripts/prepare-web.mjs"
+  },
+  "dependencies": {
+    "@capacitor/android": "^7.0.0",
+    "@capacitor/core": "^7.0.0"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^7.0.0"
+  }
+}
