@@ -16,9 +16,11 @@ let html = await readFile(indexPath, "utf8");
 
 const splashStyle = `
 <style id="ah-native-shell-style">
-html,body{width:100%;height:100%;min-height:100%;margin:0;overflow:hidden;overscroll-behavior:none;touch-action:pan-x pan-y}
+html,body{width:100%;height:100%;min-height:100%;margin:0;overflow:hidden!important;overscroll-behavior:none;touch-action:none}
 body{position:fixed;inset:0;-webkit-text-size-adjust:100%;-webkit-user-select:none;user-select:none}
-#gameContainer{width:100%;height:100%;height:100dvh;overflow:hidden}
+#gameContainer{width:100%;height:100%;height:100dvh;overflow:hidden;touch-action:none}
+.screen{overflow:hidden!important;overscroll-behavior:none!important;touch-action:none!important;max-height:100dvh}
+.screen *{overscroll-behavior:none}
 #ahNativeSplash{position:fixed;inset:0;z-index:2147483000;display:flex;flex-direction:column;align-items:center;justify-content:center;overflow:hidden;background:radial-gradient(ellipse at 50% 34%,#293943 0%,#111b22 52%,#080d12 100%);color:#f4f0e8;font-family:Arial,sans-serif;opacity:1;visibility:visible;transition:opacity .75s ease,visibility .75s ease}
 #ahNativeSplash.ah-splash-out{opacity:0;visibility:hidden;pointer-events:none}
 #ahNativeSplash .ah-splash-glow{position:absolute;width:72vw;height:72vw;max-width:620px;max-height:620px;border-radius:50%;background:#c78d4030;filter:blur(70px);top:8%;left:50%;transform:translateX(-50%)}
