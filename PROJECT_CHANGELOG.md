@@ -1403,3 +1403,8 @@
 
 - fix: resume completed APK installation after app restart
 - Список файлов недоступен в событии push.
+
+### 2026-12-10T00:19:41+03:00 — [27700faa8692](https://github.com/auqgesttdev/American-Hood/commit/27700faa8692a8d4592698e6a6bf00b5b5014098)
+
+- test: align witness QA with bounded crime evidence window
+- Список файлов недоступен в событии push.
