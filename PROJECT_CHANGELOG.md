@@ -1263,3 +1263,8 @@
 
 - test: prevent premature warehouse mission extraction
 - Список файлов недоступен в событии push.
+
+### 2026-12-09T23:29:40+03:00 — [48f4ce090c8e](https://github.com/auqgesttdev/American-Hood/commit/48f4ce090c8e1ca1c441c8186861a1932b772f44)
+
+- fix: move story contacts outside blocked shop interiors
+- Список файлов недоступен в событии push.
