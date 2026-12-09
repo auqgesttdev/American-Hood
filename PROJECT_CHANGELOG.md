@@ -1588,3 +1588,8 @@
 
 - Clarify isolated freeform world transformation mode
 - Список файлов недоступен в событии push.
+
+### 2026-12-10T02:51:14+03:00 — [c8b271c0c100](https://github.com/auqgesttdev/American-Hood/commit/c8b271c0c100ae0536f8230777b68b9fee0bc0a2)
+
+- Expand live sandbox content creation requirements
+- Список файлов недоступен в событии push.
