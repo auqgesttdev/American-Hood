@@ -50,3 +50,32 @@ npx cap sync android
 cd android
 ./gradlew assembleDebug
 ```
+
+## Persistent signing key — safe setup
+
+Create the keystore on a trusted computer with a current JDK (the `keytool` utility):
+
+```sh
+keytool -genkeypair -v -keystore american-hood-release.jks -alias americanhood -keyalg RSA -keysize 4096 -validity 10000
+```
+
+Choose strong unique passwords. They are entered locally into `keytool`; do not paste them into chat, commit them, or place them in workflow files. Keep at least one encrypted offline backup of `american-hood-release.jks`. Losing this file means Android cannot accept future in-place updates signed with the same app identity.
+
+Convert the file to one-line Base64 locally:
+
+- Windows PowerShell: `[Convert]::ToBase64String([IO.File]::ReadAllBytes("american-hood-release.jks")) | Set-Clipboard`
+- Linux: `base64 -w 0 american-hood-release.jks`
+- macOS: `base64 < american-hood-release.jks | tr -d '\n'`
+
+In GitHub → repository **Settings → Secrets and variables → Actions**, create these repository secrets:
+
+1. `AH_ANDROID_KEYSTORE_BASE64` — the Base64 output.
+2. `AH_ANDROID_KEYSTORE_PASSWORD` — keystore password.
+3. `AH_ANDROID_KEY_ALIAS` — `americanhood` (or the exact alias you chose).
+4. `AH_ANDROID_KEY_PASSWORD` — key password.
+
+Never upload the keystore to the repository or paste any of these values into chat. After all four secrets are saved, the first signed release can be created with a version tag such as `v1.0.0`. The release workflow validates the keystore and publishes `american-hood.apk`.
+
+## Launcher icon
+
+The Android build script creates the AH vector launcher icon and adaptive icon resources during every build. The browser build remains unchanged.
