@@ -1358,3 +1358,8 @@
 
 - fix(android): release updater receiver with activity lifecycle
 - Список файлов недоступен в событии push.
+
+### 2026-12-10T00:01:51+03:00 — [7d5fa1b4bd7c](https://github.com/auqgesttdev/American-Hood/commit/7d5fa1b4bd7c50fdbc6642f6d727f96f76ba685b)
+
+- fix(android): register Capacitor native updater bridge explicitly
+- Список файлов недоступен в событии push.
