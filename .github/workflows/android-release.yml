@@ -45,9 +45,17 @@ jobs:
       - name: Prepare release signing key
         env:
           AH_ANDROID_KEYSTORE_BASE64: ${{ secrets.AH_ANDROID_KEYSTORE_BASE64 }}
+          AH_ANDROID_KEYSTORE_PASSWORD: ${{ secrets.AH_ANDROID_KEYSTORE_PASSWORD }}
+          AH_ANDROID_KEY_ALIAS: ${{ secrets.AH_ANDROID_KEY_ALIAS }}
+          AH_ANDROID_KEY_PASSWORD: ${{ secrets.AH_ANDROID_KEY_PASSWORD }}
         run: |
           test -n "$AH_ANDROID_KEYSTORE_BASE64" || (echo "Missing AH_ANDROID_KEYSTORE_BASE64 secret" && exit 1)
+          test -n "$AH_ANDROID_KEYSTORE_PASSWORD" || (echo "Missing AH_ANDROID_KEYSTORE_PASSWORD secret" && exit 1)
+          test -n "$AH_ANDROID_KEY_ALIAS" || (echo "Missing AH_ANDROID_KEY_ALIAS secret" && exit 1)
+          test -n "$AH_ANDROID_KEY_PASSWORD" || (echo "Missing AH_ANDROID_KEY_PASSWORD secret" && exit 1)
           echo "$AH_ANDROID_KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/american-hood-release.jks"
+          test -s "$RUNNER_TEMP/american-hood-release.jks"
+          keytool -list -keystore "$RUNNER_TEMP/american-hood-release.jks" -storepass "$AH_ANDROID_KEYSTORE_PASSWORD" -alias "$AH_ANDROID_KEY_ALIAS" >/dev/null
           echo "AH_KEYSTORE_PATH=$RUNNER_TEMP/american-hood-release.jks" >> "$GITHUB_ENV"
 
       - name: Install Capacitor dependencies
