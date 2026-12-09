@@ -1438,3 +1438,8 @@
 
 - Enable immersive fullscreen landscape Android gameplay
 - Список файлов недоступен в событии push.
+
+### 2026-12-10T01:14:27+03:00 — [95ad7a681e7d](https://github.com/auqgesttdev/American-Hood/commit/95ad7a681e7d1c0e93a90835616fd354b842c74f)
+
+- Correct Android landscape manifest injection regex
+- Список файлов недоступен в событии push.
