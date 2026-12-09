@@ -1388,3 +1388,8 @@
 
 - fix: apply Android launcher icon manifest attributes
 - Список файлов недоступен в событии push.
+
+### 2026-12-10T00:18:24+03:00 — [f4f94597d2a6](https://github.com/auqgesttdev/American-Hood/commit/f4f94597d2a6140a11ffa40e45d98eb6f8e7e77d)
+
+- ci: validate all Android release signing secrets
+- Список файлов недоступен в событии push.
