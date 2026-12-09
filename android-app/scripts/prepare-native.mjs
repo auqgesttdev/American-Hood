@@ -32,6 +32,7 @@ await writeFile(resolve(drawableDir, "ah_launcher_foreground.xml"), launcherVect
 await writeFile(resolve(valuesDir, "ah_launcher_colors.xml"), `<?xml version="1.0" encoding="utf-8"?>
 <resources><color name="ah_launcher_background">#111820</color></resources>`);
 await writeFile(resolve(mipmapDir, "ic_launcher.xml"), launcherVector);
+await writeFile(resolve(mipmapDir, "ic_launcher_round.xml"), launcherVector);
 await writeFile(resolve(adaptiveDir, "ic_launcher.xml"), adaptiveIcon());
 await writeFile(resolve(adaptiveDir, "ic_launcher_round.xml"), adaptiveIcon(true));
 
