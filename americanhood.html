@@ -4198,7 +4198,7 @@ function getCampaignMissionMapPoint(m){if(!campaignMissionAccepted)return null;i
    if(i===11){
     if(campaignOps.stage===0&&d(player.x-7000,player.y-2770)<190){campaignOps.stage=1;campaignOps.alarm=50;campaignOps.enemyIds=[];var warehouseGuards=[[6770,2540],[6770,2680],[7210,2540],[7210,2680],[6890,2380],[7090,2380],[6870,2760],[7110,2760]];for(var a=0;a<warehouseGuards.length;a++)spawnCampaignEnemy('hood-warehouse-'+a,warehouseGuards[a][0],warehouseGuards[a][1],'Охрана склада',false,110,'blue');saveCampaignOps();showCampaignScene('РИКО по рации: Забирай документы и не шуми.|Игрок: Здесь охрана. Они уже заметили меня!|СИГНАЛИЗАЦИЯ: Внимание! Несанкционированное проникновение.');}
     else if(campaignOps.stage===1){campaignOps.alarm=Math.max(0,campaignOps.alarm-dt);if(campaignAliveEnemies()===0){campaignOps.stage=2;saveCampaignOps();showCampaignScene('Игрок: Склад чист. Забираю документы.|РИКО: Полиция уже едет. Уходи через южные ворота!');}else if(campaignOps.alarm===0){campaignOps.alarm=50;toast('СИГНАЛИЗАЦИЯ: подкрепление уже близко!',true);}}
-    else if(campaignOps.stage===2&&d(player.x-7000,player.y-2960)<260){campaignOps.stage=3;saveCampaignOps();completeCampaignMission(true);}
+    else if(campaignOps.stage===2&&player.y>=2960&&d(player.x-7000,player.y-2960)<140){campaignOps.stage=3;saveCampaignOps();completeCampaignMission(true);}
    }else if(i===19){
     if(campaignOps.stage===0&&d(player.x-9750,player.y-9600)<230){campaignOps.stage=1;startCampaignWave(1);showCampaignScene('МАРКУС «ДУК»: Три волны. Не дай им прорваться к дому.|РИКО: Держись за укрытием. Я прикрою левый фланг.');}
     else if(campaignOps.stage>=1&&campaignOps.stage<=3&&campaignAliveEnemies()===0){if(campaignOps.wave<3){startCampaignWave(campaignOps.wave+1);toast('Волна '+campaignOps.wave+' / 3 · держи район');}else{campaignOps.stage=4;saveCampaignOps();showCampaignScene('МАРКУС: Район устоял! Они отступают.|РИКО: Но это была только проверка. Настоящая война впереди.');completeCampaignMission(true);}}
@@ -6077,7 +6077,7 @@ var gpsApp=document.createElement('button');gpsApp.type='button';gpsApp.classNam
         garageDiagnostic: { active:!!singleCampaignActive, coop:!!isCoopMode, near:isNearCampaignGarage(), mounted:inventory.mounted||null, driven:campaignDrivenVehicle?{type:campaignDrivenVehicle.type||null,x:Number.isFinite(campaignDrivenVehicle.x)?Math.round(campaignDrivenVehicle.x):null,y:Number.isFinite(campaignDrivenVehicle.y)?Math.round(campaignDrivenVehicle.y):null}:null, count:singleCampaignData&&Array.isArray(singleCampaignData.garageVehicles)?singleCampaignData.garageVehicles.length:0 },
         campaign: { missionIndex: campaignMissionIndex, missionCount: CAMPAIGN_MISSIONS.length, missionAccepted:!!campaignMissionAccepted, missionName: currentCampaignMission() ? currentCampaignMission().name : 'Завершена' },
         missionCatalog: CAMPAIGN_MISSIONS.map(function(m,i){return{index:i+1,name:String(m.name||''),description:String(m.desc||''),type:m.type||'location',declaredType:m.type||null,need:Number(m.need)||0,reward:Number(m.reward)||0,x:Number.isFinite(m.x)?Math.round(m.x):null,y:Number.isFinite(m.y)?Math.round(m.y):null};}),
-        mission: (function(){var m=currentCampaignMission(),p=m?getCampaignMissionMapPoint(m):null;return m?{name:m.name||'',type:m.type||'',description:m.desc||'',objective:campaignHint(),target:p?{x:Math.round(p.x),y:Math.round(p.y),radius:campaignMissionIndex===11&&campaignOps.stage===2?260:Number(m.r)||180}:null,need:Number(m.need)||0,reward:Number(m.reward)||0,stage:campaignOps&&campaignOps.stage||0,wave:campaignOps&&campaignOps.wave||0,clues:campaignOps&&campaignOps.clues?campaignOps.clues.filter(Boolean).length:0}:null;})(),
+        mission: (function(){var m=currentCampaignMission(),p=m?getCampaignMissionMapPoint(m):null;return m?{name:m.name||'',type:m.type||'',description:m.desc||'',objective:campaignHint(),target:p?{x:Math.round(p.x),y:Math.round(p.y),radius:campaignMissionIndex===11&&campaignOps.stage===2?140:Number(m.r)||180}:null,need:Number(m.need)||0,reward:Number(m.reward)||0,stage:campaignOps&&campaignOps.stage||0,wave:campaignOps&&campaignOps.wave||0,clues:campaignOps&&campaignOps.clues?campaignOps.clues.filter(Boolean).length:0}:null;})(),
         shops: (Array.isArray(shops)?shops:[]).map(function(s){return{id:s.id||'',name:s.name||'',x:Math.round(s.x),y:Math.round(s.y)};}),
         nearby: {civilians:nearby(civilianNPCs,8),gangs:nearby(gangNPCs,6),enemies:nearby(enemies,8),traffic:nearby(trafficCars,8)},
         visibleUi: Array.from(document.querySelectorAll('button')).filter(function(b){var r=b.getBoundingClientRect(),s=getComputedStyle(b);return r.width>0&&r.height>0&&s.display!=='none'&&s.visibility!=='hidden';}).slice(0,24).map(function(b){return String(b.innerText||b.getAttribute('aria-label')||'').trim().replace(/\s+/g,' ').slice(0,70);}).filter(Boolean),
@@ -6205,11 +6205,12 @@ var gpsApp=document.createElement('button');gpsApp.type='button';gpsApp.classNam
         campaignRescueStarted = false; campaignSceneActive = false; campaignSceneQueue = [];
         enemies = enemies.filter(function (enemy) { return !enemy.campaignSetpieceId; });
         function qaPosition(x,y){player.x=x;player.y=y;camera.x=Math.max(0,Math.min(WORLD_W-W,player.x-W/2));camera.y=Math.max(0,Math.min(WORLD_H-H,player.y-H/2));}
-        var qaExtractionTarget=null;
+        var qaExtractionTarget=null,qaExitBlockedAtWarehouse=null;
         function qaClearCampaignEnemies(){enemies.forEach(function(enemy){if(enemy.campaignSetpieceId)enemy.hp=0;});}
         if (setpieceIndex === 11) {
           qaPosition(7000,2770); updateCampaignSetpieces(0.016); qaClearCampaignEnemies(); updateCampaignSetpieces(0.016);
-          var qaPoint=getCampaignMissionMapPoint(currentCampaignMission());qaExtractionTarget=qaPoint?{x:qaPoint.x,y:qaPoint.y,radius:260}:null;
+          var qaPoint=getCampaignMissionMapPoint(currentCampaignMission());qaExtractionTarget=qaPoint?{x:qaPoint.x,y:qaPoint.y,radius:140}:null;
+          qaPosition(7000,2770); updateCampaignSetpieces(0.016);qaExitBlockedAtWarehouse=campaignMissionIndex===11&&campaignOps.stage===2;
           qaPosition(7000,2960); updateCampaignSetpieces(0.016);
         } else if (setpieceIndex === 13) {
           qaPosition(5410,4820); campaignInteract(); campaignSceneActive=false; campaignSceneQueue=[];
@@ -6235,7 +6236,7 @@ var gpsApp=document.createElement('button');gpsApp.type='button';gpsApp.classNam
         }
         campaignSceneActive=false;campaignSceneQueue=[];updateCampaignHintUI();
         window.__AH_LAST_CAMPAIGN_QA__ = { index:setpieceIndex, name:CAMPAIGN_MISSIONS[setpieceIndex]&&CAMPAIGN_MISSIONS[setpieceIndex].name,
-          completed:campaignMissionIndex===setpieceIndex+1 || (setpieceIndex===29&&campaignMissionIndex===CAMPAIGN_MISSIONS.length), extractionTarget:qaExtractionTarget,
+          completed:campaignMissionIndex===setpieceIndex+1 || (setpieceIndex===29&&campaignMissionIndex===CAMPAIGN_MISSIONS.length), extractionTarget:qaExtractionTarget, exitBlockedAtWarehouse:qaExitBlockedAtWarehouse,
           resultingIndex:campaignMissionIndex, stage:campaignOps.stage, wave:campaignOps.wave,
           clues:campaignOps.clues, enemyCount:enemies.filter(function(enemy){return !!enemy.campaignSetpieceId;}).length,
           finale:!!campaignOps.finale, rescueStarted:!!campaignRescueStarted };
