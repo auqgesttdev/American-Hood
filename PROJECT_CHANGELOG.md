@@ -1398,3 +1398,8 @@
 
 - fix: provide legacy round launcher icon resource
 - Список файлов недоступен в событии push.
+
+### 2026-12-10T00:19:23+03:00 — [29b2a2f6230c](https://github.com/auqgesttdev/American-Hood/commit/29b2a2f6230c27fb9d1413a524133b666a2d0908)
+
+- fix: resume completed APK installation after app restart
+- Список файлов недоступен в событии push.
