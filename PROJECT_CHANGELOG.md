@@ -1578,3 +1578,8 @@
 
 - docs: link master backlog from next task
 - Список файлов недоступен в событии push.
+
+### 2026-12-10T02:42:44+03:00 — [d01f5e98a9ea](https://github.com/auqgesttdev/American-Hood/commit/d01f5e98a9ea0d1c0ad56c1326fa1f894496d8db)
+
+- docs: add co-op owner broadcast and side mission requirements
+- Список файлов недоступен в событии push.
