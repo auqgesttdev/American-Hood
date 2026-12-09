@@ -1246,7 +1246,7 @@
   function restoreSingleCampaignWorld(){
     var homeSpawnX=5270,homeSpawnY=4978,oldGarageX=5450,oldGarageY=4960;
     var w=singleCampaignData&&singleCampaignData.world;
-    if(!w){player.x=homeSpawnX;player.y=homeSpawnY;inventory.wood=0;inventory.selected=0;playerWalls.length=0;refreshInventoryUI();camera.x=Math.max(0,Math.min(WORLD_W-W,player.x-W/2));camera.y=Math.max(0,Math.min(WORLD_H-H,player.y-H/2));return;}
+    if(!w){player.x=homeSpawnX;player.y=homeSpawnY;inventory.wood=0;inventory.selected=-1;player.hasRifle=false;playerWalls.length=0;refreshInventoryUI();camera.x=Math.max(0,Math.min(WORLD_W-W,player.x-W/2));camera.y=Math.max(0,Math.min(WORLD_H-H,player.y-H/2));return;}
     var savedX=Number(w.x),savedY=Number(w.y);
     var hasSavedPosition=Number.isFinite(savedX)&&Number.isFinite(savedY);
     var savedAtGarage=hasSavedPosition&&Math.hypot(savedX-oldGarageX,savedY-oldGarageY)<150;
