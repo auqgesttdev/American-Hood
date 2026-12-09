@@ -6,22 +6,31 @@ The existing inline styles have been moved, without rewriting their rules, into 
 
 - `americanhood.html` loads the stylesheet from a relative path.
 - `android-app/scripts/prepare-web.mjs` copies the `css/` directory into Capacitor's `www/` bundle.
-- The Android APK workflow watches `css/**` so stylesheet changes trigger a rebuild.
-- The late style element created by the existing game script remains in place; it is runtime-generated and was deliberately not extracted.
-- JavaScript, game state, script execution order, and gameplay logic are unchanged in this phase.
+- The Android and Live Tester workflows watch the extracted asset directories.
+- The late style element created dynamically by the game remains in place; it is runtime-generated and was deliberately not extracted.
 
-## Rules for later phases
+## Phase 2 — extracted game JavaScript
 
-1. Keep the current single-file game as the rollback baseline until each extracted subsystem passes tests.
-2. Extract JavaScript only after mapping global dependencies and execution order.
-3. Preserve classic-script compatibility initially; do not casually convert the game to ES modules because top-level lexical bindings and load order may change.
-4. Keep each migration small and reversible.
-5. Build and test the Android APK after every meaningful extraction. Do not merge a phase solely because the browser preview works.
+The large inline game script was moved byte-for-byte into `js/americanhood.js`.
 
-## Planned order
+- It remains one **classic, parser-blocking script** (no `type="module"`, no `async`, no bundler).
+- Its position in the document is unchanged, after the Socket.IO script, so dependency and initialization order remain the same.
+- The script body was checked for JavaScript syntax after extraction.
+- Android packaging copies both `css/` and `js/` into the WebView bundle.
+- The Live Tester container serves both asset directories; browser smoke tests serve the same local files.
+- The game logic itself was not rewritten as part of this mechanical move.
 
-1. CSS extraction (this phase).
-2. Automated source checks and Android WebView smoke tests.
-3. Identify JavaScript subsystem boundaries and dependencies.
-4. Extract low-coupling helpers first, then UI/audio/save/auth, then gameplay systems.
-5. Only consider ES modules or a bundler after the dependency graph is understood.
+## Verification and migration rules
+
+1. Keep `main` untouched until the pull request's checks pass and the packaged APK is smoke-tested.
+2. Preserve classic-script compatibility until global dependencies and top-level lexical bindings are mapped.
+3. Do not split the large game script into independently loaded files just by cutting at function boundaries: declarations, closures, initialization order, and shared state must be mapped first.
+4. Keep each future extraction small, reversible, and covered by browser and Android checks.
+5. Do not treat a successful APK build alone as proof that the game works in Android WebView.
+
+## Next phases
+
+1. Add automated source and asset-path checks, plus reliable Android WebView smoke coverage.
+2. Map the large script's sections, globals, closures, and initialization dependencies.
+3. Extract genuinely independent helpers first, then UI/audio/save/auth, and finally gameplay systems.
+4. Only consider ES modules or a bundler after the dependency graph is understood and tested.
