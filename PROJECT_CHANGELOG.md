@@ -1498,3 +1498,8 @@
 
 - Refresh HUD pill styling and synchronize loading progress animation
 - Список файлов недоступен в событии push.
+
+### 2026-12-10T01:35:44+03:00 — [b89590e11da1](https://github.com/auqgesttdev/American-Hood/commit/b89590e11da190adc1fb4d833f6f9b979778a03f)
+
+- Keep first-time campaign spawn unarmed after world restoration
+- Список файлов недоступен в событии push.
