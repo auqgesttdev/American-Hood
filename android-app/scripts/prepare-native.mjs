@@ -43,6 +43,8 @@ import android.os.Build;
 import android.view.View;
 import android.view.WindowInsets;
 import android.view.WindowInsetsController;
+import android.webkit.WebSettings;
+import android.webkit.WebView;
 import com.getcapacitor.BridgeActivity;
 
 public class MainActivity extends BridgeActivity {
@@ -50,6 +52,7 @@ public class MainActivity extends BridgeActivity {
     public void onCreate(Bundle savedInstanceState) {
         registerPlugin(ApkUpdaterPlugin.class);
         super.onCreate(savedInstanceState);
+        configureGameWebView();
         hideSystemBars();
     }
 
@@ -57,6 +60,19 @@ public class MainActivity extends BridgeActivity {
     public void onWindowFocusChanged(boolean hasFocus) {
         super.onWindowFocusChanged(hasFocus);
         if (hasFocus) hideSystemBars();
+    }
+
+    private void configureGameWebView() {
+        WebView webView = getBridge().getWebView();
+        if (webView == null) return;
+        WebSettings settings = webView.getSettings();
+        settings.setSupportZoom(false);
+        settings.setBuiltInZoomControls(false);
+        settings.setDisplayZoomControls(false);
+        settings.setUseWideViewPort(false);
+        settings.setLoadWithOverviewMode(false);
+        settings.setTextZoom(100);
+        webView.setOverScrollMode(View.OVER_SCROLL_NEVER);
     }
 
     private void hideSystemBars() {
@@ -101,10 +117,7 @@ if (!manifest.includes("com.americanhood.game.fileprovider")) {
         </provider>
     </application>`);
 }
-manifest = manifest.replace(/<activity\b([^>]*)>/, (match, attrs) => {
-    const clean = attrs.replace(/\s+android:screenOrientation="[^"]*"/g, "");
-    return '<activity' + clean + ' android:screenOrientation="landscape">';
-});
+// Keep the device's natural orientation; the game fills the WebView without desktop-page zoom or scrolling.
 await writeFile(manifestPath, manifest);
 
 const gradlePath = resolve(appDir, "build.gradle");
