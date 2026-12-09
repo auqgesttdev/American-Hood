@@ -29,6 +29,7 @@ const GAME_BYTES = fs.statSync(GAME_PATH).size;
 app.disable('x-powered-by');
 app.use(express.json({ limit: '16kb' }));
 app.use('/css', express.static(path.join(__dirname, 'css'), { fallthrough: false, maxAge: '1h' }));
+app.use('/js', express.static(path.join(__dirname, 'js'), { fallthrough: false, maxAge: '1h' }));
 
 app.use((req, res, next) => {
   if (req.path === '/healthz') return next();
