@@ -1318,3 +1318,8 @@
 
 - ci(android): handle sdkmanager license pipe safely
 - Список файлов недоступен в событии push.
+
+### 2026-12-09T23:58:00+03:00 — [e3d1e9a43a51](https://github.com/auqgesttdev/American-Hood/commit/e3d1e9a43a517f8b5569c818a3ba39e14251132c)
+
+- feat(android): show in-game update notice and install flow
+- Список файлов недоступен в событии push.
