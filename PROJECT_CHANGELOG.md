@@ -1413,3 +1413,8 @@
 
 - perf: avoid rebuilding campaign HUD DOM every frame
 - Список файлов недоступен в событии push.
+
+### 2026-12-10T00:23:35+03:00 — [32647ef3af06](https://github.com/auqgesttdev/American-Hood/commit/32647ef3af06a859656e640ce148b17902e2440b)
+
+- docs: sync APK validation and current gameplay fixes
+- Список файлов недоступен в событии push.
