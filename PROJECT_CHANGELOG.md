@@ -1353,3 +1353,8 @@
 
 - fix(android): publish release APK with updater asset name
 - Список файлов недоступен в событии push.
+
+### 2026-12-10T00:01:48+03:00 — [bbf99c60cf10](https://github.com/auqgesttdev/American-Hood/commit/bbf99c60cf108275078fbccb6315a83db4361419)
+
+- fix(android): release updater receiver with activity lifecycle
+- Список файлов недоступен в событии push.
