@@ -64,7 +64,11 @@ if (process.env.AH_KEYSTORE_PATH) {
 
     buildTypes {`);
     }
-    gradle = gradle.replace(/release\s*\{/, 'release {\n            signingConfig signingConfigs.release');
+    const buildTypesIndex = gradle.indexOf("buildTypes {");
+    const releaseIndex = buildTypesIndex >= 0 ? gradle.indexOf("release {", buildTypesIndex) : -1;
+    if (releaseIndex < 0) throw new Error("Could not locate release build type for signing");
+    const insertAt = releaseIndex + "release {".length;
+    gradle = gradle.slice(0, insertAt) + "\n            signingConfig signingConfigs.release" + gradle.slice(insertAt);
 }
 await writeFile(gradlePath, gradle);
 console.log("Prepared native updater, secure APK provider and app version " + versionName + " (" + versionCode + ")");
