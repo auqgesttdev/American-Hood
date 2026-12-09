@@ -1523,3 +1523,8 @@
 
 - Keep the boss outside the opening safe radius
 - Список файлов недоступен в событии push.
+
+### 2026-12-10T01:51:15+03:00 — [6817169ebf76](https://github.com/auqgesttdev/American-Hood/commit/6817169ebf76bea96f6282cf14ab6bedd7a65246)
+
+- Fix single-player opening, dialogue pause, and mobile attack controls
+- Список файлов недоступен в событии push.
