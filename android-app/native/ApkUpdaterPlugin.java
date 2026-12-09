@@ -44,6 +44,18 @@ public class ApkUpdaterPlugin extends Plugin {
         }
     }
 
+    @Override
+    protected void handleOnDestroy() {
+        if (downloadReceiver != null) {
+            try {
+                getContext().unregisterReceiver(downloadReceiver);
+            } catch (Exception ignored) {
+                // Receiver may already have been unregistered with the activity.
+            }
+            downloadReceiver = null;
+        }
+    }
+
     @PluginMethod
     public void getAppVersion(PluginCall call) {
         try {
