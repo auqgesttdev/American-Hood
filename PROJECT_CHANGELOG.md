@@ -1493,3 +1493,8 @@
 
 - Give the Android launch splash a deliberate cinematic hold
 - Список файлов недоступен в событии push.
+
+### 2026-12-10T01:35:13+03:00 — [7e07de8fe868](https://github.com/auqgesttdev/American-Hood/commit/7e07de8fe8688c40a6e717ed264efc059ac60dc7)
+
+- Refresh HUD pill styling and synchronize loading progress animation
+- Список файлов недоступен в событии push.
