@@ -1518,3 +1518,8 @@
 
 - Keep all hostile NPC spawns away from the opening player location
 - Список файлов недоступен в событии push.
+
+### 2026-12-10T01:38:54+03:00 — [151750963ff7](https://github.com/auqgesttdev/American-Hood/commit/151750963ff7f69803f66a2eee63f1d12d8a7eb2)
+
+- Keep the boss outside the opening safe radius
+- Список файлов недоступен в событии push.
