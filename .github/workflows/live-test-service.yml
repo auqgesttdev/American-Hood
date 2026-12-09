@@ -5,6 +5,8 @@ on:
     branches: [main]
     paths:
       - 'americanhood.html'
+      - 'css/**'
+      - 'js/**'
       - 'live-test/**'
       - 'render.yaml'
       - '.github/workflows/live-test-service.yml'
