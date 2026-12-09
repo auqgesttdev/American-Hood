@@ -215,11 +215,12 @@ async function runCampaignObjectiveTests(add, agentState) {
       try {
         await page.evaluate(i => window.__AH_TEST_ACTION__('campaign-objective', { index: i }), index);
         const result = await page.evaluate(() => window.__AH_LAST_CAMPAIGN_QA__ || null);
-        const ok = !!result && result.completed === true;
+        const contactValid = index !== 6 || (result?.contactTarget?.x === 7620 && result?.contactTarget?.y === 2580 && result?.contactTargetClear === true);
+        const ok = !!result && result.completed === true && contactValid;
         add('campaign-mission-' + (index + 1), 'Сюжетная миссия ' + (index + 1) + ': ' + mission.name,
           ok ? 'pass' : 'fail',
-          ok ? 'Проверено условие цели типа ' + mission.type + ', вызвана штатная логика завершения и переход к следующей миссии.' :
-            'Цель миссии не завершилась через штатный обработчик. Тип: ' + mission.type,
+          ok ? (index === 6 ? 'Проверена реальная точка связного вне контура аптеки и завершение доставки через штатные взаимодействия.' : 'Проверено условие цели типа ' + mission.type + ', вызвана штатная логика завершения и переход к следующей миссии.') :
+            'Цель миссии, доступность связного или переход к следующему заданию не прошли проверку. Тип: ' + mission.type,
           { mission, result, execution: 'fixture-assisted-objective-handler' });
       } catch (error) {
         add('campaign-mission-' + (index + 1), 'Сюжетная миссия ' + (index + 1) + ': ' + mission.name,
