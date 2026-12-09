@@ -1363,3 +1363,8 @@
 
 - fix(android): register Capacitor native updater bridge explicitly
 - Список файлов недоступен в событии push.
+
+### 2026-12-10T00:04:17+03:00 — [b0992159b04d](https://github.com/auqgesttdev/American-Hood/commit/b0992159b04df38990c50beee81649605be2e743)
+
+- docs: track in-game Android APK update feature
+- Список файлов недоступен в событии push.
