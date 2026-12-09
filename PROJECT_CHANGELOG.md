@@ -1278,3 +1278,8 @@
 
 - fix: move mission contact away from pharmacy frontage
 - Список файлов недоступен в событии push.
+
+### 2026-12-09T23:34:51+03:00 — [ff5e343d8851](https://github.com/auqgesttdev/American-Hood/commit/ff5e343d8851468545d8097611939a1b11c1fbfd)
+
+- test: assert mission contact is accessible outside pharmacy
+- Список файлов недоступен в событии push.
