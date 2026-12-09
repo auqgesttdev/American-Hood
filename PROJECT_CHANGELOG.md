@@ -1393,3 +1393,8 @@
 
 - ci: validate all Android release signing secrets
 - Список файлов недоступен в событии push.
+
+### 2026-12-10T00:18:54+03:00 — [ccb25876d0a5](https://github.com/auqgesttdev/American-Hood/commit/ccb25876d0a547988ca40b6dbbcd00d417217726)
+
+- fix: provide legacy round launcher icon resource
+- Список файлов недоступен в событии push.
