@@ -1513,3 +1513,8 @@
 
 - Show the actual equipped item in the HUD instead of a misleading melee ammo counter
 - Список файлов недоступен в событии push.
+
+### 2026-12-10T01:38:23+03:00 — [b9d37fed4716](https://github.com/auqgesttdev/American-Hood/commit/b9d37fed47169f6b453536c9fb13ef295d1eb5f3)
+
+- Keep all hostile NPC spawns away from the opening player location
+- Список файлов недоступен в событии push.
