@@ -1273,3 +1273,8 @@
 
 - test: verify accessible mission contacts and safe-zone damage
 - Список файлов недоступен в событии push.
+
+### 2026-12-09T23:34:47+03:00 — [eedc5dc951ea](https://github.com/auqgesttdev/American-Hood/commit/eedc5dc951eab9029ebb8487e2e44c9e3300b3fc)
+
+- fix: move mission contact away from pharmacy frontage
+- Список файлов недоступен в событии push.
