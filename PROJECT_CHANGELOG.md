@@ -1368,3 +1368,8 @@
 
 - docs: track in-game Android APK update feature
 - Список файлов недоступен в событии push.
+
+### 2026-12-10T00:04:19+03:00 — [3bf90d40a363](https://github.com/auqgesttdev/American-Hood/commit/3bf90d40a36334d768b7a3d5cb40d89a9c75c61b)
+
+- docs: record in-game Android update architecture and release signing
+- Список файлов недоступен в событии push.
