@@ -54,8 +54,8 @@ await copyFile(resolve("native/file_paths.xml"), resolve(resDir, "ah_file_paths.
 
 const manifestPath = resolve(appDir, "src/main/AndroidManifest.xml");
 let manifest = await readFile(manifestPath, "utf8");
-manifest = manifest.replace(/<application\\b([^>]*)>/, (match, attrs) => {
-    const clean = attrs.replace(/\\s+android:icon="[^"]*"/g, "").replace(/\\s+android:roundIcon="[^"]*"/g, "");
+manifest = manifest.replace(/<application\b([^>]*)>/, (match, attrs) => {
+    const clean = attrs.replace(/\s+android:icon="[^"]*"/g, "").replace(/\s+android:roundIcon="[^"]*"/g, "");
     return '<application' + clean + ' android:icon="@mipmap/ic_launcher" android:roundIcon="@mipmap/ic_launcher_round">';
 });
 if (!manifest.includes("android.permission.REQUEST_INSTALL_PACKAGES")) {
