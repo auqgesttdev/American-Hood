@@ -1383,3 +1383,8 @@
 
 - feat: add branded American Hood Android launcher icon
 - Список файлов недоступен в событии push.
+
+### 2026-12-10T00:18:14+03:00 — [51fd94b0257f](https://github.com/auqgesttdev/American-Hood/commit/51fd94b0257f775e22d9a2f8c91bb2b2bdf59f4e)
+
+- fix: apply Android launcher icon manifest attributes
+- Список файлов недоступен в событии push.
