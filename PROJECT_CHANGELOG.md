@@ -1558,3 +1558,8 @@
 
 - fix: normalize phone portal markup and pause syntax
 - Список файлов недоступен в событии push.
+
+### 2026-12-10T02:09:28+03:00 — [04ef3e071334](https://github.com/auqgesttdev/American-Hood/commit/04ef3e0713348a92553ab89d6a71fc0694ce81a8)
+
+- style: improve contrast in smartphone mini-games
+- Список файлов недоступен в событии push.
