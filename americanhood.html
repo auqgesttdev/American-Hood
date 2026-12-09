@@ -1866,7 +1866,9 @@
     if (name === 'shop') renderShop();
     if (name === 'character') renderCharacterEditor();
   }
-  var adaptiveCanvasDprCap = 1.25;
+  // Keep the mobile canvas at native CSS resolution: the 1.25x supersampling pass
+  // was pushing mid-range Android GPUs below the 60 FPS target for little visible gain.
+  var adaptiveCanvasDprCap = 1.0;
   var currentCanvasDpr = 0;
   function resize() {
     var rect = canvas.getBoundingClientRect();
@@ -5545,7 +5547,7 @@ function updateRareStreetEvents(dt){if(isCoopMode||currentScreen!=='game'||playe
     ctx.fillStyle='#263f48';roundRect(-3,-10,11,18,1.5);ctx.fill();ctx.fillStyle='#75d9df';ctx.fillRect(-1,-8,7,2);ctx.fillStyle='#d5f4e8';ctx.fillRect(-1,-3,7,1.5);
     ctx.fillStyle='#7fa7a4';ctx.beginPath();ctx.arc(2.5,10,1.2,0,Math.PI*2);ctx.fill();ctx.restore();
   }
-  var adaptiveShadowRange=950;
+  var adaptiveShadowRange=(window.matchMedia&&window.matchMedia('(pointer:coarse)').matches)?650:950;
   function shouldDrawEntityShadow(x,y){
     if(!save.settings||save.settings.objectShadows===false)return false;
     var dx=Math.abs(x-player.x),dy=Math.abs(y-player.y);
@@ -6026,7 +6028,7 @@ var gpsApp=document.createElement('button');gpsApp.type='button';gpsApp.classNam
   function gameLoop() {
     var now = Date.now();
     var rawFrameMs=now-lastTime;diagnosticsFrameMs=rawFrameMs;diagnosticsFrameMsSum+=rawFrameMs;diagnosticsFrames++;
-    if(now-diagnosticsLastSample>=1000){diagnosticsFps=Math.round(diagnosticsFrames*1000/(now-diagnosticsLastSample||1000));if(diagnosticsFps<24)adaptiveShadowRange=460;else if(diagnosticsFps<30)adaptiveShadowRange=650;else if(diagnosticsFps>36)adaptiveShadowRange=950;var coarsePerf=!!(window.matchMedia&&window.matchMedia('(pointer:coarse)').matches);if(coarsePerf){var nextDprCap=diagnosticsFps<32?1.0:(diagnosticsFps>42?1.25:adaptiveCanvasDprCap);if(nextDprCap!==adaptiveCanvasDprCap){adaptiveCanvasDprCap=nextDprCap;resize();}}diagnosticsAvgFrameMs=diagnosticsFrames?diagnosticsFrameMsSum/diagnosticsFrames:0;diagnosticsUpdateMs=diagnosticsPerfSamples?diagnosticsUpdateSum/diagnosticsPerfSamples:0;diagnosticsDrawMs=diagnosticsPerfSamples?diagnosticsDrawSum/diagnosticsPerfSamples:0;diagnosticsFrameMsSum=0;diagnosticsUpdateSum=0;diagnosticsDrawSum=0;diagnosticsPerfSamples=0;diagnosticsFrames=0;diagnosticsLastSample=now;if(diagnosticsOpen)renderDiagnostics();}
+    if(now-diagnosticsLastSample>=1000){diagnosticsFps=Math.round(diagnosticsFrames*1000/(now-diagnosticsLastSample||1000));var coarsePerf=!!(window.matchMedia&&window.matchMedia('(pointer:coarse)').matches);if(coarsePerf){adaptiveShadowRange=diagnosticsFps<48?460:650;var nextDprCap=1.0;if(nextDprCap!==adaptiveCanvasDprCap){adaptiveCanvasDprCap=nextDprCap;resize();}}else{if(diagnosticsFps<24)adaptiveShadowRange=460;else if(diagnosticsFps<30)adaptiveShadowRange=650;else if(diagnosticsFps>36)adaptiveShadowRange=950;}diagnosticsAvgFrameMs=diagnosticsFrames?diagnosticsFrameMsSum/diagnosticsFrames:0;diagnosticsUpdateMs=diagnosticsPerfSamples?diagnosticsUpdateSum/diagnosticsPerfSamples:0;diagnosticsDrawMs=diagnosticsPerfSamples?diagnosticsDrawSum/diagnosticsPerfSamples:0;diagnosticsFrameMsSum=0;diagnosticsUpdateSum=0;diagnosticsDrawSum=0;diagnosticsPerfSamples=0;diagnosticsFrames=0;diagnosticsLastSample=now;if(diagnosticsOpen)renderDiagnostics();}
     var dt = Math.min((now - lastTime) / 1000, 0.05);
     lastTime = now;
     if (currentScreen === 'game') { var wheelOpen=!!(document.getElementById('weaponWheelOverlay')&&document.getElementById('weaponWheelOverlay').classList.contains('active'));var perfStart=performance.now();if(!(wheelOpen&&!isCoopMode))update(dt);var drawStart=performance.now();diagnosticsUpdateSum+=drawStart-perfStart;draw();diagnosticsDrawSum+=performance.now()-drawStart;diagnosticsPerfSamples++; }
