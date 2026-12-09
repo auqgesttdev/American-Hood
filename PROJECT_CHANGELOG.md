@@ -1323,3 +1323,8 @@
 
 - feat(android): show in-game update notice and install flow
 - Список файлов недоступен в событии push.
+
+### 2026-12-09T23:58:02+03:00 — [a4c575f12825](https://github.com/auqgesttdev/American-Hood/commit/a4c575f12825ef0d2ae052162f310560d9e06aa5)
+
+- ci(android): add signed release APK publishing workflow
+- Список файлов недоступен в событии push.
