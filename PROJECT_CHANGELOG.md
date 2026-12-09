@@ -1258,3 +1258,8 @@
 
 - fix: require reaching the warehouse south gate to finish mission
 - Список файлов недоступен в событии push.
+
+### 2026-12-09T23:26:37+03:00 — [96b36b8543af](https://github.com/auqgesttdev/American-Hood/commit/96b36b8543af976147abfc6d1dca1becf0274519)
+
+- test: prevent premature warehouse mission extraction
+- Список файлов недоступен в событии push.
