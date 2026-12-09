@@ -64,7 +64,7 @@ if (!html.includes("ah-native-splash-dismiss")) {
   function dismiss(){
     var splash=document.getElementById('ahNativeSplash');
     if(!splash)return;
-    window.setTimeout(function(){splash.classList.add('ah-splash-out');window.setTimeout(function(){if(splash.parentNode)splash.parentNode.removeChild(splash);},850);},650);
+    window.setTimeout(function(){splash.classList.add('ah-splash-out');window.setTimeout(function(){if(splash.parentNode)splash.parentNode.removeChild(splash);},850);},2600);
   }
   if(document.readyState==='complete')dismiss();
   else window.addEventListener('load',dismiss,{once:true});
