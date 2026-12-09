@@ -1453,3 +1453,8 @@
 
 - Throttle campaign HUD DOM refresh to improve mobile frame rate
 - Список файлов недоступен в событии push.
+
+### 2026-12-10T01:17:32+03:00 — [cb130f0e2d99](https://github.com/auqgesttdev/American-Hood/commit/cb130f0e2d99d001a81ee4e699ebddda2d34b330)
+
+- Disable WebView zoom and scrolling without forcing landscape orientation
+- Список файлов недоступен в событии push.
