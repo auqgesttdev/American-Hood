@@ -195,7 +195,16 @@ async function runCampaignObjectiveTests(add, agentState) {
         try {
           await page.evaluate(i => window.__AH_TEST_ACTION__('campaign-setpiece', { index: i }), index);
           const result = await page.evaluate(() => window.__AH_LAST_CAMPAIGN_QA__ || null);
-          const afterMission = await readGameSnapshot();
+          let afterMission = await readGameSnapshot();
+          // Mission completion updates campaign state synchronously, but the next-mission offer is painted on the next game frame.
+          // Poll briefly instead of treating an immediate pre-render snapshot as a gameplay failure.
+          if (index !== 29 && result?.completed === true) {
+            for (let attempt = 0; attempt < 12; attempt++) {
+              if (afterMission?.campaign?.missionAccepted === false && afterMission?.missionOfferVisible === true) break;
+              await page.waitForTimeout(100);
+              afterMission = await readGameSnapshot();
+            }
+          }
           const extractionValid = index !== 11 || (result?.extractionTarget?.x === 7000 && result?.extractionTarget?.y === 2960 && result?.extractionTarget?.radius === 140 && result?.exitBlockedAtWarehouse === true);
           const deliveryValid = index !== 13 || (result?.deliveryTarget?.x === 10640 && result?.deliveryTarget?.y === 6900 && result?.deliveryTargetClear === true);
           const informantValid = index !== 24 || (result?.informantTarget?.x === 8120 && result?.informantTarget?.y === 2650 && result?.informantTargetClear === true);
