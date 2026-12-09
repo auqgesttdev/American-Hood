@@ -8,6 +8,7 @@
   let panel = null;
   let statusNode = null;
   let actionButton = null;
+  let actionHandler = null;
 
   function nativeUpdater() {
     return window.Capacitor && window.Capacitor.Plugins
@@ -50,7 +51,8 @@
     statusNode = panel.querySelector("#ah-update-status");
     actionButton = panel.querySelector("#ah-update-go");
     panel.querySelector("#ah-update-later").addEventListener("click", () => { panel.hidden = true; });
-    actionButton.addEventListener("click", startUpdate);
+    actionHandler = startUpdate;
+    actionButton.addEventListener("click", () => { if (actionHandler) actionHandler(); });
   }
 
   function showUpdate(release) {
@@ -78,7 +80,7 @@
       if (!permission.allowed) {
         statusNode.textContent = "Разреши установку обновлений для American Hood в настройках Android, затем вернись сюда.";
         actionButton.textContent = "Разрешить установку";
-        actionButton.onclick = async () => {
+        actionHandler = async () => {
           try { await plugin.openInstallSettings(); }
           catch (_) { statusNode.textContent = "Не удалось открыть настройки Android."; }
         };
@@ -121,7 +123,7 @@
       if (plugin && releaseInfo) plugin.canInstallPackages().then(result => {
         if (result.allowed && actionButton.textContent === "Разрешить установку") {
           actionButton.textContent = "Продолжить загрузку";
-          actionButton.onclick = startUpdate;
+          actionHandler = startUpdate;
           statusNode.textContent = "Разрешение получено. Можно продолжить.";
         }
       }).catch(() => {});
