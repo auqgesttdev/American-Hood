@@ -4666,7 +4666,8 @@ function updateRareStreetEvents(dt){if(isCoopMode||currentScreen!=='game'||playe
     drawPill(x0 + pw + gap, y0, pw, ph, '💵 ' + formatCash(save.coins), '#78df9a');
     // 2: Ammo | Time
     var y2 = y0 + ph + gap;
-    drawPill(x0, y2, pw, ph, (player.hasRifle ? '🔫 ' : '🪓 ') + player.ammo, '#b3d9ff');
+    var weaponHudText=inventory.selected===-1?'✋ ПУСТО':inventory.selected===1?'🔫 '+player.ammo:inventory.selected===0?'🪓 БИТА':inventory.selected===6?'💣 '+inventory.grenades:inventory.selected===7?'🔥 '+inventory.molotovs:inventory.selected===3?'🚬 СИГАРЕТА':inventory.selected===2?'🚗 ТРАНСПОРТ':'✋ ПУСТО';
+    drawPill(x0, y2, pw, ph, weaponHudText, '#b3d9ff');
     var tColor = getBrightness() > 0.4 ? '#ffe066' : '#88aaff';
     drawPill(x0 + pw + gap, y2, pw, ph, getTimeIcon() + ' ' + formatGameTime() + ' ' + getTimeOfDayLabel(), tColor);
     // 3: Weather | (Coords / Room)
