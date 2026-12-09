@@ -1373,3 +1373,8 @@
 
 - docs: record in-game Android update architecture and release signing
 - Список файлов недоступен в событии push.
+
+### 2026-12-10T00:17:37+03:00 — [219df97b1c88](https://github.com/auqgesttdev/American-Hood/commit/219df97b1c88875562dcd08d24cd36aeba7d3f65)
+
+- fix: stop stale witness reports and clear escaped high wanted
+- Список файлов недоступен в событии push.
