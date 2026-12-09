@@ -1268,3 +1268,8 @@
 
 - fix: move story contacts outside blocked shop interiors
 - Список файлов недоступен в событии push.
+
+### 2026-12-09T23:29:44+03:00 — [659c99145085](https://github.com/auqgesttdev/American-Hood/commit/659c9914508564165ee46de45248321ce3e8cfdc)
+
+- test: verify accessible mission contacts and safe-zone damage
+- Список файлов недоступен в событии push.
