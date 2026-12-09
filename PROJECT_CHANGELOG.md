@@ -1253,3 +1253,8 @@
 
 - docs: record Old Forest road continuity fix and QA
 - Список файлов недоступен в событии push.
+
+### 2026-12-09T23:26:34+03:00 — [410862cc59c6](https://github.com/auqgesttdev/American-Hood/commit/410862cc59c624b7b77520f3204aedf30ccfb4dd)
+
+- fix: require reaching the warehouse south gate to finish mission
+- Список файлов недоступен в событии push.
