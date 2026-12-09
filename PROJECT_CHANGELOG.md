@@ -1298,3 +1298,8 @@
 
 - docs(android): document shared-source APK build
 - Список файлов недоступен в событии push.
+
+### 2026-12-09T23:49:42+03:00 — [354e5774f31a](https://github.com/auqgesttdev/American-Hood/commit/354e5774f31a80b3c2bf26a7231288e0a7d31516)
+
+- ci(android): avoid requiring a committed npm lockfile
+- Список файлов недоступен в событии push.
