@@ -1503,3 +1503,8 @@
 
 - Keep first-time campaign spawn unarmed after world restoration
 - Список файлов недоступен в событии push.
+
+### 2026-12-10T01:36:57+03:00 — [2065ef34bd15](https://github.com/auqgesttdev/American-Hood/commit/2065ef34bd15dc17d4abed85c413ab814e563af2)
+
+- Keep a fresh campaign reset in empty hands
+- Список файлов недоступен в событии push.
