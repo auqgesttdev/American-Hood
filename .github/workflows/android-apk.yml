@@ -7,6 +7,7 @@ on:
       - "americanhood.html"
       - "css/**"
       - "js/**"
+      - "docs/SAFE-MODULARIZATION.md"
       - "android-app/**"
       - ".github/workflows/android-apk.yml"
   push:
