@@ -39,6 +39,10 @@ await writeFile(resolve(adaptiveDir, "ic_launcher_round.xml"), adaptiveIcon(true
 const mainActivity = `package com.americanhood.game;
 
 import android.os.Bundle;
+import android.os.Build;
+import android.view.View;
+import android.view.WindowInsets;
+import android.view.WindowInsetsController;
 import com.getcapacitor.BridgeActivity;
 
 public class MainActivity extends BridgeActivity {
@@ -46,6 +50,29 @@ public class MainActivity extends BridgeActivity {
     public void onCreate(Bundle savedInstanceState) {
         registerPlugin(ApkUpdaterPlugin.class);
         super.onCreate(savedInstanceState);
+        hideSystemBars();
+    }
+
+    @Override
+    public void onWindowFocusChanged(boolean hasFocus) {
+        super.onWindowFocusChanged(hasFocus);
+        if (hasFocus) hideSystemBars();
+    }
+
+    private void hideSystemBars() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            WindowInsetsController controller = getWindow().getInsetsController();
+            if (controller != null) {
+                controller.hide(WindowInsets.Type.statusBars() | WindowInsets.Type.navigationBars());
+                controller.setSystemBarsBehavior(WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE);
+            }
+        } else {
+            getWindow().getDecorView().setSystemUiVisibility(
+                View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY | View.SYSTEM_UI_FLAG_FULLSCREEN |
+                View.SYSTEM_UI_FLAG_HIDE_NAVIGATION | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN |
+                View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION | View.SYSTEM_UI_FLAG_LAYOUT_STABLE
+            );
+        }
     }
 }
 `;
@@ -74,6 +101,10 @@ if (!manifest.includes("com.americanhood.game.fileprovider")) {
         </provider>
     </application>`);
 }
+manifest = manifest.replace(/<activity\\b([^>]*)>/, (match, attrs) => {
+    const clean = attrs.replace(/\\s+android:screenOrientation="[^"]*"/g, "");
+    return '<activity' + clean + ' android:screenOrientation="landscape">';
+});
 await writeFile(manifestPath, manifest);
 
 const gradlePath = resolve(appDir, "build.gradle");
