@@ -146,6 +146,7 @@ jobs:
           done
           jq -e '.ready == true and .recovering == false' /tmp/ah-restarted-status.json >/dev/null
       - name: Verify deployed Render service matches this commit
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         run: |
           expected_build=$(sha256sum americanhood.html | awk '{print substr($1,1,12)}')
           ready=0
