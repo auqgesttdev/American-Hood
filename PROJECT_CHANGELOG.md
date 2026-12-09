@@ -1463,3 +1463,8 @@
 
 - Add native-only American Hood launch splash and fixed mobile viewport
 - Список файлов недоступен в событии push.
+
+### 2026-12-10T01:18:22+03:00 — [ee77391e3649](https://github.com/auqgesttdev/American-Hood/commit/ee77391e36494ddaa9f6027d8de4585c2ee9ad5a)
+
+- Fix Android splash injection line breaks
+- Список файлов недоступен в событии push.
