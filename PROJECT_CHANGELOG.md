@@ -1313,3 +1313,8 @@
 
 - ci(android): install SDK packages from hosted runner toolchain
 - Список файлов недоступен в событии push.
+
+### 2026-12-09T23:51:36+03:00 — [2c6ffbffb1bd](https://github.com/auqgesttdev/American-Hood/commit/2c6ffbffb1bd1fd2a405acaf5e5f979f8b2325bb)
+
+- ci(android): handle sdkmanager license pipe safely
+- Список файлов недоступен в событии push.
