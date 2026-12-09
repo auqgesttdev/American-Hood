@@ -86,9 +86,12 @@ jobs:
           AH_KEY_PASSWORD: ${{ secrets.AH_ANDROID_KEY_PASSWORD }}
         run: ./gradlew assembleRelease --no-daemon
 
+      - name: Rename release APK for updater
+        run: cp android-app/android/app/build/outputs/apk/release/app-release.apk android-app/android/app/build/outputs/apk/release/american-hood.apk
+
       - name: Publish APK to GitHub Release
         uses: softprops/action-gh-release@v2
         with:
           name: American Hood ${{ github.ref_name }}
           generate_release_notes: true
-          files: android-app/android/app/build/outputs/apk/release/app-release.apk
+          files: android-app/android/app/build/outputs/apk/release/american-hood.apk
