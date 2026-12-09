@@ -1338,3 +1338,8 @@
 
 - fix(android): attach release signing to release build type
 - Список файлов недоступен в событии push.
+
+### 2026-12-09T23:59:46+03:00 — [dca25f652393](https://github.com/auqgesttdev/American-Hood/commit/dca25f65239357084727d14c70ba9f0b138c7e99)
+
+- fix(android): preserve manifest applicationId placeholder
+- Список файлов недоступен в событии push.
