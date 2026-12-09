@@ -1292,6 +1292,8 @@
   var campaignWaypoint=null,campaignTaxi=null,campaignTaxiBoardButton=null,campaignTaxiHudButton=null,campaignTaxiSkipHudButton=null,campaignTaxiFare=35,campaignTaxiSelecting=false,campaignCityEvent=null,campaignCityEventTimer=72,campaignPistolShopOpened=false;
   var GANGS=[{id:'red',name:'South Bloods',short:'BLOODS',color:'#d93636',dark:'#751d25'},{id:'blue',name:'West Kings',short:'KINGS',color:'#3988e8',dark:'#173e78'},{id:'yellow',name:'Golden Crew',short:'GOLDEN',color:'#e6c33b',dark:'#786019'}];
   var SPAWN_X = WORLD_W / 2, SPAWN_Y = WORLD_H / 2, SPAWN_SAFE_RADIUS = 230;
+  // The opening home is a protected story area; the generic world-center safe zone does not cover it.
+  var CAMPAIGN_HOME_X=5270,CAMPAIGN_HOME_Y=4978,CAMPAIGN_HOME_SAFE_RADIUS=1450;
   var RESPAWN_TIME = 30000, MEDKIT_RESPAWN = 45000;
   var BOSS_RESPAWN_TIME = 60000;
   var MELEE_DURATION = 0.25, MUZZLE_DURATION = 0.1;
@@ -1958,7 +1960,7 @@
   function startGame() {
     hideCoopDeathScreen();
     resetGame();
-    if(singleCampaignActive&&!isCoopMode){restoreSingleCampaignWorld();initCampaignUI();if(campaignMissionIndex===0&&(!campaignMissionDone||campaignMissionDone.length===0)&&!inventory.pistol){inventory.selected=-1;player.hasRifle=false;player.ammo=0;refreshInventoryUI();}}
+    if(singleCampaignActive&&!isCoopMode){restoreSingleCampaignWorld();initCampaignUI();if(campaignMissionIndex===0&&(!campaignMissionDone||campaignMissionDone.length===0)){inventory.selected=-1;player.hasRifle=false;refreshInventoryUI();}}
     gameInProgress = true;
     showScreen('game');
     ensureAudio();
@@ -2415,7 +2417,7 @@
   }
   function moveEnemySafely(e, nx, ny) {
     if(player.hp>0){var pdx=nx-player.x,pdy=ny-player.y,pd=Math.hypot(pdx,pdy),minPlayerGap=player.r+e.r+3;if(pd<minPlayerGap){var pa=pd>.001?Math.atan2(pdy,pdx):(e.dir||0);nx=player.x+Math.cos(pa)*minPlayerGap;ny=player.y+Math.sin(pa)*minPlayerGap;}}
-    if (collidesWithBuilding(nx, ny, e.r)) return;
+    if (isInCampaignHomeSafeZone(nx,ny,e.r) || collidesWithBuilding(nx, ny, e.r)) return;
     var dx = nx - SPAWN_X, dy = ny - SPAWN_Y;
     var minDist = SPAWN_SAFE_RADIUS + e.r + 4;
     var d = Math.hypot(dx, dy);
@@ -2888,8 +2890,8 @@
     for (var i = 0; i < nEnemies; i++) {
       var ex, ey, er = 0, enemyZone=Math.floor(rand()*3);
       do { if(enemyZone===0){ex=650+rand()*3300;ey=2700+rand()*3000;}else if(enemyZone===1){ex=4650+rand()*3300;ey=2700+rand()*3300;}else{ex=8750+rand()*3600;ey=2800+rand()*3000;} er++; }
-      while (er < 80 && (inAnyBuilding(ex, ey, 75) || (ex>7950&&ey<2350) || Math.hypot(ex-SPAWN_X, ey-SPAWN_Y) < SPAWN_SAFE_RADIUS + 120 || Math.hypot(ex-player.x,ey-player.y)<1200));
-      if (er < 80 && !inAnyBuilding(ex, ey, 75) && !(ex>7950&&ey<2350) && !isInSpawnSafeZone(ex,ey,120) && Math.hypot(ex-player.x,ey-player.y)>=1200) {
+      while (er < 80 && (inAnyBuilding(ex, ey, 75) || (ex>7950&&ey<2350) || isInCampaignHomeSafeZone(ex,ey) || Math.hypot(ex-SPAWN_X, ey-SPAWN_Y) < SPAWN_SAFE_RADIUS + 120 || Math.hypot(ex-player.x,ey-player.y)<1200));
+      if (er < 80 && !inAnyBuilding(ex, ey, 75) && !(ex>7950&&ey<2350) && !isInSpawnSafeZone(ex,ey,120) && !isInCampaignHomeSafeZone(ex,ey) && Math.hypot(ex-player.x,ey-player.y)>=1200) {
         var hasWeapon = rand() < 0.28;
         var hasPistol = rand() < 0.22;
         var hp = hasWeapon ? 80 : 55;
@@ -2917,8 +2919,8 @@
       var guards = 1 + Math.floor(rand()*2);
       for (var gi = 0; gi < guards; gi++) {
         var ga=0,gd=90,gx=chests[ci].x,gy=chests[ci].y,guardTry=0;
-        do{ga=rand()*Math.PI*2;gd=75+rand()*65;gx=chests[ci].x+Math.cos(ga)*gd;gy=chests[ci].y+Math.sin(ga)*gd;guardTry++;}while(guardTry<60&&(inAnyBuilding(gx,gy,75)||isInSpawnSafeZone(gx,gy,120)||Math.hypot(gx-player.x,gy-player.y)<1200));
-        if(guardTry>=60||inAnyBuilding(gx,gy,75)||isInSpawnSafeZone(gx,gy,120)||Math.hypot(gx-player.x,gy-player.y)<1200||(gx>7950&&gy<2350))continue;
+        do{ga=rand()*Math.PI*2;gd=75+rand()*65;gx=chests[ci].x+Math.cos(ga)*gd;gy=chests[ci].y+Math.sin(ga)*gd;guardTry++;}while(guardTry<60&&(inAnyBuilding(gx,gy,75)||isInSpawnSafeZone(gx,gy,120)||isInCampaignHomeSafeZone(gx,gy)||Math.hypot(gx-player.x,gy-player.y)<1200));
+        if(guardTry>=60||inAnyBuilding(gx,gy,75)||isInSpawnSafeZone(gx,gy,120)||isInCampaignHomeSafeZone(gx,gy)||(Math.hypot(gx-player.x,gy-player.y)<1200)||(gx>7950&&gy<2350))continue;
         var gn = nickPool.length ? nickPool.pop() : ('Охранник ' + (ci+1) + '-' + (gi+1));
         var gp = rand() < 0.25, gw = rand() < 0.45, ghp = gp ? 90 : 65;
         enemies.push({x:gx,y:gy,r:15,speed:gp?112:88,hp:ghp,maxHp:ghp,damage:gp?12:9,
@@ -2990,10 +2992,10 @@
   }
   function initGangWorld(){
     gangNPCs=[];gangTerritories=[];if(isCoopMode||WORLD_W<3000||WORLD_H<3000)return;
-    var defs=[{id:'red',x:6600,y:6500,w:3300,h:3300},{id:'blue',x:3400,y:2500,w:3000,h:3000},{id:'yellow',x:6500,y:2500,w:3300,h:3000}];
+    var defs=[{id:'red',x:6600,y:6500,w:3300,h:3300},{id:'blue',x:3400,y:2500,w:3000,h:1950},{id:'yellow',x:6500,y:2500,w:3300,h:3000}];
     var saved=null;try{saved=JSON.parse(localStorage.getItem('ahSingleGangTerritories')||'null');}catch(e){}
     defs.forEach(function(d,i){var old=Array.isArray(saved)?saved.find(function(v){return v.id===d.id;}):null;gangTerritories.push({id:d.id,x:d.x,y:d.y,w:d.w,h:d.h,ownerId:old&&GANGS.some(function(g){return g.id===old.ownerId;})?old.ownerId:d.id,capturePoints:0});});
-    gangTerritories.forEach(function(t){for(var n=0;n<7;n++){var x=0,y=0,tries=0,valid=false;while(tries++<120){x=t.x+150+Math.random()*(t.w-300);y=t.y+150+Math.random()*(t.h-300);if(!collidesWithBuilding(x,y,25)&&!isInLake(x,y,25)&&!(x>8100&&y<2500)&&Math.hypot(x-player.x,y-player.y)>=1650){valid=true;break;}}if(valid)gangNPCs.push({id:t.id+'-'+n,gangId:t.id,territoryId:t.id,x:x,y:y,homeX:x,homeY:y,r:13,hp:45,dir:Math.random()*Math.PI*2,moving:false,moveTimer:Math.random()*3,shootTimer:Date.now()+Math.random()*1500,respawnAt:0,isLeader:n===0,aggro:false});}});
+    gangTerritories.forEach(function(t){for(var n=0;n<7;n++){var x=0,y=0,tries=0,valid=false;while(tries++<120){x=t.x+150+Math.random()*(t.w-300);y=t.y+150+Math.random()*(t.h-300);if(!collidesWithBuilding(x,y,25)&&!isInLake(x,y,25)&&!(x>8100&&y<2500)&&!isInCampaignHomeSafeZone(x,y,350)&&Math.hypot(x-player.x,y-player.y)>=1650){valid=true;break;}}if(valid)gangNPCs.push({id:t.id+'-'+n,gangId:t.id,territoryId:t.id,x:x,y:y,homeX:x,homeY:y,r:13,hp:45,dir:Math.random()*Math.PI*2,moving:false,moveTimer:Math.random()*3,shootTimer:Date.now()+Math.random()*1500,respawnAt:0,isLeader:n===0,aggro:false});}});
   }
   function saveGangTerritories(){try{localStorage.setItem('ahSingleGangTerritories',JSON.stringify(gangTerritories.map(function(t){return {id:t.id,ownerId:t.ownerId};})));}catch(e){}}
   // Мирные жители Лас-Вегаса: только одиночный режим, без боевой механики.
@@ -3270,10 +3272,10 @@ function updateCivilianTalkButton(){
   var gangAiAccumulator=0;
   function updateGangWar(dt){if(!gangTerritories.length)return;if(campaignSceneActive||Date.now()<campaignSceneSafeUntil){gangAiAccumulator=0;return;}gangAiAccumulator+=dt;if(gangAiAccumulator<0.08)return;dt=gangAiAccumulator;gangAiAccumulator=0;var now=Date.now();if(player.meleeAnim>0&&now-(player.lastGangMeleeAt||0)>300){for(var gm=0;gm<gangNPCs.length;gm++){var hit=gangNPCs[gm];if(hit.hp<=0||Math.hypot(hit.x-player.x,hit.y-player.y)>62)continue;var ha=Math.atan2(hit.y-player.y,hit.x-player.x),hd=Math.abs(ha-player.dir);while(hd>Math.PI)hd=Math.abs(hd-Math.PI*2);if(hd<Math.PI*.65){hit.hp-=30;hit.aggro=true;if(hit.hp<=0)hit.respawnAt=now+18000;addParticles(hit.x,hit.y,'#e74c3c',7,130);player.lastGangMeleeAt=now;break;}}}for(var i=0;i<gangNPCs.length;i++){var a=gangNPCs[i];if(a.hp<=0){if(a.respawnAt&&now>=a.respawnAt){a.x=a.homeX;a.y=a.homeY;a.hp=45;a.aggro=false;a.respawnAt=0;}continue;}var gang=GANGS.find(function(g){return g.id===a.gangId;})||GANGS[0],target=null,best=2200;
       for(var j=0;j<gangNPCs.length;j++){var b=gangNPCs[j];if(b.hp<=0||b.gangId===a.gangId)continue;var d=Math.hypot(b.x-a.x,b.y-a.y);if(d<best){best=d;target=b;}}
-      var playerThreat=playerOpenedFire||player.meleeAnim>0,playerDistance=Math.hypot(player.x-a.x,player.y-a.y),attackingPlayer=player.hp>0&&!inventory.mounted&&playerDistance<230&&(playerThreat||a.aggro);if(playerDistance<player.r+a.r+5){var sep=player.r+a.r+5-playerDistance,sepDir=playerDistance>.01?Math.atan2(a.y-player.y,a.x-player.x):a.dir,ax=a.x+Math.cos(sepDir)*sep,ay=a.y+Math.sin(sepDir)*sep;if(!collidesWithBuilding(ax,a.y,a.r))a.x=ax;if(!collidesWithBuilding(a.x,ay,a.r))a.y=ay;}
+      var playerThreat=playerOpenedFire||player.meleeAnim>0,playerDistance=Math.hypot(player.x-a.x,player.y-a.y),attackingPlayer=player.hp>0&&!inventory.mounted&&!isInCampaignHomeSafeZone(player.x,player.y)&&playerDistance<230&&(playerThreat||a.aggro);if(playerDistance<player.r+a.r+5){var sep=player.r+a.r+5-playerDistance,sepDir=playerDistance>.01?Math.atan2(a.y-player.y,a.x-player.x):a.dir,ax=a.x+Math.cos(sepDir)*sep,ay=a.y+Math.sin(sepDir)*sep;if(!collidesWithBuilding(ax,a.y,a.r))a.x=ax;if(!collidesWithBuilding(a.x,ay,a.r))a.y=ay;}
       if(target&&best<2200){a.dir=Math.atan2(target.y-a.y,target.x-a.x);a.moving=best>115;if(best>100){var step=Math.min(best-95,42)*dt;a.x+=Math.cos(a.dir)*step;a.y+=Math.sin(a.dir)*step;}else if(now>=a.shootTimer){target.hp-=11;a.shootTimer=now+1050;if(target.hp<=0){target.respawnAt=now+18000;var turf=getGangTerritoryAt(target.x,target.y);if(turf&&turf.ownerId!==a.gangId){turf.capturePoints++;if(turf.capturePoints>=5){turf.ownerId=a.gangId;turf.capturePoints=0;saveGangTerritories();toast('🏴 '+gang.name+' захватили район '+(turf.id==='red'?'South Side':turf.id==='blue'?'West Block':'Golden Avenue'));}}}}}
       else if(attackingPlayer){a.dir=Math.atan2(player.y-a.y,player.x-a.x);a.moving=false;if(now>=a.shootTimer){applyLocalDamage(6);a.shootTimer=now+1450;}}
-      else{a.moveTimer-=dt;if(a.moveTimer<=0){a.dir=Math.random()*Math.PI*2;a.moveTimer=1.5+Math.random()*3;}a.moving=true;var nx=a.x+Math.cos(a.dir)*24*dt,ny=a.y+Math.sin(a.dir)*24*dt;if(nx<a.homeX-300||nx>a.homeX+300||ny<a.homeY-300||ny>a.homeY+300||collidesWithBuilding(nx,ny,14)){a.dir+=Math.PI;a.moving=false;}else{a.x=nx;a.y=ny;}}
+      else{a.moveTimer-=dt;if(a.moveTimer<=0){a.dir=Math.random()*Math.PI*2;a.moveTimer=1.5+Math.random()*3;}a.moving=true;var nx=a.x+Math.cos(a.dir)*24*dt,ny=a.y+Math.sin(a.dir)*24*dt;if(nx<a.homeX-300||nx>a.homeX+300||ny<a.homeY-300||ny>a.homeY+300||isInCampaignHomeSafeZone(nx,ny)||collidesWithBuilding(nx,ny,14)){a.dir+=Math.PI;a.moving=false;}else{a.x=nx;a.y=ny;}}
       var ownTerritory=gangTerritories.find(function(t){return t.id===a.territoryId;});
       if(ownTerritory){a.x=Math.max(ownTerritory.x+32,Math.min(ownTerritory.x+ownTerritory.w-32,a.x));a.y=Math.max(ownTerritory.y+32,Math.min(ownTerritory.y+ownTerritory.h-32,a.y));}
     }}
@@ -4155,6 +4157,7 @@ function updateCivilianTalkButton(){
     ctx.restore();
   }
   function campaignActive(){return singleCampaignActive&&!isCoopMode;}
+  function isInCampaignHomeSafeZone(x,y,extra){return !isCoopMode&&Math.hypot(x-CAMPAIGN_HOME_X,y-CAMPAIGN_HOME_Y)<=CAMPAIGN_HOME_SAFE_RADIUS+(Number(extra)||0);}
   function currentCampaignMission(){return campaignMissionIndex>=CAMPAIGN_MISSIONS.length?null:CAMPAIGN_MISSIONS[campaignMissionIndex];}
 function getCampaignMissionMapPoint(m){if(!campaignMissionAccepted)return null;if(campaignMissionIndex===6&&campaignOps.stage===1)return {x:5410,y:4820};if(campaignMissionIndex===11&&campaignOps.stage===2)return {x:7000,y:2960};if(m&&Number.isFinite(m.mapX)&&Number.isFinite(m.mapY))return {x:m.mapX,y:m.mapY};if(m&&Number.isFinite(m.x)&&Number.isFinite(m.y))return {x:m.x,y:m.y};var points=[null,{x:5410,y:4820},{x:6500,y:5200},{x:2100,y:2500},{x:2650,y:2650},{x:9750,y:9600},{x:7000,y:2770},{x:7900,y:2500},{x:5000,y:8200},{x:11350,y:2650},{x:2650,y:2650}];return points[campaignMissionIndex]||null;}
     function campaignRequiredKills(m){return Math.max(0,Number(m&&m.need)||0);}
@@ -4266,6 +4269,9 @@ function showStreetEvent(title,description,choices){if(streetEventBusy)return;st
 function spawnStreetMugger(){var a=Math.random()*Math.PI*2,x=player.x+Math.cos(a)*72,y=player.y+Math.sin(a)*72;if(collidesWithBuilding(x,y,24)||isInLake(x,y,24))return false;enemies.push({x:x,y:y,r:15,speed:112,hp:58,maxHp:58,damage:10,hasWeapon:false,hasPistol:false,gangId:'red',shootCooldown:1.5,nickname:'Уличный грабитель',isBoss:false,state:'chase',attackCooldown:0,lastSeenX:player.x,lastSeenY:player.y,respawnAt:0,bobPhase:Math.random()*6,streetMugger:true});toast('⚠️ Грабитель напал на вас! Защититесь!');return true;}
 function updateRareStreetEvents(dt){if(isCoopMode||currentScreen!=='game'||player.hp<=0||streetEventBusy)return;streetEventClock-=dt;streetTheftCooldown=Math.max(0,streetTheftCooldown-dt);playerCarTheftCooldown=Math.max(0,playerCarTheftCooldown-dt);if(streetEventClock>0)return;streetEventClock=24+Math.random()*32;if(streetTheftCooldown<=0&&Math.random()<.02){var targetCar=null,bestCar=175;for(var ti=0;ti<trafficCars.length;ti++){var tc=trafficCars[ti],td=Math.hypot(tc.x-player.x,tc.y-player.y);if(td<bestCar&&tc.crashTimer<=0){bestCar=td;targetCar=tc;}}if(targetCar){targetCar.speed=245;targetCar.dir=(targetCar.dir||1)*(Math.random()<.5?1:-1);targetCar.stolenByNPC=true;targetCar.stolenTimer=0;streetTheftCooldown=180;toast('🚗 Прохожий вскочил в машину и пытается скрыться!');return;}}if(Math.random()<.015&&!collidesWithBuilding(player.x+55,player.y,22)&&!isInLake(player.x+55,player.y,22)){showStreetEvent('🧢 Уличный грабитель','Незнакомец преграждает дорогу: «Давай деньги — и разойдёмся».',[{label:'Отдать 50 монет',primary:true,action:function(){if(save.coins>=50){save.coins-=50;markDirty();writeSave();toast('Вы отдали грабителю 50 монет');}else{toast('У вас нет 50 монет. Грабитель разозлился!',true);spawnStreetMugger();}}},{label:'Отказать ему',action:function(){spawnStreetMugger();}}]);return;}if(playerCarTheftCooldown<=0&&inventory.mounted&&Math.random()<.005){var ownedVehicle=inventory.mounted;showStreetEvent('🚘 Угон автомобиля','Незнакомец пытается вытащить вас из машины и угнать её!',[{label:'Отпугнуть его',primary:true,action:function(){if(ownedVehicle){ownedVehicle.speed=0;ownedVehicle.stolenAttempt=false;}toast('Вы прогнали угонщика');}},{label:'Сопротивляться',action:function(){applyLocalDamage(18);if(ownedVehicle){ownedVehicle.stolenAttempt=true;ownedVehicle.speed=0;}player.mounted=null;inventory.mounted=null;refreshInventoryUI();toast('Вас вытолкнули из машины!');}}]);playerCarTheftCooldown=240;return;}}
   function update(dt) {
+    // Death handling must run even while a dialogue freezes the simulation.
+    if(player.hp<=0&&!player.deathTimer){writeSave();if(isCoopMode){player.deathTimer=Date.now();showCoopDeathScreen();if(socket&&socket.connected)socket.emit('playerDeath',{cause:getDeathCauseLabel()});}else{player.deathTimer=Date.now()+5000;showCampaignDeathScreen();}}
+    if(!isCoopMode&&player.deathTimer){updateCampaignDeathScreen();if(Date.now()>=player.deathTimer)respawnCampaignAtHospital();}
     if(campaignSceneActive||streetEventBusy||(yetiStory&&yetiStory.dialog)){player.isMoving=false;keys={};joystick.active=false;joystick.touchId=null;joystick.dx=0;joystick.dy=0;joystick.knobX=joystick.baseX;joystick.knobY=joystick.baseY;btnState.attack=false;attackTouchId=null;mobileAttackPointerId=null;return;}
     updateFishingMinigame(dt);
     updateNewMechanics(dt);
@@ -4557,15 +4563,7 @@ function updateRareStreetEvents(dt){if(isCoopMode||currentScreen!=='game'||playe
     }
     if (chatOpen) renderChatMessages();
 
-    if (player.hp <= 0 && !player.deathTimer) {
-      writeSave();
-      if(isCoopMode){
-        player.deathTimer=Date.now();
-        showCoopDeathScreen();
-        if(socket&&socket.connected)socket.emit('playerDeath',{cause:getDeathCauseLabel()});
-      }else{player.deathTimer=Date.now()+5000;showCampaignDeathScreen();}
-    }
-    if (!isCoopMode && player.deathTimer) { updateCampaignDeathScreen(); if(Date.now()>=player.deathTimer)respawnCampaignAtHospital(); }
+
   }
 
   // ============ АУРА ============
@@ -4655,7 +4653,7 @@ function updateRareStreetEvents(dt){if(isCoopMode||currentScreen!=='game'||playe
     ctx.fillText(text,x+9,y+h/2+1,Math.max(10,w-17));ctx.restore();ctx.textBaseline='alphabetic';
   }
   function isCampaignFacilitySafeZone(){if(isCoopMode)return false;var radius=210;return Math.hypot(player.x-HOSPITAL_POINT.x,player.y-HOSPITAL_POINT.y)<radius||Math.hypot(player.x-POLICE_STATION_POINT.x,player.y-POLICE_STATION_POINT.y)<radius;}
-  function applyLocalDamage(amount){if(inventory&&inventory.mounted)return 0;if(isCampaignFacilitySafeZone())return 0;var hit=Math.max(0,Number(amount)||0),absorbed=Math.min(player.armor||0,hit);player.armor=Math.max(0,(player.armor||0)-absorbed);var hpDamage=hit-absorbed;if(hpDamage>0)player.hp=Math.max(0,player.hp-hpDamage);if(absorbed>0)addFloatText(player.x,player.y-28,'🛡️ -'+Math.round(absorbed),'#7dd3fc');return hpDamage;}
+  function applyLocalDamage(amount){if(inventory&&inventory.mounted)return 0;if(isCampaignFacilitySafeZone()||isInCampaignHomeSafeZone(player.x,player.y))return 0;var hit=Math.max(0,Number(amount)||0),absorbed=Math.min(player.armor||0,hit);player.armor=Math.max(0,(player.armor||0)-absorbed);var hpDamage=hit-absorbed;if(hpDamage>0)player.hp=Math.max(0,player.hp-hpDamage);if(absorbed>0)addFloatText(player.x,player.y-28,'🛡️ -'+Math.round(absorbed),'#7dd3fc');return hpDamage;}
   function drawHUD() {
     if(campaignActive()){drawPill(10,82,Math.min(150,W-20),21,'🍗 Сытость '+Math.round(campaignHunger)+'%','#e9c879');drawPill(10,106,Math.min(150,W-20),21,'⭐ Авторитет '+campaignAuthority,'#ffb4b4');}
     var compactHud=W<480;
