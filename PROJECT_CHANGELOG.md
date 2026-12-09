@@ -1448,3 +1448,8 @@
 
 - Reset canvas render state each frame to prevent HUD artifacts
 - Список файлов недоступен в событии push.
+
+### 2026-12-10T01:15:23+03:00 — [227454419066](https://github.com/auqgesttdev/American-Hood/commit/227454419066fac6565d0104d765abb4b6a8d56a)
+
+- Throttle campaign HUD DOM refresh to improve mobile frame rate
+- Список файлов недоступен в событии push.
