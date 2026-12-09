@@ -1473,3 +1473,8 @@
 
 - Trigger APK rebuild for immersive Android shell
 - Список файлов недоступен в событии push.
+
+### 2026-12-10T01:33:50+03:00 — [281401c8604c](https://github.com/auqgesttdev/American-Hood/commit/281401c8604ca96aa6d99e1a26d620117b0197e8)
+
+- Pause campaign scenes, start unarmed, and protect opening spawn from gang NPCs
+- Список файлов недоступен в событии push.
