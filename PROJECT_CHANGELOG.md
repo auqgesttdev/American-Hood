@@ -1478,3 +1478,8 @@
 
 - Pause campaign scenes, start unarmed, and protect opening spawn from gang NPCs
 - Список файлов недоступен в событии push.
+
+### 2026-12-10T01:33:53+03:00 — [14c569f7da54](https://github.com/auqgesttdev/American-Hood/commit/14c569f7da549c533feb98c5413a7333c6538b44)
+
+- Disable page scrolling and gestures across Android menus and registration
+- Список файлов недоступен в событии push.
