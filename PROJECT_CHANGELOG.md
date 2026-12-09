@@ -1428,3 +1428,8 @@
 
 - Improve in-game Android update center UX and checks
 - Список файлов недоступен в событии push.
+
+### 2026-12-10T01:13:42+03:00 — [7224b5711c88](https://github.com/auqgesttdev/American-Hood/commit/7224b5711c8809341ab67d966acf1f491bdb9430)
+
+- Fix campaign dialogue combat, repaint gang aggro and remove floating venue labels
+- Список файлов недоступен в событии push.
