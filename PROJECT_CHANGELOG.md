@@ -1548,3 +1548,8 @@
 
 - fix: protect campaign opening, unarmed start, and death UI during dialogue pause
 - Список файлов недоступен в событии push.
+
+### 2026-12-10T02:08:54+03:00 — [8338363e192b](https://github.com/auqgesttdev/American-Hood/commit/8338363e192bf55582c003a03146800f4e9a3048)
+
+- feat: add mobile game portal to in-game smartphone and pause world
+- Список файлов недоступен в событии push.
