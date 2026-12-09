@@ -42,6 +42,9 @@ public class ApkUpdaterPlugin extends Plugin {
         } else {
             getContext().registerReceiver(downloadReceiver, filter);
         }
+        long pendingId = getContext().getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+            .getLong(DOWNLOAD_ID, -1L);
+        if (pendingId > 0) openDownloadedApk(getContext(), pendingId);
     }
 
     @Override
@@ -170,6 +173,7 @@ public class ApkUpdaterPlugin extends Plugin {
             install.setDataAndType(contentUri, "application/vnd.android.package-archive");
             install.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_ACTIVITY_NEW_TASK);
             context.startActivity(install);
+            context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().remove(DOWNLOAD_ID).apply();
         } catch (Exception ignored) {
             // The download remains in Android Downloads so the user can retry manually.
         }
