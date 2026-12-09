@@ -3306,9 +3306,9 @@ function updateCivilianTalkButton(){
       do {
         bx = Math.random() * WORLD_W; by = Math.random() * WORLD_H; tries++;
       } while (tries < 50 && (collidesWithBuilding(bx, by, 80) ||
-        Math.hypot(bx - player.x, by - player.y) < 600 || isInSpawnSafeZone(bx, by, 80)));
+        Math.hypot(bx - player.x, by - player.y) < 1400 || isInSpawnSafeZone(bx, by, 80)));
     }
-    if (collidesWithBuilding(bx, by, 80) || isInSpawnSafeZone(bx, by, 80)) {
+    if (collidesWithBuilding(bx, by, 80) || Math.hypot(bx-player.x,by-player.y)<1400 || isInSpawnSafeZone(bx, by, 80)) {
       var a = Math.atan2(by - SPAWN_Y, bx - SPAWN_X) || 0;
       bx = SPAWN_X + Math.cos(a) * (SPAWN_SAFE_RADIUS + 180);
       by = SPAWN_Y + Math.sin(a) * (SPAWN_SAFE_RADIUS + 180);
