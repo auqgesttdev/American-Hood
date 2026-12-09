@@ -6,6 +6,7 @@ on:
     branches: [main]
     paths:
       - "americanhood.html"
+      - "css/**"
       - "android-app/**"
       - ".github/workflows/android-apk.yml"
   workflow_dispatch:
