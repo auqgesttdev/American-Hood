@@ -15,6 +15,7 @@ on:
     paths:
       - "americanhood.html"
       - "css/**"
+      - "js/**"
       - "android-app/**"
       - ".github/workflows/android-apk.yml"
   workflow_dispatch:
