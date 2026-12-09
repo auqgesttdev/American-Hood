@@ -1508,3 +1508,8 @@
 
 - Keep a fresh campaign reset in empty hands
 - Список файлов недоступен в событии push.
+
+### 2026-12-10T01:37:20+03:00 — [1d0c32144584](https://github.com/auqgesttdev/American-Hood/commit/1d0c321445849dd866b03e81a9ba191e1a683f74)
+
+- Show the actual equipped item in the HUD instead of a misleading melee ammo counter
+- Список файлов недоступен в событии push.
