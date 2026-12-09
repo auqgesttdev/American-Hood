@@ -1348,3 +1348,8 @@
 
 - fix(android): correctly escape manifest placeholder in template
 - Список файлов недоступен в событии push.
+
+### 2026-12-10T00:00:51+03:00 — [a6268107caa4](https://github.com/auqgesttdev/American-Hood/commit/a6268107caa42b22a51d74a32d8d9c9e6af7748d)
+
+- fix(android): publish release APK with updater asset name
+- Список файлов недоступен в событии push.
