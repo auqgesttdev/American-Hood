@@ -1528,3 +1528,8 @@
 
 - Fix single-player opening, dialogue pause, and mobile attack controls
 - Список файлов недоступен в событии push.
+
+### 2026-12-10T01:52:04+03:00 — [44f452c2b5bf](https://github.com/auqgesttdev/American-Hood/commit/44f452c2b5bfd64771f949119f0bc44be37884a8)
+
+- Harden mobile attack pointer handling
+- Список файлов недоступен в событии push.
