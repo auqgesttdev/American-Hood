@@ -33,7 +33,7 @@ if (!manifest.includes("android.permission.REQUEST_INSTALL_PACKAGES")) {
 if (!manifest.includes("com.americanhood.game.fileprovider")) {
     manifest = manifest.replace("</application>", `        <provider
             android:name="androidx.core.content.FileProvider"
-            android:authorities="\\${applicationId}.fileprovider"
+            android:authorities="\${applicationId}.fileprovider"
             android:exported="false"
             android:grantUriPermissions="true">
             <meta-data
