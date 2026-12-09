@@ -1293,3 +1293,8 @@
 
 - ci(android): build debug APK from shared main source
 - Список файлов недоступен в событии push.
+
+### 2026-12-09T23:48:50+03:00 — [2f9c83458c3d](https://github.com/auqgesttdev/American-Hood/commit/2f9c83458c3d7df2df7cb823d2e62546f0c50e6b)
+
+- docs(android): document shared-source APK build
+- Список файлов недоступен в событии push.
