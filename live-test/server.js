@@ -196,12 +196,12 @@ async function runCampaignObjectiveTests(add, agentState) {
           await page.evaluate(i => window.__AH_TEST_ACTION__('campaign-setpiece', { index: i }), index);
           const result = await page.evaluate(() => window.__AH_LAST_CAMPAIGN_QA__ || null);
           const afterMission = await readGameSnapshot();
-          const extractionValid = index !== 11 || (result?.extractionTarget?.x === 7000 && result?.extractionTarget?.y === 2960 && result?.extractionTarget?.radius >= 260);
+          const extractionValid = index !== 11 || (result?.extractionTarget?.x === 7000 && result?.extractionTarget?.y === 2960 && result?.extractionTarget?.radius === 140 && result?.exitBlockedAtWarehouse === true);
           const pauseValid = index === 29 || (afterMission.campaign?.missionAccepted === false && afterMission.missionOfferVisible === true);
           const ok = !!result && result.completed === true && extractionValid && pauseValid;
           add('campaign-mission-' + (index + 1), 'Сюжетная миссия ' + (index + 1) + ': ' + mission.name,
             ok ? 'pass' : 'fail',
-            ok ? 'Проверены постановочные этапы, выходная точка склада, пауза между миссиями и завершение через штатные обработчики.' :
+            ok ? 'Проверены этапы склада, запрет преждевременного выхода из зоны входа, выход через южные ворота, пауза между миссиями и штатное завершение.' :
               'Постановочная миссия, выходная точка или пауза между заданиями не прошла проверку.',
             { mission, result, execution: 'fixture-assisted-setpiece-handler' });
         } catch (error) {
