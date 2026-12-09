@@ -1538,3 +1538,8 @@
 
 - test: wait for mission transition UI before asserting campaign completion
 - Список файлов недоступен в событии push.
+
+### 2026-12-10T02:00:27+03:00 — [cf7cb909a959](https://github.com/auqgesttdev/American-Hood/commit/cf7cb909a95964cf22c44557faf889e186d8ddb1)
+
+- perf: prioritize stable 60 FPS on Android canvas
+- Список файлов недоступен в событии push.
