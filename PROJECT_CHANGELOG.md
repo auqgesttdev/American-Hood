@@ -1333,3 +1333,8 @@
 
 - docs(android): document in-game APK update and signing flow
 - Список файлов недоступен в событии push.
+
+### 2026-12-09T23:59:21+03:00 — [33b32e8436d6](https://github.com/auqgesttdev/American-Hood/commit/33b32e8436d679146dcfd4e231d23f56c572e217)
+
+- fix(android): attach release signing to release build type
+- Список файлов недоступен в событии push.
