@@ -101,8 +101,8 @@ if (!manifest.includes("com.americanhood.game.fileprovider")) {
         </provider>
     </application>`);
 }
-manifest = manifest.replace(/<activity\\b([^>]*)>/, (match, attrs) => {
-    const clean = attrs.replace(/\\s+android:screenOrientation="[^"]*"/g, "");
+manifest = manifest.replace(/<activity\b([^>]*)>/, (match, attrs) => {
+    const clean = attrs.replace(/\s+android:screenOrientation="[^"]*"/g, "");
     return '<activity' + clean + ' android:screenOrientation="landscape">';
 });
 await writeFile(manifestPath, manifest);
