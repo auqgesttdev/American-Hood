@@ -2886,8 +2886,8 @@
     for (var i = 0; i < nEnemies; i++) {
       var ex, ey, er = 0, enemyZone=Math.floor(rand()*3);
       do { if(enemyZone===0){ex=650+rand()*3300;ey=2700+rand()*3000;}else if(enemyZone===1){ex=4650+rand()*3300;ey=2700+rand()*3300;}else{ex=8750+rand()*3600;ey=2800+rand()*3000;} er++; }
-      while (er < 80 && (inAnyBuilding(ex, ey, 75) || (ex>7950&&ey<2350) || Math.hypot(ex-SPAWN_X, ey-SPAWN_Y) < SPAWN_SAFE_RADIUS + 120));
-      if (er < 80 && !inAnyBuilding(ex, ey, 75) && !(ex>7950&&ey<2350) && !isInSpawnSafeZone(ex,ey,120)) {
+      while (er < 80 && (inAnyBuilding(ex, ey, 75) || (ex>7950&&ey<2350) || Math.hypot(ex-SPAWN_X, ey-SPAWN_Y) < SPAWN_SAFE_RADIUS + 120 || Math.hypot(ex-player.x,ey-player.y)<1200));
+      if (er < 80 && !inAnyBuilding(ex, ey, 75) && !(ex>7950&&ey<2350) && !isInSpawnSafeZone(ex,ey,120) && Math.hypot(ex-player.x,ey-player.y)>=1200) {
         var hasWeapon = rand() < 0.28;
         var hasPistol = rand() < 0.22;
         var hp = hasWeapon ? 80 : 55;
@@ -2915,8 +2915,8 @@
       var guards = 1 + Math.floor(rand()*2);
       for (var gi = 0; gi < guards; gi++) {
         var ga=0,gd=90,gx=chests[ci].x,gy=chests[ci].y,guardTry=0;
-        do{ga=rand()*Math.PI*2;gd=75+rand()*65;gx=chests[ci].x+Math.cos(ga)*gd;gy=chests[ci].y+Math.sin(ga)*gd;guardTry++;}while(guardTry<60&&(inAnyBuilding(gx,gy,75)||isInSpawnSafeZone(gx,gy,120)));
-        if(guardTry>=60||inAnyBuilding(gx,gy,75)||isInSpawnSafeZone(gx,gy,120)||(gx>7950&&gy<2350))continue;
+        do{ga=rand()*Math.PI*2;gd=75+rand()*65;gx=chests[ci].x+Math.cos(ga)*gd;gy=chests[ci].y+Math.sin(ga)*gd;guardTry++;}while(guardTry<60&&(inAnyBuilding(gx,gy,75)||isInSpawnSafeZone(gx,gy,120)||Math.hypot(gx-player.x,gy-player.y)<1200));
+        if(guardTry>=60||inAnyBuilding(gx,gy,75)||isInSpawnSafeZone(gx,gy,120)||Math.hypot(gx-player.x,gy-player.y)<1200||(gx>7950&&gy<2350))continue;
         var gn = nickPool.length ? nickPool.pop() : ('Охранник ' + (ci+1) + '-' + (gi+1));
         var gp = rand() < 0.25, gw = rand() < 0.45, ghp = gp ? 90 : 65;
         enemies.push({x:gx,y:gy,r:15,speed:gp?112:88,hp:ghp,maxHp:ghp,damage:gp?12:9,
