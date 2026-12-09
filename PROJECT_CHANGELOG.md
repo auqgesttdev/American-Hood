@@ -1288,3 +1288,8 @@
 
 - docs: preserve Android APK release requirement in project context
 - Список файлов недоступен в событии push.
+
+### 2026-12-09T23:48:48+03:00 — [07239a42e06e](https://github.com/auqgesttdev/American-Hood/commit/07239a42e06ef65a04fdd3b4c711995aebfa5435)
+
+- ci(android): build debug APK from shared main source
+- Список файлов недоступен в событии push.
