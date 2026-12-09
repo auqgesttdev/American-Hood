@@ -50,7 +50,7 @@ const splashMarkup = `
 </div>`;
 
 if (!html.includes('id="ah-native-shell-style"')) {
-  html = html.replace("</head>", splashStyle + "\\n</head>");
+  html = html.replace("</head>", splashStyle + "\n</head>");
 }
 if (!html.includes('id="ahNativeSplash"')) {
   html = html.replace("<body>", "<body>" + splashMarkup);
@@ -72,7 +72,7 @@ if (!html.includes("ah-native-splash-dismiss")) {
   html = html.includes("</body>") ? html.replace("</body>", splashScript + "</body>") : html + splashScript;
 }
 if (!html.includes('src="./updater.js"')) {
-  const scriptTag = '\\n<script src="./updater.js"></script>\\n';
+  const scriptTag = '\n<script src="./updater.js"></script>\n';
   html = html.includes("</body>") ? html.replace("</body>", scriptTag + "</body>") : html + scriptTag;
 }
 await writeFile(indexPath, html);
