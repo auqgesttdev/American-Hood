@@ -1468,3 +1468,8 @@
 
 - Fix Android splash injection line breaks
 - Список файлов недоступен в событии push.
+
+### 2026-12-10T01:19:30+03:00 — [2d577868d453](https://github.com/auqgesttdev/American-Hood/commit/2d577868d4537aaf2396755b61dbf2a1e645b805)
+
+- Trigger APK rebuild for immersive Android shell
+- Список файлов недоступен в событии push.
