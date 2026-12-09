@@ -1583,3 +1583,8 @@
 
 - docs: add co-op owner broadcast and side mission requirements
 - Список файлов недоступен в событии push.
+
+### 2026-12-10T02:49:59+03:00 — [ced7b997997d](https://github.com/auqgesttdev/American-Hood/commit/ced7b997997dc2dc6c6829d4b8a18c178937d0df)
+
+- Clarify isolated freeform world transformation mode
+- Список файлов недоступен в событии push.
