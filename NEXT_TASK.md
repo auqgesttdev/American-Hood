@@ -6,7 +6,7 @@
 
 ## Синхронизация 2026-12-10 — актуальная проверка APK и игровые исправления
 
-- Последнее изменение `americanhood.html`: commit `3f81310a85960114cbafb3d44224d50460d232fa` — исправлены фазы и визуализация светофоров: добавлены отдельные жёлтые интервалы, сигнальные головки показывают стабильный цвет фазы, случайно размещаемые декоративные мигающие светофоры больше не генерируются. Browser Tests, Android APK, Live Test Service и Project Memory запущены для этого commit; результаты ещё не подтверждены.
+- Последние изменения `americanhood.html`: commits `3f81310a85960114cbafb3d44224d50460d232fa` и `abf3187db0affb920020234a9e1ecf417ea264b7` — исправлены фазы/визуализация светофоров и убран обход красного сигнала через 3,2 секунды: обычный трафик ждёт зелёный. Browser Tests, Android APK, Live Test Service и Project Memory запущены для последнего commit; результаты ещё не подтверждены.
 
 - Текущий кодовый этап: `598773becbd140eaff844008a4700ea4b6a69b89`; актуальный HTML blob после исправлений: `79c6aa780d610fd318e83a4da1ee4e9b3439a201`.
 - Android debug APK workflow `48407980939` завершился SUCCESS; artifact `american-hood-debug-apk`, ID `16337505169`, размер около 3.96 MB. APK собран с актуальным общим `americanhood.html`, нативным updater и новой иконкой. Скачать можно из [Actions run](https://github.com/auqgesttdev/American-Hood/actions/runs/48407980939).
