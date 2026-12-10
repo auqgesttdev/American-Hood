@@ -1698,3 +1698,8 @@
 
 - docs: detail traffic signal root cause and remaining QA
 - Список файлов недоступен в событии push.
+
+### 2026-12-10T04:22:23+03:00 — [5675eff2939b](https://github.com/auqgesttdev/American-Hood/commit/5675eff2939b8e81f49c363a86a86cffa7c03583)
+
+- test: assert green-light movement without requiring acceleration
+- Список файлов недоступен в событии push.
