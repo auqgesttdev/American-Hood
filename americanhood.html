@@ -6509,7 +6509,25 @@ var gpsApp=document.createElement('button');gpsApp.type='button';gpsApp.classNam
         trafficCars=[{x:5000,y:3600,axis:'h',dir:0,moveDir:1,speed:120,cruiseSpeed:120,crashTimer:0,incidentCooldown:999}];trafficPolice=[];player.x=9000;player.y=1500;updateTraffic(0.05);
         window.__AH_LAST_FOREST_TRAFFIC_QA__={retained:trafficCars.length===1&&trafficCars[0].x>5000,remaining:trafficCars.length};
         trafficCars=qaOldTraffic;trafficPolice=qaOldPolice;player.x=qaOldPlayerX;player.y=qaOldPlayerY;
-      } else if (action === 'clear-fixtures') {
+      } else if (action === 'traffic-signal-phases') {
+        var qaSignalOldNow=Date.now,qaSignalOldCars=trafficCars,qaSignalOldPolice=trafficPolice,qaSignalOldX=player.x,qaSignalOldY=player.y,qaSignalOldMounted=inventory.mounted,qaSignalOldAccumulator=trafficSimulationAccumulator,qaSignalOldTick=trafficQaTick,qaSignalOldAt=trafficQaLastAt;
+        var qaSignalRoad=TRAFFIC_ROADS[0],qaSignalIntersection=TRAFFIC_ROADS[0],qaSignalOffset=qaSignalRoad*.003+qaSignalRoad*.007;
+        function qaSetSignalPhase(targetPhase){Date.now=function(){return (targetPhase-qaSignalOffset+2400)*1000;};}
+        var qaSignalCases=[{at:4,expected:'horizontal'},{at:9.5,expected:'horizontalYellow'},{at:10.5,expected:'allred'},{at:16,expected:'vertical'},{at:21.5,expected:'verticalYellow'},{at:23.5,expected:'allred'}],qaSignalResults=[];
+        for(var qsi=0;qsi<qaSignalCases.length;qsi++){qaSetSignalPhase(qaSignalCases[qsi].at);var qsp=trafficSignalPhase(qaSignalRoad,qaSignalRoad);qaSignalResults.push({expected:qaSignalCases[qsi].expected,actual:qsp,pass:qsp===qaSignalCases[qsi].expected});}
+        var qaHorizontalExclusive=false,qaVerticalExclusive=false;
+        qaSetSignalPhase(4);qaHorizontalExclusive=trafficGreenFor('h',qaSignalRoad,qaSignalRoad)&&!trafficGreenFor('v',qaSignalRoad,qaSignalRoad);
+        qaSetSignalPhase(16);qaVerticalExclusive=trafficGreenFor('v',qaSignalRoad,qaSignalRoad)&&!trafficGreenFor('h',qaSignalRoad,qaSignalRoad);
+        player.x=qaSignalIntersection-65;player.y=qaSignalRoad+300;inventory.mounted=null;trafficPolice=[];trafficSimulationAccumulator=0;
+        trafficCars=[{axis:'h',x:qaSignalIntersection-65,y:qaSignalRoad+27,dir:0,moveDir:1,speed:40,cruiseSpeed:40,crashTimer:0,incidentCooldown:999,reckless:false}];
+        qaSetSignalPhase(10.5);for(var qrw=0;qrw<5;qrw++)updateTraffic(.05);
+        var qaRedCar=trafficCars[0],qaRedWait=!!qaRedCar&&qaRedCar.waitingSignal===true&&qaRedCar.speed<=.1&&qaRedCar.x<qaSignalIntersection;
+        trafficSimulationAccumulator=0;trafficCars=[{axis:'h',x:qaSignalIntersection-65,y:qaSignalRoad+27,dir:0,moveDir:1,speed:40,cruiseSpeed:40,crashTimer:0,incidentCooldown:999,reckless:false}];
+        qaSetSignalPhase(4);updateTraffic(.05);
+        var qaGreenCar=trafficCars[0],qaGreenRelease=!!qaGreenCar&&!qaGreenCar.waitingSignal&&qaGreenCar.speed>40&&qaGreenCar.x>qaSignalIntersection-65;
+        window.__AH_LAST_TRAFFIC_SIGNAL_QA__={phases:qaSignalResults,phasesValid:qaSignalResults.every(function(v){return v.pass;}),noConflictingGreen:qaHorizontalExclusive&&qaVerticalExclusive,redWait:qaRedWait,greenRelease:qaGreenRelease,redCar:qaRedCar?{x:qaRedCar.x,speed:qaRedCar.speed,waiting:qaRedCar.waitingSignal}:null,greenCar:qaGreenCar?{x:qaGreenCar.x,speed:qaGreenCar.speed,waiting:qaGreenCar.waitingSignal}:null};
+        Date.now=qaSignalOldNow;trafficCars=qaSignalOldCars;trafficPolice=qaSignalOldPolice;player.x=qaSignalOldX;player.y=qaSignalOldY;inventory.mounted=qaSignalOldMounted;trafficSimulationAccumulator=qaSignalOldAccumulator;trafficQaTick=qaSignalOldTick;trafficQaLastAt=qaSignalOldAt;
+else if (action === 'clear-fixtures') {
         enemies = enemies.filter(function (enemy) { return !enemy.__ahQaFixture; });
         cityParkedCars = cityParkedCars.filter(function (vehicle) { return !vehicle.__ahQaFixture; });
         wantedLevel = 0; wantedHeat = 0; playerOpenedFire = false; wantedHighPursuit=false; wantedEvidence=null; wantedSearchNotified=false; wantedLostSeconds=0; policeUnits.length = 0;
