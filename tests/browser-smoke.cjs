@@ -23,6 +23,16 @@ const artifactsDir = path.join(process.cwd(), 'test-results');
   if (!html.includes("x:12550,y:6500,type:'hamlet',name:'CEDAR FLATS'")) throw new Error('Cedar Flats rural hamlet is missing.');
   if (!html.includes('ctx.moveTo(12770,6500);ctx.bezierCurveTo(12920,6500,13040,6800,13200,7600)')) throw new Error('Cedar Flats county access road is missing.');
   if (!html.includes('mctx.moveTo(12770*sx,6500*sy);mctx.bezierCurveTo(12920*sx,6500*sy,13040*sx,6800*sy,13200*sx,7600*sy)')) throw new Error('Cedar Flats access road is missing from the map.');
+  if (!html.includes('function cedarAccessRoadNearPoint(px,py,pad)') ||
+      !html.includes('function cedarAccessRoadOverlapsRect(x,y,w,h,pad)') ||
+      !html.includes('cedarAccessRoadOverlapsRect(x,y,w,h,92)') ||
+      !html.includes('cedarAccessRoadNearPoint(o.x,o.y,82)')) {
+    throw new Error('Cedar Flats full-curve building / object clearance is missing.');
+  }
+  if (!html.includes("action === 'cedar-access-road'") ||
+      !html.includes('window.__AH_LAST_CEDAR_ACCESS_QA__')) {
+    throw new Error('Cedar Flats access-road QA action is missing.');
+  }
   const freewayRamps = [
     '[[700,3200],[900,3200,1040,3330,1160,3500],[1240,3620,1320,3600,1400,3600]]',
     '[[560,4000],[820,4000,1020,3900,1140,3720],[1240,3580,1320,3600,1400,3600]]',
@@ -158,6 +168,15 @@ const artifactsDir = path.join(process.cwd(), 'test-results');
         !forestRoads.restoredMajorVertical.includes(10200) || !forestRoads.restoredMajorVertical.includes(12400) || !forestRoads.restoredMajorHorizontal.includes(1400) ||
         !forestRoads.restoredMajorHorizontal.includes(2120)) {
       throw new Error('Old Forest road continuity / vegetation clearance regression: ' + JSON.stringify(forestRoads));
+    }
+
+    const cedarAccess = await page.evaluate(() => {
+      window.__AH_TEST_ACTION__('cedar-access-road', {});
+      return window.__AH_LAST_CEDAR_ACCESS_QA__ || null;
+    });
+    if (!cedarAccess || !cedarAccess.checked || !cedarAccess.clear ||
+        cedarAccess.buildingBlockers !== 0 || cedarAccess.objectBlockers !== 0) {
+      throw new Error('Cedar Flats access-road clearance regression: ' + JSON.stringify(cedarAccess));
     }
 
     const trafficSignals = await page.evaluate(() => {
