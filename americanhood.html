@@ -2682,7 +2682,7 @@
     var seed = isCoopMode ? 20261203 : 20261202;
     var rand = mulberry32(seed);
     // Свободный коридор County Rd 12: здания не должны перекрывать проезжую часть и обочины.
-    function overlapsCountyRoad(x,y,w,h){return !isCoopMode&&((x<13330&&x+w>13070&&y<8450&&y+h>2450)||(x<13270&&x+w>12020&&y<9120&&y+h>8320)||(x<12280&&x+w>11580&&y<9700&&y+h>8950)||(x<12360&&x+w>11900&&y<10330&&y+h>8980)||(x<790&&x+w>490&&y<12900&&y+h>1550)||(x<1510&&x+w>650&&y<6620&&y+h>4850));}
+    function overlapsCountyRoad(x,y,w,h){return !isCoopMode&&((x<13330&&x+w>13070&&y<8450&&y+h>2450)||(x<13270&&x+w>12020&&y<9120&&y+h>8320)||(x<12280&&x+w>11580&&y<9700&&y+h>8950)||(x<12360&&x+w>11900&&y<10330&&y+h>8980)||(x<790&&x+w>490&&y<12900&&y+h>1550)||(x<1510&&x+w>650&&y<6620&&y+h>4850)||(x<1510&&x+w>650&&y<4140&&y+h>3060)||(x<1510&&x+w>650&&y<10940&&y+h>9460));}
     function nearForestRoad(x,y,pad){if(isCoopMode||x<8050||y>2400)return false;var p=pad||112;for(var ri=0;ri<TRAFFIC_ROADS.length;ri++){var v=TRAFFIC_ROADS[ri];if(Math.abs(x-v)<p||Math.abs(y-v)<p)return true;if(ri<TRAFFIC_ROADS.length-1&&(Math.abs(x-(v+720))<p-22||Math.abs(y-(v+720))<p-22||Math.abs(x-(v+1460))<p-22||Math.abs(y-(v+1460))<p-22))return true;}return false;}
     // Плотность объектов увеличена для карты 10000x10000 без перегруза мобильных устройств.
     lakes=[];var lakeCount=campaignActive()?0:2+Math.floor(rand()*2);for(var lgi=0;lgi<lakeCount;lgi++){var lx,ly,lrx=250+rand()*170,lry=190+rand()*140,ltries=0;do{lx=500+rand()*(WORLD_W-1000);ly=500+rand()*(WORLD_H-1000);ltries++;}while(ltries<100&&(Math.hypot(lx-SPAWN_X,ly-SPAWN_Y)<900||shops.some(function(sh){return Math.hypot(lx-sh.x,ly-sh.y)<650;})||lakes.some(function(old){return Math.hypot(lx-old.x,ly-old.y)<Math.max(lrx,lry)+Math.max(old.rx,old.ry)+450;})));if(ltries<100)lakes.push({x:lx,y:ly,rx:lrx,ry:lry,seed:Math.floor(rand()*10000)});}
@@ -4745,11 +4745,22 @@ function updateRareStreetEvents(dt){if(isCoopMode||currentScreen!=='game'||playe
        [560,700].forEach(function(fx){ctx.strokeStyle='#8c8a80';ctx.lineWidth=62;ctx.beginPath();ctx.moveTo(fx,1650);ctx.lineTo(fx,12800);ctx.stroke();ctx.strokeStyle='#34383a';ctx.lineWidth=48;ctx.stroke();ctx.strokeStyle='rgba(232,226,205,.72)';ctx.lineWidth=2;ctx.setLineDash([34,30]);ctx.beginPath();ctx.moveTo(fx,1680);ctx.lineTo(fx,12770);ctx.stroke();ctx.setLineDash([]);});
        // Центральный разделитель и отражающие маркеры.
        ctx.strokeStyle='#b8b2a1';ctx.lineWidth=13;ctx.beginPath();ctx.moveTo(630,1650);ctx.lineTo(630,12800);ctx.stroke();ctx.strokeStyle='#e8dba9';ctx.lineWidth=3;for(var fwY=Math.max(1680,Math.floor((camera.y-180)/150)*150);fwY<Math.min(12800,camera.y+H+180);fwY+=150){ctx.fillRect(625,fwY,3,42);}
-       // Длинная развязка соединяет обе стороны скоростной дороги с West Side.
-       ctx.strokeStyle='#8c8a80';ctx.lineWidth=58;ctx.beginPath();ctx.moveTo(700,5350);ctx.bezierCurveTo(900,5350,1040,5480,1160,5650);ctx.bezierCurveTo(1240,5770,1320,5800,1400,5800);ctx.stroke();ctx.beginPath();ctx.moveTo(560,6250);ctx.bezierCurveTo(820,6250,1020,6150,1140,5980);ctx.bezierCurveTo(1240,5840,1320,5800,1400,5800);ctx.stroke();
-       ctx.strokeStyle='#34383a';ctx.lineWidth=43;ctx.beginPath();ctx.moveTo(700,5350);ctx.bezierCurveTo(900,5350,1040,5480,1160,5650);ctx.bezierCurveTo(1240,5770,1320,5800,1400,5800);ctx.stroke();ctx.beginPath();ctx.moveTo(560,6250);ctx.bezierCurveTo(820,6250,1020,6150,1140,5980);ctx.bezierCurveTo(1240,5840,1320,5800,1400,5800);ctx.stroke();
-       ctx.strokeStyle='rgba(239,205,105,.9)';ctx.lineWidth=3;ctx.setLineDash([24,26]);ctx.beginPath();ctx.moveTo(700,5350);ctx.bezierCurveTo(900,5350,1040,5480,1160,5650);ctx.bezierCurveTo(1240,5770,1320,5800,1400,5800);ctx.stroke();ctx.beginPath();ctx.moveTo(560,6250);ctx.bezierCurveTo(820,6250,1020,6150,1140,5980);ctx.bezierCurveTo(1240,5840,1320,5800,1400,5800);ctx.stroke();ctx.setLineDash([]);
-       // Надпись направления и километровые столбики.
+       // Три узла доступа к West Side: северный, центральный и южный.
+       // Сначала широкие обочины, затем асфальт и направляющая разметка съездов.
+       var freewayRamps=[
+         [[700,3200],[900,3200,1040,3330,1160,3500],[1240,3620,1320,3600,1400,3600]],
+         [[560,4000],[820,4000,1020,3900,1140,3720],[1240,3580,1320,3600,1400,3600]],
+         [[700,5350],[900,5350,1040,5480,1160,5650],[1240,5770,1320,5800,1400,5800]],
+         [[560,6250],[820,6250,1020,6150,1140,5980],[1240,5840,1320,5800,1400,5800]],
+         [[700,9600],[900,9600,1040,9730,1160,9900],[1240,10020,1320,10200,1400,10200]],
+         [[560,10800],[820,10800,1020,10700,1140,10520],[1240,10380,1320,10200,1400,10200]]
+       ];
+       function drawFreewayRampSet(color,width,dashed){ctx.strokeStyle=color;ctx.lineWidth=width;ctx.setLineDash(dashed?[24,26]:[]);for(var fri=0;fri<freewayRamps.length;fri++){var rp=freewayRamps[fri];ctx.beginPath();ctx.moveTo(rp[0][0],rp[0][1]);ctx.bezierCurveTo(rp[1][0],rp[1][1],rp[1][2],rp[1][3],rp[1][4],rp[1][5]);ctx.bezierCurveTo(rp[2][0],rp[2][1],rp[2][2],rp[2][3],rp[2][4],rp[2][5]);ctx.stroke();}ctx.setLineDash([]);}
+       drawFreewayRampSet('#8c8a80',58,false);
+       drawFreewayRampSet('#34383a',43,false);
+       drawFreewayRampSet('rgba(239,205,105,.9)',3,true);
+       [[3600,'NORTH EXIT'],[5800,'WEST SIDE'],[10200,'SOUTH EXIT']].forEach(function(sign){if(sign[0]>camera.y-180&&sign[0]<camera.y+H+180){ctx.fillStyle='#263f35';ctx.fillRect(760,sign[0]-24,150,38);ctx.strokeStyle='#d9c99a';ctx.lineWidth=2;ctx.strokeRect(760,sign[0]-24,150,38);ctx.fillStyle='#f4edcf';ctx.font='bold 11px Arial';ctx.textAlign='center';ctx.fillText(sign[1],835,sign[0]);}});
+       Надпись направления и километровые столбики.
        if(camera.x<980&&camera.x+W>420&&camera.y<2500&&camera.y+H>1600){ctx.fillStyle='#263f35';ctx.fillRect(760,1780,190,54);ctx.strokeStyle='#d9c99a';ctx.lineWidth=2;ctx.strokeRect(760,1780,190,54);ctx.fillStyle='#f4edcf';ctx.font='bold 17px Arial';ctx.textAlign='center';ctx.fillText('WEST FREEWAY',855,1803);ctx.font='11px Arial';ctx.fillText('EXIT 5  ·  DOWNTOWN',855,1822);}
        ctx.restore();
      }
@@ -5450,7 +5461,10 @@ function updateRareStreetEvents(dt){if(isCoopMode||currentScreen!=='game'||playe
       mctx.lineCap='round';mctx.strokeStyle='#b7b2a5';mctx.lineWidth=full?62*sx:4;mctx.beginPath();mctx.moveTo(560*sx,1650*sy);mctx.lineTo(560*sx,12800*sy);mctx.moveTo(700*sx,1650*sy);mctx.lineTo(700*sx,12800*sy);mctx.stroke();
       mctx.strokeStyle='#34383a';mctx.lineWidth=full?46*sx:3;mctx.beginPath();mctx.moveTo(560*sx,1650*sy);mctx.lineTo(560*sx,12800*sy);mctx.moveTo(700*sx,1650*sy);mctx.lineTo(700*sx,12800*sy);mctx.stroke();
       mctx.strokeStyle='#e6d39a';mctx.lineWidth=full?2*sx:1;mctx.beginPath();mctx.moveTo(630*sx,1650*sy);mctx.lineTo(630*sx,12800*sy);mctx.stroke();
-      mctx.strokeStyle='#555b59';mctx.lineWidth=full?44*sx:3;mctx.beginPath();mctx.moveTo(700*sx,5350*sy);mctx.bezierCurveTo(900*sx,5350*sy,1040*sx,5480*sy,1160*sx,5650*sy);mctx.bezierCurveTo(1240*sx,5770*sy,1320*sx,5800*sy,1400*sx,5800*sy);mctx.moveTo(560*sx,6250*sy);mctx.bezierCurveTo(820*sx,6250*sy,1020*sx,6150*sy,1140*sx,5980*sy);mctx.bezierCurveTo(1240*sx,5840*sy,1320*sx,5800*sy,1400*sx,5800*sy);mctx.stroke();mctx.lineCap='butt';
+      mctx.strokeStyle='#555b59';mctx.lineWidth=full?44*sx:3;mctx.beginPath();
+       var mapFreewayRamps=[[[700,3200],[900,3200,1040,3330,1160,3500],[1240,3620,1320,3600,1400,3600]],[[560,4000],[820,4000,1020,3900,1140,3720],[1240,3580,1320,3600,1400,3600]],[[700,5350],[900,5350,1040,5480,1160,5650],[1240,5770,1320,5800,1400,5800]],[[560,6250],[820,6250,1020,6150,1140,5980],[1240,5840,1320,5800,1400,5800]],[[700,9600],[900,9600,1040,9730,1160,9900],[1240,10020,1320,10200,1400,10200]],[[560,10800],[820,10800,1020,10700,1140,10520],[1240,10380,1320,10200,1400,10200]]];
+       for(var mri=0;mri<mapFreewayRamps.length;mri++){var mr=mapFreewayRamps[mri];mctx.moveTo(mr[0][0]*sx,mr[0][1]*sy);mctx.bezierCurveTo(mr[1][0]*sx,mr[1][1]*sy,mr[1][2]*sx,mr[1][3]*sy,mr[1][4]*sx,mr[1][5]*sy);mctx.bezierCurveTo(mr[2][0]*sx,mr[2][1]*sy,mr[2][2]*sx,mr[2][3]*sy,mr[2][4]*sx,mr[2][5]*sy);}
+       mctx.stroke();mctx.lineCap='butt';
     }
     if(!isCoopMode){mctx.fillStyle='#77756f';mctx.fillRect(13170*sx,2500*sy,60*sx,5900*sy);mctx.fillStyle='#e6d39a';mctx.fillRect(13198*sx-1,2500*sy,2,5900*sy);mctx.strokeStyle='#77756f';mctx.lineWidth=full?60*sx:4;mctx.lineCap='round';mctx.beginPath();mctx.moveTo(13200*sx,8390*sy);mctx.bezierCurveTo(13120*sx,8600*sy,12890*sx,8780*sy,12630*sx,8870*sy);mctx.bezierCurveTo(12450*sx,8935*sy,12300*sx,8990*sy,12160*sx,9040*sy);mctx.bezierCurveTo(12300*sx,9160*sy,12320*sx,9430*sy,12280*sx,9600*sy);mctx.bezierCurveTo(12240*sx,9840*sy,12140*sx,10050*sy,12000*sx,10200*sy);mctx.stroke();mctx.fillStyle='#b6a071';mctx.fillRect(11920*sx-4,9250*sy-4,8,8);mctx.lineCap='butt';}
      var mapDistricts=[{name:'WEST SIDE',x:0,y:0,w:4600,h:7000,color:'#4b78a8'},{name:'DOWNTOWN',x:4600,y:0,w:4600,h:7000,color:'#bd9952'},{name:'EAST VEGAS',x:9200,y:0,w:4800,h:7000,color:'#a45b59'},{name:'SOUTH SIDE',x:0,y:7000,w:7000,h:7000,color:'#8b5a88'},{name:'SOUTH INDUSTRIAL',x:7000,y:7000,w:7000,h:7000,color:'#668a75'}];
