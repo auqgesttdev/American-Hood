@@ -1678,3 +1678,8 @@
 
 - test: use exact all-red interval in signal fixture
 - Список файлов недоступен в событии push.
+
+### 2026-12-10T04:19:01+03:00 — [41f9a8a2a85e](https://github.com/auqgesttdev/American-Hood/commit/41f9a8a2a85ef2da1d4be72ecad320b5c9038b7b)
+
+- ci: pin browser tests to stable Ubuntu 24.04 runner
+- Список файлов недоступен в событии push.
