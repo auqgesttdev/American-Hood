@@ -38,13 +38,13 @@ jobs:
           const fs = require('node:fs');
           const vm = require('node:vm');
           const html = fs.readFileSync('americanhood.html', 'utf8');
-          const scripts = [...html.matchAll(/<script\\b([^>]*)>([\\s\\S]*?)<\\/script>/gi)];
+          const scripts = [...html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi)];
           let checked = 0;
           for (const match of scripts) {
-            if (/\\bsrc\\s*=/.test(match[1])) continue;
-            const type = (match[1].match(/\\btype\\s*=\\s*["']([^"']+)/i) || [])[1] || '';
-            if (type && !/^(text|application)\\/(javascript|ecmascript)$/i.test(type)) continue;
-            const lineOffset = html.slice(0, match.index).split('\\n').length - 1;
+            if (/\bsrc\s*=/.test(match[1])) continue;
+            const type = (match[1].match(/\btype\s*=\s*["']([^"']+)/i) || [])[1] || '';
+            if (type && !/^(text|application)\/(javascript|ecmascript)$/i.test(type)) continue;
+            const lineOffset = html.slice(0, match.index).split('\n').length - 1;
             new vm.Script(match[2], { filename: 'americanhood.html', lineOffset });
             checked++;
           }
