@@ -10,7 +10,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: american-hood-browser-tests
+  group: american-hood-browser-tests-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
 
 jobs:
@@ -25,6 +25,9 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 22
+
+      - name: Verify ordered game source modules
+        run: node scripts/build-game.mjs --check && node --check js/americanhood.js
 
       - name: Install Playwright
         run: npm install --no-save playwright

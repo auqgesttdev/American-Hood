@@ -5,12 +5,20 @@ on:
     branches: [main]
     paths:
       - 'americanhood.html'
+      - 'css/**'
+      - 'js/**'
+      - 'scripts/build-game.mjs'
+      - 'docs/SAFE-MODULARIZATION.md'
       - 'live-test/**'
       - 'render.yaml'
       - '.github/workflows/live-test-service.yml'
   pull_request:
     paths:
       - 'americanhood.html'
+      - 'css/**'
+      - 'js/**'
+      - 'scripts/build-game.mjs'
+      - 'docs/SAFE-MODULARIZATION.md'
       - 'live-test/**'
       - 'render.yaml'
       - '.github/workflows/live-test-service.yml'
@@ -29,6 +37,8 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
+      - name: Verify ordered game source modules
+        run: node scripts/build-game.mjs --check && node --check js/americanhood.js
       - name: Test universal adapter contract
         run: node --test live-test/game-adapter.test.js
       - name: Check Live Tester server syntax before container build
@@ -143,6 +153,7 @@ jobs:
           done
           jq -e '.ready == true and .recovering == false' /tmp/ah-restarted-status.json >/dev/null
       - name: Verify deployed Render service matches this commit
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         run: |
           expected_build=$(sha256sum americanhood.html | awk '{print substr($1,1,12)}')
           ready=0
@@ -169,7 +180,7 @@ jobs:
           if-no-files-found: warn
           retention-days: 30
       - name: Publish QA report to repository
-        if: always()
+        if: always() && github.event_name == 'push' && github.ref == 'refs/heads/main'
         uses: actions/github-script@v7
         with:
           script: |
