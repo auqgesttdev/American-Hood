@@ -1808,3 +1808,8 @@
 
 - fix: expose Cedar Flats road geometry to QA bridge
 - Список файлов недоступен в событии push.
+
+### 2026-12-10T18:09:37+03:00 — [69e1631767cc](https://github.com/auqgesttdev/American-Hood/commit/69e1631767cc57cfb46017bd9b15cc436a4629fe)
+
+- fix: move Cedar Flats footprint clear of road corridors
+- Список файлов недоступен в событии push.
