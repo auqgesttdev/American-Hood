@@ -20,6 +20,8 @@ const artifactsDir = path.join(process.cwd(), 'test-results');
   if (!html.includes('x<12360&&x+w>11900&&y<10330&&y+h>8980')) throw new Error('Rural connector building-clearance corridor is missing.');
   if (!html.includes('o.x>11880&&o.x<12360&&o.y>8980&&o.y<10330')) throw new Error('Rural connector nature-clearance corridor is missing.');
   if (!html.includes("x:11920,y:9250,type:'farm',name:'MILLER FARM'")) throw new Error('Miller Farm landmark is missing.');
+  if (!html.includes("x:12550,y:7350,type:'hamlet',name:'CEDAR FLATS'")) throw new Error('Cedar Flats rural hamlet is missing.');
+  if (!html.includes('ctx.moveTo(12770,7350);ctx.bezierCurveTo(12920,7350,13040,7440,13200,7600)')) throw new Error('Cedar Flats county access road is missing.');
   const freewayRamps = [
     '[[700,3200],[900,3200,1040,3330,1160,3500],[1240,3620,1320,3600,1400,3600]]',
     '[[560,4000],[820,4000,1020,3900,1140,3720],[1240,3580,1320,3600,1400,3600]]',
@@ -140,7 +142,7 @@ const artifactsDir = path.join(process.cwd(), 'test-results');
       window.__AH_TEST_ACTION__('city-map', {});
       return window.__AH_LAST_CITY_MAP_QA__ || null;
     });
-    if (!cityMap || cityMap.count < 25 || cityMap.fixedCount !== 10 || !cityMap.unique ||
+    if (!cityMap || cityMap.count < 26 || cityMap.fixedCount !== 11 || !cityMap.unique ||
         !cityMap.inBounds || !cityMap.buildingClearance || !cityMap.roadClearance || cityMap.collisionCount < 9 || !cityMap.collisionBlocked || !cityMap.legacySurvivalDisabled) {
       throw new Error('Fixed city landmark / map coverage regression: ' + JSON.stringify(cityMap));
     }
