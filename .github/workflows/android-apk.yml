@@ -7,6 +7,7 @@ on:
       - "americanhood.html"
       - "css/**"
       - "js/**"
+      - "scripts/build-game.mjs"
       - "docs/SAFE-MODULARIZATION.md"
       - "android-app/**"
       - ".github/workflows/android-apk.yml"
@@ -45,6 +46,9 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: "22"
+
+      - name: Verify ordered game source modules
+        run: node scripts/build-game.mjs --check && node --check js/americanhood.js
 
       - name: Install Android SDK packages
         shell: bash
