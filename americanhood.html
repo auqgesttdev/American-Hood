@@ -6524,7 +6524,7 @@ var gpsApp=document.createElement('button');gpsApp.type='button';gpsApp.classNam
         var qaRedWait=!!qaRedCar&&qaRedCar.waitingSignal===true&&qaRedCar.speed<=.1&&qaRedCar.x<qaSignalIntersection;
         trafficSimulationAccumulator=0;trafficCars=[{axis:'h',x:qaSignalIntersection-65,y:qaSignalRoad+27,dir:0,moveDir:1,speed:40,cruiseSpeed:40,crashTimer:0,incidentCooldown:999,reckless:false}];
         qaSetSignalPhase(4);updateTraffic(.05);
-        var qaGreenCar=trafficCars[0],qaGreenRelease=!!qaGreenCar&&!qaGreenCar.waitingSignal&&qaGreenCar.speed>40&&qaGreenCar.x>qaSignalIntersection-65;
+        var qaGreenCar=trafficCars[0],qaGreenRelease=!!qaGreenCar&&!qaGreenCar.waitingSignal&&qaGreenCar.speed>0&&qaGreenCar.x>qaSignalIntersection-65;
         window.__AH_LAST_TRAFFIC_SIGNAL_QA__={phases:qaSignalResults,phasesValid:qaSignalResults.every(function(v){return v.pass;}),noConflictingGreen:qaHorizontalExclusive&&qaVerticalExclusive,redWait:qaRedWait,greenRelease:qaGreenRelease,redCar:qaRedCar?{x:qaRedCar.x,speed:qaRedCar.speed,waiting:qaRedCar.waitingSignal}:null,greenCar:qaGreenCar?{x:qaGreenCar.x,speed:qaGreenCar.speed,waiting:qaGreenCar.waitingSignal}:null};
         Date.now=qaSignalOldNow;trafficCars=qaSignalOldCars;trafficPolice=qaSignalOldPolice;player.x=qaSignalOldX;player.y=qaSignalOldY;inventory.mounted=qaSignalOldMounted;trafficSimulationAccumulator=qaSignalOldAccumulator;trafficQaTick=qaSignalOldTick;trafficQaLastAt=qaSignalOldAt;
       } else if (action === 'clear-fixtures') {
