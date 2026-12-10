@@ -6520,8 +6520,8 @@ var gpsApp=document.createElement('button');gpsApp.type='button';gpsApp.classNam
         qaSetSignalPhase(16);qaVerticalExclusive=trafficGreenFor('v',qaSignalRoad,qaSignalRoad)&&!trafficGreenFor('h',qaSignalRoad,qaSignalRoad);
         player.x=qaSignalIntersection-65;player.y=qaSignalRoad+300;inventory.mounted=null;trafficPolice=[];trafficSimulationAccumulator=0;
         trafficCars=[{axis:'h',x:qaSignalIntersection-65,y:qaSignalRoad+27,dir:0,moveDir:1,speed:40,cruiseSpeed:40,crashTimer:0,incidentCooldown:999,reckless:false}];
-        qaSetSignalPhase(11.5);for(var qrw=0;qrw<5;qrw++)updateTraffic(.05);
-        var qaRedCar=trafficCars[0],qaRedWait=!!qaRedCar&&qaRedCar.waitingSignal===true&&qaRedCar.speed<=.1&&qaRedCar.x<qaSignalIntersection;
+        qaSetSignalPhase(11.5);var qaRedCar=trafficCars[0];for(var qrw=0;qrw<5;qrw++){updateTraffic(.05);qaRedCar=trafficCars[0];trafficCars=[qaRedCar];}
+        var qaRedWait=!!qaRedCar&&qaRedCar.waitingSignal===true&&qaRedCar.speed<=.1&&qaRedCar.x<qaSignalIntersection;
         trafficSimulationAccumulator=0;trafficCars=[{axis:'h',x:qaSignalIntersection-65,y:qaSignalRoad+27,dir:0,moveDir:1,speed:40,cruiseSpeed:40,crashTimer:0,incidentCooldown:999,reckless:false}];
         qaSetSignalPhase(4);updateTraffic(.05);
         var qaGreenCar=trafficCars[0],qaGreenRelease=!!qaGreenCar&&!qaGreenCar.waitingSignal&&qaGreenCar.speed>40&&qaGreenCar.x>qaSignalIntersection-65;
