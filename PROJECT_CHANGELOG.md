@@ -1803,3 +1803,8 @@
 
 - test: verify Cedar Flats access road clearance
 - Список файлов недоступен в событии push.
+
+### 2026-12-10T04:57:22+03:00 — [5ab230a45687](https://github.com/auqgesttdev/American-Hood/commit/5ab230a45687ecb7f6b218af808d5f5f21f9e0e2)
+
+- fix: expose Cedar Flats road geometry to QA bridge
+- Список файлов недоступен в событии push.
