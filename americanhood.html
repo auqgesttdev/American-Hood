@@ -2682,7 +2682,7 @@
     var seed = isCoopMode ? 20261203 : 20261202;
     var rand = mulberry32(seed);
     // Свободный коридор County Rd 12: здания не должны перекрывать проезжую часть и обочины.
-    function overlapsCountyRoad(x,y,w,h){return !isCoopMode&&((x<13330&&x+w>13070&&y<8450&&y+h>2450)||(x<13270&&x+w>12020&&y<9120&&y+h>8320)||(x<12280&&x+w>11580&&y<9700&&y+h>8950)||(x<12360&&x+w>11900&&y<10330&&y+h>8980)||(x<790&&x+w>490&&y<12900&&y+h>1550)||(x<1510&&x+w>650&&y<6620&&y+h>4850)||(x<1510&&x+w>650&&y<4140&&y+h>3060)||(x<1510&&x+w>650&&y<10940&&y+h>9460));}
+    function overlapsCountyRoad(x,y,w,h){return !isCoopMode&&((x<13330&&x+w>13070&&y<8450&&y+h>2450)||(x<13270&&x+w>12020&&y<9120&&y+h>8320)||(x<12280&&x+w>11580&&y<9700&&y+h>8950)||(x<12360&&x+w>11900&&y<10330&&y+h>8980)||(x<13330&&x+w>12740&&y<7720&&y+h>7260)||(x<790&&x+w>490&&y<12900&&y+h>1550)||(x<1510&&x+w>650&&y<6620&&y+h>4850)||(x<1510&&x+w>650&&y<4140&&y+h>3060)||(x<1510&&x+w>650&&y<10940&&y+h>9460));}
     function nearForestRoad(x,y,pad){if(isCoopMode||x<8050||y>2400)return false;var p=pad||112;for(var ri=0;ri<TRAFFIC_ROADS.length;ri++){var v=TRAFFIC_ROADS[ri];if(Math.abs(x-v)<p||Math.abs(y-v)<p)return true;if(ri<TRAFFIC_ROADS.length-1&&(Math.abs(x-(v+720))<p-22||Math.abs(y-(v+720))<p-22||Math.abs(x-(v+1460))<p-22||Math.abs(y-(v+1460))<p-22))return true;}return false;}
     // Плотность объектов увеличена для карты 10000x10000 без перегруза мобильных устройств.
     lakes=[];var lakeCount=campaignActive()?0:2+Math.floor(rand()*2);for(var lgi=0;lgi<lakeCount;lgi++){var lx,ly,lrx=250+rand()*170,lry=190+rand()*140,ltries=0;do{lx=500+rand()*(WORLD_W-1000);ly=500+rand()*(WORLD_H-1000);ltries++;}while(ltries<100&&(Math.hypot(lx-SPAWN_X,ly-SPAWN_Y)<900||shops.some(function(sh){return Math.hypot(lx-sh.x,ly-sh.y)<650;})||lakes.some(function(old){return Math.hypot(lx-old.x,ly-old.y)<Math.max(lrx,lry)+Math.max(old.rx,old.ry)+450;})));if(ltries<100)lakes.push({x:lx,y:ly,rx:lrx,ry:lry,seed:Math.floor(rand()*10000)});}
@@ -2965,10 +2965,11 @@
         {x:12030,y:6900,type:'plaza',name:'DOWNTOWN PLAZA'},
         {x:5430,y:13490,type:'airfield',name:'DESERT AIRSTRIP'},
         {x:13490,y:11300,type:'port',name:'EAST HARBOR'},
-        {x:10560,y:9090,type:'apartments',name:'RIVERSIDE TOWERS'}
+        {x:10560,y:9090,type:'apartments',name:'RIVERSIDE TOWERS'},
+        {x:12550,y:7350,type:'hamlet',name:'CEDAR FLATS'}
       ]);
       // Резервируем площадки под постоянные объекты и убираем только декор/обычные дома из их footprint.
-      cityLandmarks.forEach(function(lm){var radius=lm.type==='port'?320:lm.type==='airfield'?300:lm.type==='mall'||lm.type==='apartments'?260:lm.type==='industrial'?240:lm.type==='terminal'||lm.type==='plaza'?220:lm.type==='school'?190:lm.type==='cinema'||lm.type==='fire'?175:145;
+      cityLandmarks.forEach(function(lm){var radius=lm.type==='port'?320:lm.type==='airfield'?300:lm.type==='hamlet'?270:lm.type==='mall'||lm.type==='apartments'?260:lm.type==='industrial'?240:lm.type==='terminal'||lm.type==='plaza'?220:lm.type==='school'?190:lm.type==='cinema'||lm.type==='fire'?175:145;
         buildings=buildings.filter(function(b){if(b.isPlayerHome||b.isFacility||b.isMissionWarehouse||b.isAbandonedMissionSite)return true;return Math.hypot(b.x+b.w/2-lm.x,b.y+b.h/2-lm.y)>radius;});
         trees=trees.filter(function(o){return Math.hypot(o.x-lm.x,o.y-lm.y)>radius;});
         bushes=bushes.filter(function(o){return Math.hypot(o.x-lm.x,o.y-lm.y)>radius;});
@@ -2976,7 +2977,7 @@
         cityLitter=cityLitter.filter(function(o){return Math.hypot(o.x-lm.x,o.y-lm.y)>radius;});
         cityStreetProps=cityStreetProps.filter(function(o){return Math.hypot(o.x-lm.x,o.y-lm.y)>radius;});
       });
-      var landmarkCollisionSpecs={school:[-142,-92,284,184],cinema:[-132,-78,264,156],fire:[-126,-82,252,164],mall:[-190,-110,380,220],industrial:[-172,-92,344,184],terminal:[-170,-90,340,180],airfield:[-125,-145,250,65],port:[-195,-120,390,216],apartments:[-190,-115,380,230]};
+      var landmarkCollisionSpecs={school:[-142,-92,284,184],cinema:[-132,-78,264,156],fire:[-126,-82,252,164],mall:[-190,-110,380,220],industrial:[-172,-92,344,184],terminal:[-170,-90,340,180],airfield:[-125,-145,250,65],port:[-195,-120,390,216],apartments:[-190,-115,380,230],hamlet:[-225,-150,450,300]};
       cityLandmarks.forEach(function(lm){var spec=landmarkCollisionSpecs[lm.type];if(spec)buildings.push({x:lm.x+spec[0],y:lm.y+spec[1],w:spec[2],h:spec[3],isLandmarkCollision:true,name:lm.name,searchSpots:[]});});
       var landmarkBoxes=buildings.filter(function(b){return !!b.isLandmarkCollision;});
       buildings=buildings.filter(function(b){
@@ -2985,7 +2986,7 @@
       });
     }
     // Освобождаем трассу, сельскую ветку и площадку фермы от случайных объектов.
-     if(!isCoopMode){function clearCountyClutter(o){return !((Math.abs(o.x-13200)<105&&o.y>2450&&o.y<8450)||(o.x>12020&&o.x<13270&&o.y>8320&&o.y<9120)||(o.x>11580&&o.x<12280&&o.y>8950&&o.y<9700)||(o.x>11880&&o.x<12360&&o.y>8980&&o.y<10330)||(Math.abs(o.x-640)<165&&o.y>1550&&o.y<12900)||nearForestRoad(o.x,o.y,118));}trees=trees.filter(clearCountyClutter);bushes=bushes.filter(clearCountyClutter);rocks=rocks.filter(clearCountyClutter);cityLitter=cityLitter.filter(clearCountyClutter);}
+     if(!isCoopMode){function clearCountyClutter(o){return !((Math.abs(o.x-13200)<105&&o.y>2450&&o.y<8450)||(o.x>12020&&o.x<13270&&o.y>8320&&o.y<9120)||(o.x>11580&&o.x<12280&&o.y>8950&&o.y<9700)||(o.x>11880&&o.x<12360&&o.y>8980&&o.y<10330)||(o.x>12740&&o.x<13330&&o.y>7260&&o.y<7720)||(Math.abs(o.x-640)<165&&o.y>1550&&o.y<12900)||nearForestRoad(o.x,o.y,118));}trees=trees.filter(clearCountyClutter);bushes=bushes.filter(clearCountyClutter);rocks=rocks.filter(clearCountyClutter);cityLitter=cityLitter.filter(clearCountyClutter);}
      // Транспорт не появляется на земле: только покупка в магазинах.
     vehicles = [];
     playerWalls = [];
@@ -4738,6 +4739,7 @@ function updateRareStreetEvents(dt){if(isCoopMode||currentScreen!=='game'||playe
        if(!isCoopMode&&camera.x<13350&&camera.x+W>12000&&camera.y<10300&&camera.y+H>8200){
        ctx.save();ctx.lineCap='round';ctx.lineJoin='round';ctx.strokeStyle='#8a8069';ctx.lineWidth=104;ctx.beginPath();ctx.moveTo(13200,8390);ctx.bezierCurveTo(13120,8600,12890,8780,12630,8870);ctx.bezierCurveTo(12450,8935,12300,8990,12160,9040);ctx.bezierCurveTo(12300,9160,12320,9430,12280,9600);ctx.bezierCurveTo(12240,9840,12140,10050,12000,10200);ctx.stroke();ctx.strokeStyle='#5e625c';ctx.lineWidth=76;ctx.stroke();ctx.strokeStyle='#34383a';ctx.lineWidth=60;ctx.stroke();ctx.strokeStyle='rgba(232,226,205,.72)';ctx.lineWidth=3;ctx.setLineDash([26,30]);ctx.beginPath();ctx.moveTo(13200,8390);ctx.bezierCurveTo(13120,8600,12890,8780,12630,8870);ctx.bezierCurveTo(12450,8935,12300,8990,12160,9040);ctx.bezierCurveTo(12300,9160,12320,9430,12280,9600);ctx.bezierCurveTo(12240,9840,12140,10050,12000,10200);ctx.stroke();ctx.setLineDash([]);ctx.restore();
      }
+     if(!isCoopMode&&camera.x<13400&&camera.x+W>12650&&camera.y<7800&&camera.y+H>7200){ctx.save();ctx.lineCap='round';ctx.strokeStyle='#8a8069';ctx.lineWidth=86;ctx.beginPath();ctx.moveTo(12770,7350);ctx.bezierCurveTo(12920,7350,13040,7440,13200,7600);ctx.stroke();ctx.strokeStyle='#5e625c';ctx.lineWidth=66;ctx.stroke();ctx.strokeStyle='#34383a';ctx.lineWidth=54;ctx.stroke();ctx.strokeStyle='rgba(232,226,205,.72)';ctx.lineWidth=3;ctx.setLineDash([24,28]);ctx.beginPath();ctx.moveTo(12770,7350);ctx.bezierCurveTo(12920,7350,13040,7440,13200,7600);ctx.stroke();ctx.setLineDash([]);ctx.restore();}
      // WESTERN FREEWAY: отдельная скоростная дорога с разделёнными проезжими частями и одним городским съездом.
      if(!isCoopMode&&camera.x<1580&&camera.x+W>430&&camera.y<13080&&camera.y+H>1450){
        ctx.save();ctx.lineCap='round';ctx.lineJoin='round';
@@ -4848,7 +4850,7 @@ function updateRareStreetEvents(dt){if(isCoopMode||currentScreen!=='game'||playe
     var streamLakes=worldStreamVisible('lakes');for(var ldi=0;ldi<streamLakes.length;ldi++){var lake=streamLakes[ldi];if(!inView(lake.x,lake.y,Math.max(lake.rx,lake.ry)+20))continue;ctx.save();ctx.fillStyle='#267fa8';ctx.strokeStyle='#8bd9e8';ctx.lineWidth=12;ctx.beginPath();ctx.ellipse(lake.x,lake.y,lake.rx+7,lake.ry+7,0,0,Math.PI*2);ctx.fill();ctx.stroke();ctx.fillStyle='#2388b5';ctx.beginPath();ctx.ellipse(lake.x,lake.y,lake.rx,lake.ry,0,0,Math.PI*2);ctx.fill();ctx.strokeStyle='rgba(190,240,245,.45)';ctx.lineWidth=3;for(var wr=0;wr<3;wr++){ctx.beginPath();ctx.ellipse(lake.x,lake.y,lake.rx*(.35+wr*.18),lake.ry*(.35+wr*.18),0,0,Math.PI*2);ctx.stroke();}ctx.restore();}
     var streamLandmarks=worldStreamVisible('cityLandmarks');
     for(var lmi=0;lmi<streamLandmarks.length;lmi++){
-      var lm=streamLandmarks[lmi],landmarkViewRadius=['estate','mall','industrial','airfield','port','apartments'].indexOf(lm.type)>=0?460:lm.type==='abandoned'?700:240;if(!inView(lm.x,lm.y,landmarkViewRadius))continue;ctx.save();ctx.translate(lm.x,lm.y);
+      var lm=streamLandmarks[lmi],landmarkViewRadius=['estate','mall','industrial','airfield','port','apartments'].indexOf(lm.type)>=0?460:lm.type==='abandoned'?700:lm.type==='hamlet'?360:240;if(!inView(lm.x,lm.y,landmarkViewRadius))continue;ctx.save();ctx.translate(lm.x,lm.y);
       if(lm.type==='pier'){ctx.fillStyle='#5b4631';ctx.fillRect(-34,-20,420,150);ctx.fillStyle='#96724b';for(var pl=0;pl<20;pl++)ctx.fillRect(-30+pl*21,-16,17,142);ctx.fillStyle='#40352b';for(var po=0;po<9;po++){ctx.fillRect(-28+po*52,-25,9,165);ctx.fillRect(-28+po*52,115,9,45);}ctx.fillStyle='#f2d48a';for(var la=0;la<4;la++){ctx.beginPath();ctx.arc(20+la*112,-2,5,0,Math.PI*2);ctx.fill();}ctx.fillStyle='#f1e3bd';ctx.font='bold 17px Arial';ctx.textAlign='center';ctx.fillText('MARINA PIER',180,-42);}
       else if(lm.type==='boat'){ctx.rotate(lm.x>12100?.28:-.18);ctx.fillStyle='#302d2b';ctx.beginPath();ctx.moveTo(-55,-13);ctx.lineTo(48,-13);ctx.lineTo(66,8);ctx.lineTo(42,25);ctx.lineTo(-42,25);ctx.closePath();ctx.fill();ctx.fillStyle='#e5e1d4';ctx.fillRect(-20,-8,40,22);ctx.fillStyle='#527b91';ctx.fillRect(-13,-5,26,12);ctx.fillStyle='#d3b16b';ctx.fillRect(-5,-28,10,20);}
       else if(lm.type==='ferris'){ctx.fillStyle='#5a5145';ctx.fillRect(-70,62,140,13);ctx.strokeStyle='#d8c49a';ctx.lineWidth=8;ctx.beginPath();ctx.moveTo(-42,62);ctx.lineTo(0,-48);ctx.lineTo(42,62);ctx.stroke();ctx.strokeStyle='#e5d7bd';ctx.lineWidth=5;ctx.beginPath();ctx.arc(0,-48,66,0,Math.PI*2);ctx.stroke();for(var sp=0;sp<12;sp++){var ang=sp*Math.PI/6;ctx.beginPath();ctx.moveTo(0,-48);ctx.lineTo(Math.cos(ang)*66,-48+Math.sin(ang)*66);ctx.stroke();ctx.fillStyle=['#cf5e58','#5e91b6','#e2bd62','#8baf82'][sp%4];ctx.fillRect(Math.cos(ang)*70-6,-48+Math.sin(ang)*70-5,12,10);}ctx.fillStyle='#f2d58a';ctx.font='bold 17px Arial';ctx.textAlign='center';ctx.fillText('BOARDWALK',0,96);}
@@ -4902,6 +4904,17 @@ function updateRareStreetEvents(dt){if(isCoopMode||currentScreen!=='game'||playe
         ctx.fillStyle='#a7a08a';ctx.fillRect(205,-145,26,70);ctx.fillStyle='#d4c6a2';ctx.fillRect(201,-151,34,10);
         ctx.strokeStyle='#e2d2ae';ctx.lineWidth=4;for(var ff=-220;ff<=220;ff+=28){ctx.beginPath();ctx.moveTo(ff,148);ctx.lineTo(ff,172);ctx.moveTo(-245,ff*.62);ctx.lineTo(-220,ff*.62);ctx.stroke();}
         ctx.fillStyle='#f0d7a0';ctx.font='bold 17px Arial';ctx.textAlign='center';ctx.fillText('MILLER FARM',0,205);
+      }
+      else if(lm.type==='hamlet'){
+        // CEDAR FLATS: небольшой фиксированный посёлок у County Rd 12, без лишних NPC и тяжёлых эффектов.
+        ctx.fillStyle='#66764b';ctx.fillRect(-225,-150,450,300);ctx.fillStyle='#81905a';ctx.fillRect(-214,-139,428,278);
+        ctx.fillStyle='#a28c68';ctx.fillRect(-210,-12,420,28);ctx.fillRect(40,-132,24,264);
+        ctx.fillStyle='#6b4c37';ctx.fillRect(-174,-112,112,82);ctx.fillStyle='#8c4936';ctx.beginPath();ctx.moveTo(-184,-112);ctx.lineTo(-118,-158);ctx.lineTo(-52,-112);ctx.closePath();ctx.fill();ctx.fillStyle='#d5c49a';ctx.fillRect(-157,-91,24,27);ctx.fillRect(-116,-91,24,27);
+        ctx.fillStyle='#9b7952';ctx.fillRect(65,-102,112,92);ctx.fillStyle='#604b39';ctx.beginPath();ctx.moveTo(55,-102);ctx.lineTo(121,-148);ctx.lineTo(187,-102);ctx.closePath();ctx.fill();ctx.fillStyle='#d9c79e';ctx.fillRect(84,-78,25,26);ctx.fillRect(132,-78,25,26);
+        ctx.fillStyle='#b8aa87';ctx.fillRect(-155,34,72,65);ctx.fillStyle='#65533e';ctx.beginPath();ctx.moveTo(-164,34);ctx.lineTo(-119,2);ctx.lineTo(-74,34);ctx.closePath();ctx.fill();
+        ctx.fillStyle='#8d9b8a';ctx.fillRect(-16,55,48,74);ctx.fillStyle='#687c83';ctx.fillRect(-10,62,36,60);ctx.fillStyle='#e2d5b6';ctx.fillRect(44,55,12,74);
+        ctx.strokeStyle='#d9c9a5';ctx.lineWidth=3;ctx.strokeRect(-205,-128,390,250);ctx.fillStyle='#d8c99e';ctx.fillRect(-196,112,380,5);
+        ctx.fillStyle='#f0d7a0';ctx.font='bold 17px Arial';ctx.textAlign='center';ctx.fillText('CEDAR FLATS',0,145);
       }
       else if(lm.type==='estate'){ 
         // Декоративный богатый район: один комплекс особняка без интерьера, NPC и отдельной физики.
