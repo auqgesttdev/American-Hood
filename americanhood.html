@@ -2968,7 +2968,7 @@
         {x:5430,y:13490,type:'airfield',name:'DESERT AIRSTRIP'},
         {x:13490,y:11300,type:'port',name:'EAST HARBOR'},
         {x:10560,y:9090,type:'apartments',name:'RIVERSIDE TOWERS'},
-        {x:12550,y:6500,type:'hamlet',name:'CEDAR FLATS'}
+        {x:12800,y:6200,type:'hamlet',name:'CEDAR FLATS'}
       ]);
       // Резервируем площадки под постоянные объекты и убираем только декор/обычные дома из их footprint.
       cityLandmarks.forEach(function(lm){var radius=lm.type==='port'?320:lm.type==='airfield'?300:lm.type==='hamlet'?270:lm.type==='mall'||lm.type==='apartments'?260:lm.type==='industrial'?240:lm.type==='terminal'||lm.type==='plaza'?220:lm.type==='school'?190:lm.type==='cinema'||lm.type==='fire'?175:145;
@@ -6358,7 +6358,7 @@ var gpsApp=document.createElement('button');gpsApp.type='button';gpsApp.classNam
         var uniqueNames=Object.create(null);cityLandmarks.forEach(function(lm){uniqueNames[lm.name]=true;});
         var landmarkBounds=cityLandmarks.every(function(lm){return lm.x>=0&&lm.y>=0&&lm.x<=WORLD_W&&lm.y<=WORLD_H;});
         var landmarkClearance=fixedLandmarks.every(function(lm){return buildings.every(function(b){return b.isLandmarkCollision||Math.hypot(b.x+b.w/2-lm.x,b.y+b.h/2-lm.y)>130;});});var landmarkCollisionCount=fixedLandmarks.filter(function(lm){return buildings.some(function(b){return b.isLandmarkCollision&&b.name===lm.name;});}).length;var landmarkCollisionBlocked=fixedLandmarks.filter(function(lm){return lm.type!=='plaza';}).every(function(lm){var box=buildings.find(function(b){return b.isLandmarkCollision&&b.name===lm.name;});return !!box&&collidesWithBuilding(box.x+box.w/2,box.y+box.h/2,8);});
-        var landmarkRoads=fixedLandmarks.every(function(lm){return TRAFFIC_ROADS.every(function(v){return Math.abs(lm.x-v)>125&&Math.abs(lm.y-v)>125&&[v+720,v+1460].every(function(r){return Math.abs(lm.x-r)>125&&Math.abs(lm.y-r)>125;});});});
+        var landmarkRoads=fixedLandmarks.every(function(lm){var box=buildings.find(function(b){return b.isLandmarkCollision&&b.name===lm.name;});if(!box)return TRAFFIC_ROADS.every(function(v){return Math.abs(lm.x-v)>125&&Math.abs(lm.y-v)>125&&[v+720,v+1460].every(function(r){return Math.abs(lm.x-r)>125&&Math.abs(lm.y-r)>125;});});return TRAFFIC_ROADS.every(function(v){var majorClear=!(box.x<v+150&&box.x+box.w>v-150)&&!(box.y<v+150&&box.y+box.h>v-150);var minorClear=[v+720,v+1460].every(function(r){return !(box.x<r+70&&box.x+box.w>r-70)&&!(box.y<r+70&&box.y+box.h>r-70);});return majorClear&&minorClear;});});
         window.__AH_LAST_CITY_MAP_QA__={count:cityLandmarks.length,fixedCount:fixedLandmarks.length,unique:Object.keys(uniqueNames).length===cityLandmarks.length,inBounds:landmarkBounds,buildingClearance:landmarkClearance,roadClearance:landmarkRoads,collisionCount:landmarkCollisionCount,collisionBlocked:landmarkCollisionBlocked,legacySurvivalDisabled:chests.length===0&&playerWalls.length===0&&inventory.wood===0};
       } else if (action === 'cedar-access-road') {
         var qaCedarBuildingBlockers=buildings.filter(function(b){return !b.isLandmarkCollision&&cedarAccessRoadOverlapsRect(b.x,b.y,b.w,b.h,92);});
