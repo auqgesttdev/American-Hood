@@ -158,6 +158,15 @@ const artifactsDir = path.join(process.cwd(), 'test-results');
       throw new Error('Fixed city landmark / map coverage regression: ' + JSON.stringify(cityMap));
     }
 
+    const cityGeometry = await page.evaluate(() => {
+      window.__AH_TEST_ACTION__('audit-city-geometry', {});
+      return window.__AH_LAST_CITY_GEOMETRY_QA__ || null;
+    });
+    if (!cityGeometry || cityGeometry.overlaps !== 0 || cityGeometry.roadIntersections !== 0 ||
+        cityGeometry.forestIntersections !== 0) {
+      throw new Error('Fixed city building / road geometry regression: ' + JSON.stringify(cityGeometry));
+    }
+
     const forestRoads = await page.evaluate(() => {
       window.__AH_TEST_ACTION__('forest-roads', {});
       return window.__AH_LAST_FOREST_ROADS_QA__ || null;
