@@ -4760,7 +4760,7 @@ function updateRareStreetEvents(dt){if(isCoopMode||currentScreen!=='game'||playe
        drawFreewayRampSet('#34383a',43,false);
        drawFreewayRampSet('rgba(239,205,105,.9)',3,true);
        [[3600,'NORTH EXIT'],[5800,'WEST SIDE'],[10200,'SOUTH EXIT']].forEach(function(sign){if(sign[0]>camera.y-180&&sign[0]<camera.y+H+180){ctx.fillStyle='#263f35';ctx.fillRect(760,sign[0]-24,150,38);ctx.strokeStyle='#d9c99a';ctx.lineWidth=2;ctx.strokeRect(760,sign[0]-24,150,38);ctx.fillStyle='#f4edcf';ctx.font='bold 11px Arial';ctx.textAlign='center';ctx.fillText(sign[1],835,sign[0]);}});
-       Надпись направления и километровые столбики.
+       // Надпись направления и километровые столбики.
        if(camera.x<980&&camera.x+W>420&&camera.y<2500&&camera.y+H>1600){ctx.fillStyle='#263f35';ctx.fillRect(760,1780,190,54);ctx.strokeStyle='#d9c99a';ctx.lineWidth=2;ctx.strokeRect(760,1780,190,54);ctx.fillStyle='#f4edcf';ctx.font='bold 17px Arial';ctx.textAlign='center';ctx.fillText('WEST FREEWAY',855,1803);ctx.font='11px Arial';ctx.fillText('EXIT 5  ·  DOWNTOWN',855,1822);}
        ctx.restore();
      }
