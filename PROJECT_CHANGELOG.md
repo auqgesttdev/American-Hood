@@ -1673,3 +1673,8 @@
 
 - fix: map traffic lane axes to signal phases
 - Список файлов недоступен в событии push.
+
+### 2026-12-10T04:17:46+03:00 — [70b894d09675](https://github.com/auqgesttdev/American-Hood/commit/70b894d096754387496d23716d2b383afb163a56)
+
+- test: use exact all-red interval in signal fixture
+- Список файлов недоступен в событии push.
