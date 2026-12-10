@@ -1668,3 +1668,8 @@
 
 - test: verify traffic light phases and vehicle stopping
 - Список файлов недоступен в событии push.
+
+### 2026-12-10T04:17:35+03:00 — [b725a57fe35a](https://github.com/auqgesttdev/American-Hood/commit/b725a57fe35a6866e39139d0da2077e8288145b9)
+
+- fix: map traffic lane axes to signal phases
+- Список файлов недоступен в событии push.
