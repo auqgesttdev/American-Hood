@@ -2834,7 +2834,7 @@
     rocks = [];
     for (var i = 0; i < nRocks; i++) {
       var rx = rand()*WORLD_W, ry = rand()*WORLD_H;
-      if (!inAnyBuilding(rx, ry, 25) && !isInLake(rx,ry,18) && Math.hypot(rx-WORLD_W/2, ry-WORLD_H/2) > 100)
+      if (!inAnyBuilding(rx, ry, 25) && !isInLake(rx,ry,18) && !overlapsCountyRoad(rx-30,ry-30,60,60) && Math.hypot(rx-WORLD_W/2, ry-WORLD_H/2) > 100)
         rocks.push({ x:rx, y:ry, r:8+rand()*14 });
     }
     trees = [];
@@ -2845,7 +2845,7 @@
         else {tx=rand()*WORLD_W;ty=rand()*WORLD_H;}
         tr++;
       } while (tr < 35 && (inAnyBuilding(tx, ty, 55) || isInLake(tx,ty,45) || TRAFFIC_ROADS.some(function(v){return Math.abs(tx-v)<125||Math.abs(ty-v)<125;}) || (tx>650&&tx<8350&&ty>650&&ty<9350) || (tx>7950&&tx<14000&&ty<2500&&i>=Math.floor(nTrees*.72))));
-      if (!inAnyBuilding(tx, ty, 40)) trees.push({ x:tx, y:ty, r:22+rand()*16 });
+      if (!inAnyBuilding(tx, ty, 40)&&!overlapsCountyRoad(tx-48,ty-48,96,96)) trees.push({ x:tx, y:ty, r:22+rand()*16 });
     }
     // Отдельный густой массив Старого леса в северо-восточной части одиночной карты.
     if(!isCoopMode){
@@ -2861,7 +2861,7 @@
       var bx2, by2, br = 0;
       do { bx2 = rand()*WORLD_W; by2 = rand()*WORLD_H; br++; }
       while (br < 25 && (inAnyBuilding(bx2, by2, 60) || isInLake(bx2,by2,55) || Math.hypot(bx2-WORLD_W/2, by2-WORLD_H/2) < 120));
-      if (!inAnyBuilding(bx2, by2, 50) && !TRAFFIC_ROADS.some(function(v){return Math.abs(bx2-v)<115||Math.abs(by2-v)<115;})) bushes.push({ x:bx2, y:by2, r:24+rand()*15 });
+      if (!inAnyBuilding(bx2, by2, 50) && !overlapsCountyRoad(bx2-42,by2-42,84,84) && !TRAFFIC_ROADS.some(function(v){return Math.abs(bx2-v)<115||Math.abs(by2-v)<115;})) bushes.push({ x:bx2, y:by2, r:24+rand()*15 });
     }
     if(!isCoopMode){var forestBushCount=0,forestBushTries=0;while(forestBushCount<22&&forestBushTries<22*24){forestBushTries++;var fbx=8350+rand()*5550,fby=90+rand()*2160;if(!inAnyBuilding(fbx,fby,34)&&!isInLake(fbx,fby,30)&&!nearForestRoad(fbx,fby,105)){bushes.push({x:fbx,y:fby,r:22+rand()*24,forest:true});forestBushCount++;}}}
     // КЛАСТЕРЫ КУСТОВ (12 групп по 4-7 кустов)
@@ -2938,7 +2938,7 @@
       do{
         lx=rand()*WORLD_W;ly=rand()*WORLD_H;lt++;
         if(!isCoopMode&&lx>8000&&ly<2500)continue;
-        var nearRoad=TRAFFIC_ROADS.some(function(v){return Math.abs(lx-v)<145||Math.abs(ly-v)<145;});
+        var nearRoad=overlapsCountyRoad(lx-35,ly-35,70,70)||TRAFFIC_ROADS.some(function(v){return Math.abs(lx-v)<145||Math.abs(ly-v)<145;});
         var nearBuilding=buildings.some(function(b){return lx>b.x-65&&lx<b.x+b.w+65&&ly>b.y-65&&ly<b.y+b.h+65;});
         if(nearRoad||nearBuilding)break;
       }while(lt<35);
@@ -2946,9 +2946,9 @@
     }
     // Уличная мебель и городские мелочи размещаются вдоль дорог, но вне зданий.
     cityStreetProps=[];var propKinds=isCoopMode?['lamp','bench','bin','hydrant','sign','dumpster','mailbox','phone','vending','busstop','planter','bollard','parking']:['lamp','bench','bin','hydrant','sign','dumpster','mailbox','phone','vending','busstop','planter','bollard','parking','trafficlight','streetSign','newsbox','parkingMeter','atm','barrier'];
-    for(var spi=0;spi<(isCoopMode?250:1500);spi++){var horizontalProp=rand()<.5,road=TRAFFIC_ROADS[Math.floor(rand()*TRAFFIC_ROADS.length)],side=rand()<.5?-1:1,px=horizontalProp?rand()*WORLD_W:road+side*(105+rand()*65),py=horizontalProp?road+side*(105+rand()*65):rand()*WORLD_H;if((isCoopMode||px<=8000||py>=2500)&&!inAnyBuilding(px,py,42)&&!isInLake(px,py,35))cityStreetProps.push({x:px,y:py,type:propKinds[Math.floor(rand()*propKinds.length)],rot:horizontalProp?0:Math.PI/2});}
+    for(var spi=0;spi<(isCoopMode?250:1500);spi++){var horizontalProp=rand()<.5,road=TRAFFIC_ROADS[Math.floor(rand()*TRAFFIC_ROADS.length)],side=rand()<.5?-1:1,px=horizontalProp?rand()*WORLD_W:road+side*(105+rand()*65),py=horizontalProp?road+side*(105+rand()*65):rand()*WORLD_H;if((isCoopMode||px<=8000||py>=2500)&&!overlapsCountyRoad(px-42,py-42,84,84)&&!inAnyBuilding(px,py,42)&&!isInLake(px,py,35))cityStreetProps.push({x:px,y:py,type:propKinds[Math.floor(rand()*propKinds.length)],rot:horizontalProp?0:Math.PI/2});}
     // Припаркованные автомобили на обочинах — декоративные, не заменяют транспорт игрока.
-    cityParkedCars=[];for(var pci=0;pci<(isCoopMode?58:250);pci++){var ph=rand()<.5,pr=TRAFFIC_ROADS[Math.floor(rand()*TRAFFIC_ROADS.length)],ps=rand()<.5?-1:1,pcx=ph?rand()*WORLD_W:pr+ps*(65+rand()*25),pcy=ph?pr+ps*(65+rand()*25):rand()*WORLD_H;if((isCoopMode||pcx<=8000||pcy>=2500)&&!inAnyBuilding(pcx,pcy,52)&&!isInLake(pcx,pcy,40)){var parkedRoll=rand(),parkedType=parkedRoll<.12?'bike':parkedRoll<.25?'bicycle':'car',parkedModel=pickCarModel(rand);cityParkedCars.push({x:pcx,y:pcy,dir:ph?0:Math.PI/2,type:parkedType,modelId:parkedModel,color:CAR_MODELS[parkedModel][3]});}}
+    cityParkedCars=[];for(var pci=0;pci<(isCoopMode?58:250);pci++){var ph=rand()<.5,pr=TRAFFIC_ROADS[Math.floor(rand()*TRAFFIC_ROADS.length)],ps=rand()<.5?-1:1,pcx=ph?rand()*WORLD_W:pr+ps*(65+rand()*25),pcy=ph?pr+ps*(65+rand()*25):rand()*WORLD_H;if((isCoopMode||pcx<=8000||pcy>=2500)&&!overlapsCountyRoad(pcx-55,pcy-55,110,110)&&!inAnyBuilding(pcx,pcy,52)&&!isInLake(pcx,pcy,40)){var parkedRoll=rand(),parkedType=parkedRoll<.12?'bike':parkedRoll<.25?'bicycle':'car',parkedModel=pickCarModel(rand);cityParkedCars.push({x:pcx,y:pcy,dir:ph?0:Math.PI/2,type:parkedType,modelId:parkedModel,color:CAR_MODELS[parkedModel][3]});}}
     // Прибрежный район, набережная и парк аттракционов — ориентиры одиночного города.
     if(!isCoopMode){
       cityLandmarks=[{x:11650,y:11910,type:'pier',name:'MARINA PIER'},{x:12080,y:12620,type:'boat',name:'HARBOR BOAT'},{x:12280,y:12980,type:'boat',name:'FISHING BOAT'},{x:11920,y:9250,type:'farm',name:'MILLER FARM'}, {x:2850,y:11650,type:'ferris',name:'BOARDWALK'},{x:3500,y:11620,type:'court',name:'STREET COURT'},{x:4700,y:11600,type:'park',name:'RIVERSIDE PARK'},{x:10700,y:10900,type:'gas',name:'GAS STATION'},{x:8500,y:10900,type:'stadium',name:'CITY STADIUM'},{x:12600,y:9800,type:'carwash',name:'AUTO WASH'},{x:6500,y:11000,type:'market',name:'FLEA MARKET'},{x:2350,y:7600,type:'construction',name:'DOWNTOWN CONSTRUCTION'},{x:7450,y:5700,type:'parking',name:'MULTI-STOREY PARKING'},{x:10600,y:4800,type:'estate',name:'HILLSIDE ESTATES'},{x:13500,y:9000,type:'abandoned',name:'ABANDONED STREET'}];
