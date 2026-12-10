@@ -6,6 +6,12 @@
 
 ## Синхронизация 2026-12-10 — актуальная проверка APK и игровые исправления
 
+- Продолжение работы после синхронизации: commit `052efc3c629d2703c0586d949f8ed26c9ce472bf` исправил буквальную последовательность `\\n` в inline JavaScript портала мини-игр; после этого Browser Tests run `48446290253` — SUCCESS, Live Test Service run `48446290293` — SUCCESS (87 проверок, 80 pass, 0 fail, 0 warnings, 7 informational), Android APK run `48446290385` — SUCCESS. QA-отчёт: `qa-reports/inbox/2026-12-10T01-13-34-503Z-052efc3c629d-run-48446290293.json`. Snapshot: 60 FPS, Update 0.6 мс, Draw 2.3 мс, 28/28 движущихся машин; это Chromium, не Android.
+- В ходе отдельной регрессии светофоров обнаружена логическая ошибка: `updateTraffic` передавал оси `h/v`, а `trafficGreenFor` сравнивал их с `horizontal/vertical`; машины никогда не распознавали зелёный. Исправлено нормализующее соответствие осей. Добавлен QA action `traffic-signal-phases` и browser-smoke assertion на 6 фаз, отсутствие конфликтующего зелёного, остановку на красный и старт на зелёный. Коммиты: `b725a57fe35a6866e39139d0da2077e8288145b9`, `70b894d096754387496d23716d2b383afb163a56`, `0f370d86a916951a9e59b1bce829c0b6ea191b6c`.
+- Для устойчивости CI browser workflow закреплён на `ubuntu-24.04` (commit `41f9a8a2a85ef2da1d4be72ecad320b5c9038b7b`): предыдущий запуск на `ubuntu-latest` упал на недоступных пакетах шрифтов в Ubuntu 26.04, а не на коде игры.
+- Текущие проверки commit `0f370d86a916951a9e59b1bce829c0b6ea191b6c`: Browser Tests run `48447426724` ещё выполняется; Live Test Service run `48447426647` ещё выполняется; Android APK run `48447426719` завершился ошибкой загрузки множества зависимостей Maven/Gradle (не ошибка компиляции игрового кода). Более ранняя APK-сборка после исправления дорожной логики run `48447175852` — SUCCESS. Не закрывать QA светофоров до завершения нового browser smoke и визуальной проверки на Android.
+
+
 - Последние изменения `americanhood.html`: commits `3f81310a85960114cbafb3d44224d50460d232fa` и `abf3187db0affb920020234a9e1ecf417ea264b7` — исправлены фазы/визуализация светофоров и убран обход красного сигнала через 3,2 секунды: обычный трафик ждёт зелёный. Browser Tests, Android APK, Live Test Service и Project Memory запущены для последнего commit; результаты ещё не подтверждены.
 
 - Текущий кодовый этап: `598773becbd140eaff844008a4700ea4b6a69b89`; актуальный HTML blob после исправлений: `79c6aa780d610fd318e83a4da1ee4e9b3439a201`.
