@@ -1653,3 +1653,8 @@
 
 - Confirm traffic signal work remains in QA
 - Список файлов недоступен в событии push.
+
+### 2026-12-10T04:11:32+03:00 — [052efc3c629d](https://github.com/auqgesttdev/American-Hood/commit/052efc3c629d2703c0586d949f8ed26c9ce472bf)
+
+- fix: remove stray escaped newline in phone portal script
+- Список файлов недоступен в событии push.
