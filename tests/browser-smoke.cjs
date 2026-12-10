@@ -166,6 +166,15 @@ const artifactsDir = path.join(process.cwd(), 'test-results');
       throw new Error('Traffic signal phase / vehicle stop-and-go regression: ' + JSON.stringify(trafficSignals));
     }
 
+    const freewayTraffic = await page.evaluate(() => {
+      window.__AH_TEST_ACTION__('freeway-traffic', {});
+      return window.__AH_LAST_FREEWAY_TRAFFIC_QA__ || null;
+    });
+    if (!freewayTraffic || !freewayTraffic.spawnValid || freewayTraffic.spawned < 1 ||
+        !freewayTraffic.southboundWrap || !freewayTraffic.northboundWrap) {
+      throw new Error('Western Freeway traffic spawn / endpoint wrap regression: ' + JSON.stringify(freewayTraffic));
+    }
+
 
     const diagnosticsButton = page.locator('#ahDiagnosticsButton');
     await diagnosticsButton.waitFor({ state: 'visible', timeout: 10000 });
