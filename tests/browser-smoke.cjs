@@ -157,6 +157,16 @@ const artifactsDir = path.join(process.cwd(), 'test-results');
       throw new Error('Old Forest road continuity / vegetation clearance regression: ' + JSON.stringify(forestRoads));
     }
 
+    const trafficSignals = await page.evaluate(() => {
+      window.__AH_TEST_ACTION__('traffic-signal-phases', {});
+      return window.__AH_LAST_TRAFFIC_SIGNAL_QA__ || null;
+    });
+    if (!trafficSignals || !trafficSignals.phasesValid || !trafficSignals.noConflictingGreen ||
+        !trafficSignals.redWait || !trafficSignals.greenRelease) {
+      throw new Error('Traffic signal phase / vehicle stop-and-go regression: ' + JSON.stringify(trafficSignals));
+    }
+
+
     const diagnosticsButton = page.locator('#ahDiagnosticsButton');
     await diagnosticsButton.waitFor({ state: 'visible', timeout: 10000 });
     await diagnosticsButton.click();
