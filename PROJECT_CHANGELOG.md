@@ -1783,3 +1783,8 @@
 
 - test: assert Cedar Flats road on city map
 - Список файлов недоступен в событии push.
+
+### 2026-12-10T04:48:46+03:00 — [64ad48e0f252](https://github.com/auqgesttdev/American-Hood/commit/64ad48e0f25228fcbb55b4de4b9b1161eb7b49b0)
+
+- fix: move Cedar Flats clear of main road corridors
+- Список файлов недоступен в событии push.
