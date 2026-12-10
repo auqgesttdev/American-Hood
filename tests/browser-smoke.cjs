@@ -20,6 +20,25 @@ const artifactsDir = path.join(process.cwd(), 'test-results');
   if (!html.includes('x<12360&&x+w>11900&&y<10330&&y+h>8980')) throw new Error('Rural connector building-clearance corridor is missing.');
   if (!html.includes('o.x>11880&&o.x<12360&&o.y>8980&&o.y<10330')) throw new Error('Rural connector nature-clearance corridor is missing.');
   if (!html.includes("x:11920,y:9250,type:'farm',name:'MILLER FARM'")) throw new Error('Miller Farm landmark is missing.');
+  const freewayRamps = [
+    '[[700,3200],[900,3200,1040,3330,1160,3500],[1240,3620,1320,3600,1400,3600]]',
+    '[[560,4000],[820,4000,1020,3900,1140,3720],[1240,3580,1320,3600,1400,3600]]',
+    '[[700,9600],[900,9600,1040,9730,1160,9900],[1240,10020,1320,10200,1400,10200]]',
+    '[[560,10800],[820,10800,1020,10700,1140,10520],[1240,10380,1320,10200,1400,10200]]'
+  ];
+  for (const ramp of freewayRamps) {
+    if (!html.includes(ramp)) throw new Error('Western Freeway interchange ramp is missing from world/map geometry: ' + ramp);
+  }
+  if (!html.includes('x<1510&&x+w>650&&y<4140&&y+h>3060') ||
+      !html.includes('x<1510&&x+w>650&&y<10940&&y+h>9460')) {
+    throw new Error('Western Freeway north/south interchange clearance corridors are missing.');
+  }
+  if (!html.includes("drawFreewayRampSet('#8c8a80',58,false)") ||
+      !html.includes("drawFreewayRampSet('#34383a',43,false)") ||
+      !html.includes("drawFreewayRampSet('rgba(239,205,105,.9)',3,true)")) {
+    throw new Error('Western Freeway ramp shoulders, asphalt or lane markings are missing.');
+  }
+
   const server = http.createServer((req, res) => {
     if (req.url === '/' || req.url === '/americanhood.html') {
       res.writeHead(200, { 'content-type': 'text/html; charset=utf-8' });
