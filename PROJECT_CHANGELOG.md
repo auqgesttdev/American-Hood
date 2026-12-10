@@ -1598,3 +1598,8 @@
 
 - test: guard mobile campaign dialogue controls
 - Список файлов недоступен в событии push.
+
+### 2026-12-10T03:46:31+03:00 — [64d3c38cb992](https://github.com/auqgesttdev/American-Hood/commit/64d3c38cb9926f946431820898da9508c12f9212)
+
+- test: report inline game JavaScript syntax errors
+- Список файлов недоступен в событии push.
