@@ -7,6 +7,7 @@ on:
       - 'americanhood.html'
       - 'css/**'
       - 'js/**'
+      - 'scripts/build-game.mjs'
       - 'docs/SAFE-MODULARIZATION.md'
       - 'live-test/**'
       - 'render.yaml'
@@ -14,6 +15,10 @@ on:
   pull_request:
     paths:
       - 'americanhood.html'
+      - 'css/**'
+      - 'js/**'
+      - 'scripts/build-game.mjs'
+      - 'docs/SAFE-MODULARIZATION.md'
       - 'live-test/**'
       - 'render.yaml'
       - '.github/workflows/live-test-service.yml'
@@ -32,6 +37,8 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
+      - name: Verify ordered game source modules
+        run: node scripts/build-game.mjs --check && node --check js/americanhood.js
       - name: Test universal adapter contract
         run: node --test live-test/game-adapter.test.js
       - name: Check Live Tester server syntax before container build
