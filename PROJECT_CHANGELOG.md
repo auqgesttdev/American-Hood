@@ -1813,3 +1813,8 @@
 
 - fix: move Cedar Flats footprint clear of road corridors
 - Список файлов недоступен в событии push.
+
+### 2026-12-10T18:09:53+03:00 — [504f220fb520](https://github.com/auqgesttdev/American-Hood/commit/504f220fb520d6585b525312578649f04a808587)
+
+- test: include landmark footprints in Cedar road clearance
+- Список файлов недоступен в событии push.
