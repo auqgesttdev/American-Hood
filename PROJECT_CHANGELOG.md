@@ -1593,3 +1593,8 @@
 
 - Expand live sandbox content creation requirements
 - Список файлов недоступен в событии push.
+
+### 2026-12-10T03:38:31+03:00 — [bd30576ed045](https://github.com/auqgesttdev/American-Hood/commit/bd30576ed045b65945fe227792b0f142c21b0611)
+
+- test: guard mobile campaign dialogue controls
+- Список файлов недоступен в событии push.
