@@ -20,7 +20,7 @@ const artifactsDir = path.join(process.cwd(), 'test-results');
   if (!html.includes('x<12360&&x+w>11900&&y<10330&&y+h>8980')) throw new Error('Rural connector building-clearance corridor is missing.');
   if (!html.includes('o.x>11880&&o.x<12360&&o.y>8980&&o.y<10330')) throw new Error('Rural connector nature-clearance corridor is missing.');
   if (!html.includes("x:11920,y:9250,type:'farm',name:'MILLER FARM'")) throw new Error('Miller Farm landmark is missing.');
-  if (!html.includes("x:12550,y:6500,type:'hamlet',name:'CEDAR FLATS'")) throw new Error('Cedar Flats rural hamlet is missing.');
+  if (!html.includes("x:12800,y:6200,type:'hamlet',name:'CEDAR FLATS'")) throw new Error('Cedar Flats rural hamlet is missing.');
   if (!html.includes('ctx.moveTo(12770,6500);ctx.bezierCurveTo(12920,6500,13040,6800,13200,7600)')) throw new Error('Cedar Flats county access road is missing.');
   if (!html.includes('mctx.moveTo(12770*sx,6500*sy);mctx.bezierCurveTo(12920*sx,6500*sy,13040*sx,6800*sy,13200*sx,7600*sy)')) throw new Error('Cedar Flats access road is missing from the map.');
   if (!html.includes('function cedarAccessRoadNearPoint(px,py,pad)') ||
