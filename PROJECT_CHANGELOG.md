@@ -1603,3 +1603,8 @@
 
 - test: report inline game JavaScript syntax errors
 - Список файлов недоступен в событии push.
+
+### 2026-12-10T03:47:27+03:00 — [80c2b3d009f7](https://github.com/auqgesttdev/American-Hood/commit/80c2b3d009f7d9143be72a47371c870acaa2bc93)
+
+- fix: correct JavaScript syntax check escaping
+- Список файлов недоступен в событии push.
