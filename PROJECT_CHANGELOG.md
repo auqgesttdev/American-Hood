@@ -1683,3 +1683,8 @@
 
 - ci: pin browser tests to stable Ubuntu 24.04 runner
 - Список файлов недоступен в событии push.
+
+### 2026-12-10T04:19:35+03:00 — [0f370d86a916](https://github.com/auqgesttdev/American-Hood/commit/0f370d86a916951a9e59b1bce829c0b6ea191b6c)
+
+- test: isolate traffic signal fixture from ambient traffic
+- Список файлов недоступен в событии push.
