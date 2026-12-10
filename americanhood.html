@@ -2677,13 +2677,13 @@
     }
     worldStreamState.visible=visible;
   }
+  function cedarAccessRoadNearPoint(px,py,pad){var limit=pad||82,limitSq=limit*limit,best=Infinity;for(var i=0;i<=48;i++){var t=i/48,u=1-t,cx=u*u*u*12770+3*u*u*t*12920+3*u*t*t*13040+t*t*t*13200,cy=u*u*u*6500+3*u*u*t*6500+3*u*t*t*6800+t*t*t*7600,dx=px-cx,dy=py-cy,d=dx*dx+dy*dy;if(d<best)best=d;}return best<limitSq;}
+    function cedarAccessRoadOverlapsRect(x,y,w,h,pad){var limit=pad||92,limitSq=limit*limit;for(var i=0;i<=48;i++){var t=i/48,u=1-t,cx=u*u*u*12770+3*u*u*t*12920+3*u*t*t*13040+t*t*t*13200,cy=u*u*u*6500+3*u*u*t*6500+3*u*t*t*6800+t*t*t*7600,dx=cx<x?x-cx:cx>x+w?cx-(x+w):0,dy=cy<y?y-cy:cy>y+h?cy-(y+h):0;if(dx*dx+dy*dy<limitSq)return true;}return false;}
   function buildFixedWorld() {
     // Планировка мира закреплена: отдельный постоянный seed для одиночной кампании и кооператива.
     var seed = isCoopMode ? 20261203 : 20261202;
     var rand = mulberry32(seed);
     // Свободный коридор County Rd 12: здания не должны перекрывать проезжую часть и обочины.
-    function cedarAccessRoadNearPoint(px,py,pad){var limit=pad||82,limitSq=limit*limit,best=Infinity;for(var i=0;i<=48;i++){var t=i/48,u=1-t,cx=u*u*u*12770+3*u*u*t*12920+3*u*t*t*13040+t*t*t*13200,cy=u*u*u*6500+3*u*u*t*6500+3*u*t*t*6800+t*t*t*7600,dx=px-cx,dy=py-cy,d=dx*dx+dy*dy;if(d<best)best=d;}return best<limitSq;}
-    function cedarAccessRoadOverlapsRect(x,y,w,h,pad){var limit=pad||92,limitSq=limit*limit;for(var i=0;i<=48;i++){var t=i/48,u=1-t,cx=u*u*u*12770+3*u*u*t*12920+3*u*t*t*13040+t*t*t*13200,cy=u*u*u*6500+3*u*u*t*6500+3*u*t*t*6800+t*t*t*7600,dx=cx<x?x-cx:cx>x+w?cx-(x+w):0,dy=cy<y?y-cy:cy>y+h?cy-(y+h):0;if(dx*dx+dy*dy<limitSq)return true;}return false;}
     function overlapsCountyRoad(x,y,w,h){return !isCoopMode&&((x<13330&&x+w>13070&&y<8450&&y+h>2450)||(x<13270&&x+w>12020&&y<9120&&y+h>8320)||(x<12280&&x+w>11580&&y<9700&&y+h>8950)||(x<12360&&x+w>11900&&y<10330&&y+h>8980)||(x<790&&x+w>490&&y<12900&&y+h>1550)||(x<1510&&x+w>650&&y<6620&&y+h>4850)||(x<1510&&x+w>650&&y<4140&&y+h>3060)||(x<1510&&x+w>650&&y<10940&&y+h>9460)||cedarAccessRoadOverlapsRect(x,y,w,h,92));}
     function nearForestRoad(x,y,pad){if(isCoopMode||x<8050||y>2400)return false;var p=pad||112;for(var ri=0;ri<TRAFFIC_ROADS.length;ri++){var v=TRAFFIC_ROADS[ri];if(Math.abs(x-v)<p||Math.abs(y-v)<p)return true;if(ri<TRAFFIC_ROADS.length-1&&(Math.abs(x-(v+720))<p-22||Math.abs(y-(v+720))<p-22||Math.abs(x-(v+1460))<p-22||Math.abs(y-(v+1460))<p-22))return true;}return false;}
     // Плотность объектов увеличена для карты 10000x10000 без перегруза мобильных устройств.
